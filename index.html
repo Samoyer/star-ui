@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN" data-star-theme="deep-space" data-star-motion="standard">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Star UI · 星域动效组件库</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        var validThemes = { "deep-space": 1, observatory: 1, nebula: 1, orbital: 1 };
+        var validMotions = { standard: 1, vivid: 1, reduced: 1 };
+        var theme = "deep-space";
+        var motion = "standard";
+        try {
+          var raw = localStorage.getItem("star-ui:prefs:v1");
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && validThemes[parsed.theme]) theme = parsed.theme;
+            if (parsed && validMotions[parsed.motionLevel]) motion = parsed.motionLevel;
+          } else if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            motion = "reduced";
+          }
+        } catch (e) {}
+        document.documentElement.setAttribute("data-star-theme", theme);
+        document.documentElement.setAttribute("data-star-motion", motion);
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
