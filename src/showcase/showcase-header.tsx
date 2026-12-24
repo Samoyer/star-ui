@@ -247,26 +247,33 @@ export function ShowcaseHeader({ onOpenCommand }: ShowcaseHeaderProps) {
               <p className="font-star-mono text-[11px] uppercase tracking-[0.16em] text-[var(--star-text-faint)]">
                 星域主题
               </p>
-              <div className="grid grid-cols-2 gap-2">
-                {STAR_THEMES.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setTheme(item.id)}
-                    className={cn(
-                      "flex cursor-pointer items-center gap-2 rounded-[var(--star-radius-control)] border px-3 py-2 text-[13px]",
-                      theme === item.id
-                        ? "border-[var(--star-hairline-strong)] bg-[color-mix(in_oklab,var(--star-text)_8%,transparent)] text-[var(--star-text)]"
-                        : "border-[var(--star-hairline)] text-[var(--star-text-muted)]",
-                    )}
-                  >
-                    <span
-                      className="h-2.5 w-2.5 rounded-full"
-                      style={{ backgroundColor: item.swatch }}
-                    />
-                    <span>{item.zhName}</span>
-                  </button>
-                ))}
+              <div role="radiogroup" aria-label="星域主题" className="grid grid-cols-2 gap-2">
+                {STAR_THEMES.map((item) => {
+                  const active = theme === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      aria-label={`${item.zhName} 主题`}
+                      onClick={() => setTheme(item.id)}
+                      className={cn(
+                        "flex cursor-pointer items-center gap-2 rounded-[var(--star-radius-control)] border px-3 py-2 text-[13px]",
+                        active
+                          ? "border-[var(--star-hairline-strong)] bg-[color-mix(in_oklab,var(--star-text)_8%,transparent)] text-[var(--star-text)]"
+                          : "border-[var(--star-hairline)] text-[var(--star-text-muted)]",
+                      )}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="h-2.5 w-2.5 rounded-full"
+                        style={{ backgroundColor: item.swatch }}
+                      />
+                      <span>{item.zhName}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -274,22 +281,27 @@ export function ShowcaseHeader({ onOpenCommand }: ShowcaseHeaderProps) {
               <p className="font-star-mono text-[11px] uppercase tracking-[0.16em] text-[var(--star-text-faint)]">
                 动效强度
               </p>
-              <div className="grid grid-cols-3 gap-2">
-                {MOTION_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setMotionLevel(opt.id)}
-                    className={cn(
-                      "inline-flex cursor-pointer items-center justify-center rounded-[var(--star-radius-control)] border px-2 py-2 text-[13px]",
-                      motionLevel === opt.id
-                        ? "border-[var(--star-hairline-strong)] bg-[color-mix(in_oklab,var(--star-text)_8%,transparent)] text-[var(--star-text)]"
-                        : "border-[var(--star-hairline)] text-[var(--star-text-muted)]",
-                    )}
-                  >
-                    <span>{opt.label}</span>
-                  </button>
-                ))}
+              <div role="radiogroup" aria-label="动效强度" className="grid grid-cols-3 gap-2">
+                {MOTION_OPTIONS.map((opt) => {
+                  const active = motionLevel === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setMotionLevel(opt.id)}
+                      className={cn(
+                        "inline-flex cursor-pointer items-center justify-center rounded-[var(--star-radius-control)] border px-2 py-2 text-[13px]",
+                        active
+                          ? "border-[var(--star-hairline-strong)] bg-[color-mix(in_oklab,var(--star-text)_8%,transparent)] text-[var(--star-text)]"
+                          : "border-[var(--star-hairline)] text-[var(--star-text-muted)]",
+                      )}
+                    >
+                      <span>{opt.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 

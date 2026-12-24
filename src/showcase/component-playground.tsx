@@ -144,7 +144,7 @@ export function ComponentPlayground({ jumpRequest }: ComponentPlaygroundProps = 
         {/* Component index sidebar (horizontal strip on mobile) */}
         <aside
           aria-label="组件列表"
-          className="flex flex-col gap-3 lg:col-span-3 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto lg:pb-4"
+          className="flex min-w-0 flex-col gap-3 lg:col-span-3 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto lg:pb-4"
         >
           <search className="relative">
             <Search
@@ -218,11 +218,11 @@ export function ComponentPlayground({ jumpRequest }: ComponentPlaygroundProps = 
         </aside>
 
         {/* Main stage + props inspector + source code */}
-        <div className="flex flex-col gap-5 lg:col-span-9">
-          <div className="star-surface-panel overflow-hidden rounded-[var(--star-radius)]">
+        <div className="flex min-w-0 flex-col gap-5 lg:col-span-9">
+          <div className="star-surface-panel min-w-0 overflow-hidden rounded-[var(--star-radius)]">
             {/* Component header */}
             <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-[var(--star-hairline)] px-6 py-5">
-              <div className="space-y-1.5">
+              <div className="min-w-0 space-y-1.5">
                 <h3 className="font-star-display text-3xl font-normal text-[var(--star-text)]">
                   {activeEntry.name}
                   <span className="ml-3 text-[16px] font-normal text-[var(--star-text-muted)]">
@@ -237,8 +237,8 @@ export function ComponentPlayground({ jumpRequest }: ComponentPlaygroundProps = 
             </div>
 
             {/* Live stage + controls */}
-            <div className="grid grid-cols-1 xl:grid-cols-12">
-              <div className="relative flex min-h-[280px] items-center justify-center p-6 sm:p-10 xl:col-span-8">
+            <div className="grid min-w-0 grid-cols-1 xl:grid-cols-12">
+              <div className="relative flex min-h-[280px] min-w-0 items-center justify-center p-6 sm:p-10 xl:col-span-8">
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 opacity-[0.14]"
@@ -249,13 +249,13 @@ export function ComponentPlayground({ jumpRequest }: ComponentPlaygroundProps = 
                   }}
                 />
                 <RegistrationMarks />
-                <div className="relative z-10 flex w-full items-center justify-center">
+                <div className="relative z-10 flex w-full min-w-0 items-center justify-center">
                   {activeEntry.renderPreview(activeProps)}
                 </div>
               </div>
 
               {/* Props inspector */}
-              <div className="border-t border-[var(--star-hairline)] p-5 xl:col-span-4 xl:border-t-0 xl:border-l">
+              <div className="min-w-0 border-t border-[var(--star-hairline)] p-5 xl:col-span-4 xl:border-t-0 xl:border-l">
                 <p className="font-star-mono mb-4 text-[11px] uppercase tracking-[0.16em] text-[var(--star-text-faint)]">
                   参数
                 </p>
@@ -269,15 +269,13 @@ export function ComponentPlayground({ jumpRequest }: ComponentPlaygroundProps = 
                       const val = activeProps[ctrl.key];
                       if (ctrl.type === "boolean") {
                         return (
-                          <div key={ctrl.key} className="flex items-center justify-between gap-3">
-                            <span className="text-[12px] text-[var(--star-text-muted)]">
-                              {ctrl.label}
-                            </span>
-                            <EclipseSwitch
-                              checked={Boolean(val)}
-                              onChange={(checked) => updateProp(ctrl.key, checked)}
-                            />
-                          </div>
+                          <EclipseSwitch
+                            key={ctrl.key}
+                            checked={Boolean(val)}
+                            onChange={(checked) => updateProp(ctrl.key, checked)}
+                            label={ctrl.label}
+                            className="flex w-full flex-row-reverse justify-between [&>div]:min-w-0 [&>div>span]:text-[12px] [&>div>span]:font-normal [&>div>span]:text-[var(--star-text-muted)]"
+                          />
                         );
                       }
                       if (ctrl.type === "select") {

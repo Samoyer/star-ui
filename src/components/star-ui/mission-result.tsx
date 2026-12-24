@@ -42,6 +42,7 @@ export interface MissionResultProps {
   secondaryAction?: React.ReactNode;
   extra?: React.ReactNode;
   children?: React.ReactNode;
+  embedded?: boolean;
   surface?: StarSurfaceStyle;
   size?: "sm" | "md" | "lg";
   className?: string;
@@ -700,6 +701,7 @@ export function MissionResult({
   secondaryAction,
   extra,
   children,
+  embedded = false,
   surface,
   size = "md",
   className,
@@ -728,11 +730,16 @@ export function MissionResult({
       data-surface={surface}
       data-result-status={status}
       data-size={size}
+      data-embedded={embedded ? "true" : undefined}
       style={panelStyle}
       className={cn(
-        "star-surface-panel relative flex w-full min-w-0 flex-col items-center rounded-[calc(var(--star-radius)+4px)] text-center text-[var(--star-text)]",
-        "forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:text-[CanvasText]",
-        sizeStyle.container,
+        embedded
+          ? "relative flex w-full min-w-0 flex-col items-center p-0 text-center text-[var(--star-text)]"
+          : [
+              "star-surface-panel relative flex w-full min-w-0 flex-col items-center rounded-[calc(var(--star-radius)+4px)] text-center text-[var(--star-text)]",
+              "forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:text-[CanvasText]",
+              sizeStyle.container,
+            ],
         sizeStyle.stackGap,
         className,
       )}

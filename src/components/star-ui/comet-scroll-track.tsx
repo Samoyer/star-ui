@@ -356,6 +356,35 @@ export function CometScrollTrack({
     let velBoost = 0;
     let rafId = 0;
 
+    const applyHead = () => {
+      if (!headRef.current) return;
+      const xPx = smoothRatio * window.innerWidth;
+      const scaleX = (1 + velBoost * 0.42) * Math.max(0.5, Math.min(1.8, tailScale));
+      headRef.current.style.opacity = smoothRatio > 0.008 ? "1" : "0";
+      headRef.current.style.transform = `translate3d(${xPx.toFixed(1)}px, -50%, 0) scaleX(${scaleX.toFixed(3)})`;
+    };
+
+    const tick = () => {
+      rafId = 0;
+      if (document.hidden || isReduced) return;
+      // Smoothly couple comet head transform directly via DOM (zero React re-render lag)
+      smoothRatio += (targetRatio - smoothRatio) * 0.24;
+      velBoost *= 0.9;
+      if (Math.abs(targetRatio - smoothRatio) < 0.0005 && velBoost < 0.01) {
+        smoothRatio = targetRatio;
+        velBoost = 0;
+        applyHead();
+        return;
+      }
+      applyHead();
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const scheduleFrame = () => {
+      if (isReduced || rafId !== 0 || document.hidden) return;
+      rafId = window.requestAnimationFrame(tick);
+    };
+
     const readScroll = () => {
       const scrollable = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
       const y = window.scrollY;
@@ -371,31 +400,49 @@ export function CometScrollTrack({
       if (!supportsScrollTimeline && fillRef.current) {
         fillRef.current.style.transform = `scaleX(${targetRatio})`;
       }
-    };
 
-    const tick = () => {
-      // Smoothly couple comet head transform directly via DOM (zero React re-render lag)
-      smoothRatio += (targetRatio - smoothRatio) * (isReduced ? 1 : 0.24);
-      velBoost *= 0.9;
-      if (headRef.current) {
-        const xPx = smoothRatio * window.innerWidth;
-        const scaleX = (1 + velBoost * 0.42) * Math.max(0.5, Math.min(1.8, tailScale));
-        headRef.current.style.opacity = smoothRatio > 0.008 ? "1" : "0";
-        headRef.current.style.transform = `translate3d(${xPx.toFixed(1)}px, -50%, 0) scaleX(${scaleX.toFixed(3)})`;
+      if (isReduced) {
+        smoothRatio = targetRatio;
+        velBoost = 0;
+        applyHead();
+      } else {
+        scheduleFrame();
       }
-      rafId = window.requestAnimationFrame(tick);
     };
 
-    readScroll();
+    const onVisibility = () => {
+      if (document.hidden) {
+        if (rafId !== 0) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else {
+        readScroll();
+      }
+    };
+
+    // Initial sync directly to DOM without starting an idle 60fps rAF loop
+    const scrollable = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    targetRatio = Math.max(0, Math.min(1, window.scrollY / scrollable));
     smoothRatio = targetRatio;
-    rafId = window.requestAnimationFrame(tick);
+    velBoost = 0;
+    if (!supportsScrollTimeline && fillRef.current) {
+      fillRef.current.style.transform = `scaleX(${targetRatio})`;
+    }
+    applyHead();
+
     window.addEventListener("scroll", readScroll, { passive: true });
     window.addEventListener("resize", readScroll, { passive: true });
+    document.addEventListener("visibilitychange", onVisibility);
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
       window.removeEventListener("scroll", readScroll);
       window.removeEventListener("resize", readScroll);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [mode, isReduced, tailScale]);
 

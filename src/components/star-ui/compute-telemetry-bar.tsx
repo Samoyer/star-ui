@@ -65,6 +65,7 @@ export interface SystemResourceMonitorProps {
   paused?: boolean;
   onPauseToggle?: () => void;
   headerActions?: React.ReactNode;
+  embedded?: boolean;
   surface?: StarSurfaceStyle;
   className?: string;
 }
@@ -563,18 +564,23 @@ export function MemorySpectrumBar({
         </div>
       </div>
 
-      {/* Segmented Spectrum Bar */}
+      {/* Segmented Milky Way Spectral Ribbon */}
       <div
         role="img"
         aria-label={barAriaLabel}
         onPointerLeave={() => setHoveredId(null)}
         className={cn(
-          "relative mt-3.5 flex h-3.5 w-full min-w-0 gap-[2px] overflow-hidden rounded-full p-[2px]",
-          "bg-[color-mix(in_oklab,var(--star-text-faint)_14%,transparent)]",
+          "relative mt-3.5 flex h-4 w-full min-w-0 gap-[2px] overflow-hidden rounded-full p-[2px]",
+          "bg-[color-mix(in_oklab,var(--star-text-faint)_12%,transparent)]",
+          "shadow-[inset_0_1px_2px_rgba(0,0,0,0.45)]",
           "forced-colors:border forced-colors:border-[GrayText] forced-colors:bg-[Canvas]",
         )}
       >
-        {computed.resolvedSegments.map((seg) => {
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-3 top-[1px] h-px bg-[linear-gradient(90deg,transparent,color-mix(in_oklab,var(--star-spark)_22%,transparent)_35%,color-mix(in_oklab,var(--star-accent-2)_18%,transparent)_65%,transparent)] forced-colors:hidden"
+        />
+        {computed.resolvedSegments.map((seg, idx) => {
           if (seg.widthPct <= 0) return null;
           const meta = TONE_META[seg.tone];
           const isActive = activeId === seg.id;
@@ -588,19 +594,38 @@ export function MemorySpectrumBar({
               onClick={() => setSelectedId((prev) => (prev === seg.id ? null : seg.id))}
               title={`${seg.label}: ${formatGb(seg.valueGb)} GB (${Math.round(seg.sharePct)}%)`}
               className={cn(
-                "relative h-full min-w-[3px] cursor-pointer rounded-full first:rounded-l-full last:rounded-r-full",
+                "relative h-full min-w-[3px] cursor-pointer overflow-hidden rounded-full first:rounded-l-full last:rounded-r-full",
                 !isReduced && "transition-[width,opacity,filter,box-shadow] duration-200 ease-[var(--star-ease)]",
                 meta.forcedBg,
                 isActive && "z-10 ring-1 ring-[var(--star-spark)] forced-colors:outline-2 forced-colors:outline-[Highlight]",
               )}
               style={{
                 width: `${seg.widthPct}%`,
-                backgroundColor: meta.color,
+                backgroundImage: `linear-gradient(90deg, color-mix(in oklab, ${meta.color} 72%, transparent) 0%, ${meta.color} 55%, color-mix(in oklab, var(--star-spark) 42%, ${meta.color}) 100%)`,
                 opacity: isDimmed ? 0.28 : 1,
-                filter: isActive ? "brightness(1.18)" : undefined,
-                boxShadow: isActive && !isReduced ? `0 0 12px ${meta.glow}` : undefined,
+                filter: isActive ? "brightness(1.22)" : undefined,
+                boxShadow:
+                  !isReduced
+                    ? isActive
+                      ? `0 0 14px ${meta.glow}`
+                      : `0 0 8px color-mix(in oklab, ${meta.color} 28%, transparent)`
+                    : undefined,
               }}
-            />
+            >
+              {/* Luminous top starlight filament */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,color-mix(in_oklab,var(--star-spark)_78%,transparent)_45%,var(--star-spark)_92%,transparent)] opacity-85 forced-colors:hidden"
+              />
+              {/* Subtle deterministic stardust specks */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 forced-colors:hidden"
+                style={{
+                  backgroundImage: `radial-gradient(circle 1px at ${(18 + idx * 23) % 78}% 45%, color-mix(in oklab, var(--star-spark) 90%, transparent), transparent 100%), radial-gradient(circle 0.9px at ${(54 + idx * 19) % 86}% 68%, color-mix(in oklab, var(--star-spark) 72%, transparent), transparent 100%), radial-gradient(circle 0.8px at ${(82 - idx * 17 + 100) % 90}% 34%, color-mix(in oklab, var(--star-spark) 68%, transparent), transparent 100%)`,
+                }}
+              />
+            </div>
           );
         })}
       </div>
@@ -1121,6 +1146,7 @@ export function SystemResourceMonitor({
   paused = false,
   onPauseToggle,
   headerActions,
+  embedded = false,
   surface,
   className,
 }: SystemResourceMonitorProps) {
@@ -1143,8 +1169,11 @@ export function SystemResourceMonitor({
       data-surface={surface}
       data-star-surface-effective={effectiveSurface}
       data-telemetry-paused={paused ? "true" : "false"}
+      data-embedded={embedded ? "true" : undefined}
       className={cn(
-        "star-surface-panel relative w-full min-w-0 overflow-hidden rounded-2xl p-4 sm:p-5",
+        embedded
+          ? "relative w-full min-w-0 p-0"
+          : "star-surface-panel relative w-full min-w-0 overflow-hidden rounded-2xl p-4 sm:p-5",
         className,
       )}
     >

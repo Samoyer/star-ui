@@ -113,13 +113,17 @@ function TimeColumn({
   open,
 }: TimeColumnProps) {
   const listRef = useRef<HTMLDivElement | null>(null);
-  const selectedRef = useRef<HTMLButtonElement | null>(null);
+  const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const pendingFocusRef = useRef(false);
   const { isReduced } = useStarMotion();
 
+  const selectedIndex = items.indexOf(selected);
+  const rovingIndex = selectedIndex >= 0 ? selectedIndex : 0;
+
   useEffect(() => {
-    if (!open || !selectedRef.current || !listRef.current) return;
+    const el = selectedIndex >= 0 ? optionRefs.current[selectedIndex] : null;
+    if (!open || !el || !listRef.current) return;
     const container = listRef.current;
-    const el = selectedRef.current;
     const targetTop = Math.max(0, el.offsetTop - container.clientHeight / 2 + el.clientHeight / 2);
     if (typeof container.scrollTo === "function") {
       container.scrollTo({
@@ -129,21 +133,44 @@ function TimeColumn({
     } else {
       container.scrollTop = targetTop;
     }
-  }, [open, selected, isReduced]);
+  }, [open, selected, selectedIndex, isReduced]);
+
+  useEffect(() => {
+    if (!open || !pendingFocusRef.current) return;
+    pendingFocusRef.current = false;
+    optionRefs.current[rovingIndex]?.focus();
+  }, [open, selected, rovingIndex]);
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
     if (event.key === "ArrowUp") {
       event.preventDefault();
+      pendingFocusRef.current = true;
       onStep(-1);
     } else if (event.key === "ArrowDown") {
       event.preventDefault();
+      pendingFocusRef.current = true;
       onStep(1);
     } else if (event.key === "Home") {
       event.preventDefault();
-      if (items.length > 0) onSelect(items[0]);
+      if (items.length > 0) {
+        if (items[0] === selected) {
+          optionRefs.current[0]?.focus();
+        } else {
+          pendingFocusRef.current = true;
+          onSelect(items[0]);
+        }
+      }
     } else if (event.key === "End") {
       event.preventDefault();
-      if (items.length > 0) onSelect(items[items.length - 1]);
+      if (items.length > 0) {
+        const lastIdx = items.length - 1;
+        if (items[lastIdx] === selected) {
+          optionRefs.current[lastIdx]?.focus();
+        } else {
+          pendingFocusRef.current = true;
+          onSelect(items[lastIdx]);
+        }
+      }
     }
   };
 
@@ -158,14 +185,18 @@ function TimeColumn({
         aria-label={label}
         className="star-scroll-area flex h-44 flex-col gap-0.5 overflow-y-auto overscroll-contain rounded-[var(--star-radius-control)] border border-[var(--star-hairline)] bg-[var(--star-surface)] p-1"
       >
-        {items.map((item) => {
+        {items.map((item, idx) => {
           const isActive = item === selected;
+          const isRoving = idx === rovingIndex;
           return (
             <button
               key={item}
-              ref={isActive ? selectedRef : undefined}
+              ref={(el) => {
+                optionRefs.current[idx] = el;
+              }}
               type="button"
               role="option"
+              tabIndex={isRoving ? 0 : -1}
               aria-selected={isActive}
               onClick={() => onSelect(item)}
               onKeyDown={handleKeyDown}
@@ -228,6 +259,7 @@ export function SiderealTimePicker({
   const [open, setOpen] = useState(false);
   const [draftInput, setDraftInput] = useState("");
   const [draftError, setDraftError] = useState(false);
+  const periodRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const safeMinuteStep = Math.max(1, Math.min(30, Math.floor(minuteStep)));
 
@@ -330,6 +362,7 @@ export function SiderealTimePicker({
   };
 
   const handleDraftKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
     if (event.key === "ArrowUp" || event.key === "ArrowDown") {
       event.preventDefault();
       const delta = event.key === "ArrowUp" ? 1 : -1;
@@ -511,15 +544,36 @@ export function SiderealTimePicker({
                   aria-label="上午或下午"
                   className="flex flex-col gap-1 rounded-[var(--star-radius-control)] border border-[var(--star-hairline)] bg-[var(--star-surface)] p-1"
                 >
-                  {(["AM", "PM"] as const).map((period) => {
+                  {(["AM", "PM"] as const).map((period, idx, arr) => {
                     const isActive = activePeriod === period;
                     return (
                       <button
                         key={period}
+                        ref={(el) => {
+                          periodRefs.current[idx] = el;
+                        }}
                         type="button"
                         role="option"
+                        tabIndex={isActive ? 0 : -1}
                         aria-selected={isActive}
                         onClick={() => handleSelectPeriod(period)}
+                        onKeyDown={(event) => {
+                          if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+                            event.preventDefault();
+                            const nextIdx = (idx + 1) % arr.length;
+                            handleSelectPeriod(arr[nextIdx]);
+                            periodRefs.current[nextIdx]?.focus();
+                          } else if (event.key === "Home") {
+                            event.preventDefault();
+                            handleSelectPeriod(arr[0]);
+                            periodRefs.current[0]?.focus();
+                          } else if (event.key === "End") {
+                            event.preventDefault();
+                            const lastIdx = arr.length - 1;
+                            handleSelectPeriod(arr[lastIdx]);
+                            periodRefs.current[lastIdx]?.focus();
+                          }
+                        }}
                         className={cn(
                           "font-star-mono flex h-8 cursor-pointer items-center justify-center rounded-[calc(var(--star-radius-control)-2px)] text-xs font-medium transition-colors",
                           "focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-[var(--star-accent)]",

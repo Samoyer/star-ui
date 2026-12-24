@@ -1991,9 +1991,14 @@ export function StarDonutChart({
   );
 
   const total = useMemo(
-    () => visibleItems.reduce((sum, item) => sum + item.value, 0),
+    () =>
+      visibleItems.reduce((sum, item) => {
+        const safeVal = Number.isFinite(item.value) ? Math.max(0, item.value) : 0;
+        return sum + safeVal;
+      }, 0),
     [visibleItems],
   );
+  const safeTotal = Number.isFinite(total) ? Math.max(0, total) : 0;
 
   const toggleItem = useCallback((id: string) => {
     setHiddenLabels((prev) => {
@@ -2019,13 +2024,17 @@ export function StarDonutChart({
   const innerR = clampedRatio > 0 ? outerR * clampedRatio : 0;
 
   const slices = useMemo(() => {
-    if (total <= 0) return [];
-    const nonZero = visibleItems.filter((item) => item.value > 0);
+    if (!Number.isFinite(total) || total <= 0) return [];
+    const nonZero = visibleItems.filter((item) => {
+      const safeVal = Number.isFinite(item.value) ? Math.max(0, item.value) : 0;
+      return safeVal > 0;
+    });
     const gapRad = nonZero.length > 1 ? 0.025 : 0;
     let cursor = -Math.PI / 2;
 
     return nonZero.map((item) => {
-      const ratio = item.value / total;
+      const safeVal = Number.isFinite(item.value) ? Math.max(0, item.value) : 0;
+      const ratio = clamp(safeVal / total, 0, 1);
       const fullAngle = ratio * Math.PI * 2;
       const effectiveGap = fullAngle > gapRad * 2 ? gapRad : 0;
       const startAngle = cursor + effectiveGap / 2;
@@ -2035,6 +2044,7 @@ export function StarDonutChart({
 
       return {
         ...item,
+        value: safeVal,
         ratio,
         percentText: `${(ratio * 100).toFixed(1)}%`,
         startAngle,
@@ -2054,28 +2064,36 @@ export function StarDonutChart({
     : (centerLabel ?? "总计");
   const displayCenterValue = activeSlice
     ? valueFormatter(activeSlice.value)
-    : (centerValue !== undefined ? String(centerValue) : valueFormatter(total));
+    : (centerValue !== undefined ? String(centerValue) : valueFormatter(safeTotal));
   const displayCenterMeta = activeSlice ? activeSlice.percentText : undefined;
 
   const resolvedAriaLabel =
-    ariaLabel ?? `${title ?? (innerR > 0 ? "环形图" : "饼图")}，共 ${visibleItems.length} 项，总计 ${valueFormatter(total)}`;
+    ariaLabel ?? `${title ?? (innerR > 0 ? "环形图" : "饼图")}，共 ${visibleItems.length} 项，总计 ${valueFormatter(safeTotal)}`;
 
   const fullTotal = useMemo(
-    () => items.reduce((sum, item) => sum + item.value, 0),
+    () =>
+      items.reduce((sum, item) => {
+        const safeVal = Number.isFinite(item.value) ? Math.max(0, item.value) : 0;
+        return sum + safeVal;
+      }, 0),
     [items],
   );
+  const safeFullTotal = Number.isFinite(fullTotal) ? Math.max(0, fullTotal) : 0;
 
   const tableRows = useMemo(
     () =>
-      items.map((item) => ({
-        label: item.label,
-        color: item.color,
-        values: [
-          valueFormatter(item.value),
-          fullTotal > 0 ? `${((item.value / fullTotal) * 100).toFixed(1)}%` : "0%",
-        ],
-      })),
-    [fullTotal, items, valueFormatter],
+      items.map((item) => {
+        const safeVal = Number.isFinite(item.value) ? Math.max(0, item.value) : 0;
+        return {
+          label: item.label,
+          color: item.color,
+          values: [
+            valueFormatter(safeVal),
+            safeFullTotal > 0 ? `${(clamp(safeVal / safeFullTotal, 0, 1) * 100).toFixed(1)}%` : "0%",
+          ],
+        };
+      }),
+    [items, safeFullTotal, valueFormatter],
   );
 
   const noData = items.length === 0;
@@ -2274,9 +2292,11 @@ export function StarDonutChart({
             {showLegend ? (
               <ChartLegend
                 items={items.map((item) => {
-                  const pct = total > 0 && !hiddenLabels.has(item.id)
-                    ? `${((item.value / total) * 100).toFixed(0)}%`
-                    : undefined;
+                  const safeVal = Number.isFinite(item.value) ? Math.max(0, item.value) : 0;
+                  const pct =
+                    safeTotal > 0 && !hiddenLabels.has(item.id)
+                      ? `${(clamp(safeVal / safeTotal, 0, 1) * 100).toFixed(0)}%`
+                      : undefined;
                   return {
                     id: item.id,
                     label: item.label,

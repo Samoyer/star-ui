@@ -59,25 +59,36 @@ export function TelemetryCard({
 }: TelemetryCardProps) {
   const gradId = useId();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
-  const min = Math.min(...series);
-  const max = Math.max(...series);
+  const safeSeries = series.filter((v) => Number.isFinite(v));
+  const hasSparkline = safeSeries.length > 0;
+  const min = hasSparkline ? Math.min(...safeSeries) : 0;
+  const max = hasSparkline ? Math.max(...safeSeries) : 0;
   const range = Math.max(1, max - min);
 
-  const points = series.map((v, i) => {
-    const x = (i / Math.max(1, series.length - 1)) * 100;
-    const y = 34 - ((v - min) / range) * 26;
-    return { x, y, raw: v };
-  });
+  const points = hasSparkline
+    ? safeSeries.map((v, i) => {
+        const x = (i / Math.max(1, safeSeries.length - 1)) * 100;
+        const y = 34 - ((v - min) / range) * 26;
+        return { x, y, raw: v };
+      })
+    : [];
 
-  const linePath = points
-    .map((pt, i) => `${i === 0 ? "M" : "L"} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`)
-    .join(" ");
-  const areaPath = `${linePath} L 100 38 L 0 38 Z`;
+  const linePath =
+    points.length >= 2
+      ? points
+          .map((pt, i) => `${i === 0 ? "M" : "L"} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`)
+          .join(" ")
+      : "";
+  const areaPath = points.length >= 2 ? `${linePath} L 100 38 L 0 38 Z` : "";
 
   const parsedValue = animateValue ? parseNumericTelemetryValue(value) : null;
+  const safeActiveIndex =
+    activeIndex !== null && points.length > 0
+      ? Math.max(0, Math.min(activeIndex, points.length - 1))
+      : null;
   const activePoint =
-    interactiveSparkline && activeIndex !== null && points[activeIndex]
-      ? points[activeIndex]
+    interactiveSparkline && safeActiveIndex !== null && points[safeActiveIndex]
+      ? points[safeActiveIndex]
       : null;
 
   const handleSparkPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -93,14 +104,18 @@ export function TelemetryCard({
     if (!interactiveSparkline || points.length === 0) return;
     if (event.key === "ArrowLeft") {
       event.preventDefault();
-      setActiveIndex((prev) =>
-        prev === null ? points.length - 1 : Math.max(0, prev - 1),
-      );
+      setActiveIndex((prev) => {
+        if (prev === null) return points.length - 1;
+        const clamped = Math.max(0, Math.min(prev, points.length - 1));
+        return Math.max(0, clamped - 1);
+      });
     } else if (event.key === "ArrowRight") {
       event.preventDefault();
-      setActiveIndex((prev) =>
-        prev === null ? 0 : Math.min(points.length - 1, prev + 1),
-      );
+      setActiveIndex((prev) => {
+        if (prev === null) return 0;
+        const clamped = Math.max(0, Math.min(prev, points.length - 1));
+        return Math.min(points.length - 1, clamped + 1);
+      });
     } else if (event.key === "Home") {
       event.preventDefault();
       setActiveIndex(0);
@@ -171,40 +186,100 @@ export function TelemetryCard({
       </div>
 
       {/* Lightweight pulsar SVG sparkline */}
-      {interactiveSparkline ? (
-        <div
-          role="group"
-          tabIndex={0}
-          aria-label={`${label} 趋势图`}
-          onPointerMove={handleSparkPointerMove}
-          onPointerLeave={() => setActiveIndex(null)}
-          onFocus={() => {
-            if (activeIndex === null && points.length > 0) {
-              setActiveIndex(points.length - 1);
-            }
-          }}
-          onBlur={() => setActiveIndex(null)}
-          onKeyDown={handleSparkKeyDown}
-          className="relative cursor-crosshair rounded-[calc(var(--star-radius-control)-2px)] pt-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--star-accent)]"
-        >
-          {activePoint ? (
-            <span
-              className={cn(
-                "font-star-mono pointer-events-none absolute top-0 z-10 rounded-[calc(var(--star-radius-control)-3px)] border border-[var(--star-border-strong)] bg-[var(--star-surface-elevated)] px-1.5 py-0.5 text-[11px] leading-none text-[var(--star-text)] tabular-nums",
-                readoutAlignClass,
-                "forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]",
-              )}
-              style={
-                activePoint.x >= 20 && activePoint.x <= 80
-                  ? { left: `${activePoint.x}%` }
-                  : undefined
+      {hasSparkline ? (
+        interactiveSparkline ? (
+          <div
+            role="group"
+            tabIndex={0}
+            aria-label={`${label} 趋势图`}
+            onPointerMove={handleSparkPointerMove}
+            onPointerLeave={() => setActiveIndex(null)}
+            onFocus={() => {
+              if (safeActiveIndex === null && points.length > 0) {
+                setActiveIndex(points.length - 1);
               }
-            >
-              {activePoint.raw}
-              {unit ? ` ${unit}` : ""}
-            </span>
-          ) : null}
+            }}
+            onBlur={() => setActiveIndex(null)}
+            onKeyDown={handleSparkKeyDown}
+            className="relative cursor-crosshair rounded-[calc(var(--star-radius-control)-2px)] pt-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--star-accent)]"
+          >
+            {activePoint ? (
+              <span
+                className={cn(
+                  "font-star-mono pointer-events-none absolute top-0 z-10 rounded-[calc(var(--star-radius-control)-3px)] border border-[var(--star-border-strong)] bg-[var(--star-surface-elevated)] px-1.5 py-0.5 text-[11px] leading-none text-[var(--star-text)] tabular-nums",
+                  readoutAlignClass,
+                  "forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]",
+                )}
+                style={
+                  activePoint.x >= 20 && activePoint.x <= 80
+                    ? { left: `${activePoint.x}%` }
+                    : undefined
+                }
+              >
+                {activePoint.raw}
+                {unit ? ` ${unit}` : ""}
+              </span>
+            ) : null}
 
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 100 38"
+              preserveAspectRatio="none"
+              className="h-10 w-full overflow-visible"
+            >
+              <defs>
+                <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--star-accent)" stopOpacity="0.35" />
+                  <stop offset="100%" stopColor="var(--star-accent)" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              {areaPath ? (
+                <>
+                  <path d={areaPath} fill={`url(#${gradId})`} />
+                  <path
+                    d={linePath}
+                    fill="none"
+                    stroke="var(--star-accent)"
+                    strokeWidth="1.6"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </>
+              ) : null}
+              {activePoint ? (
+                <>
+                  <line
+                    x1={activePoint.x}
+                    y1={0}
+                    x2={activePoint.x}
+                    y2={38}
+                    stroke="var(--star-border-strong)"
+                    strokeWidth="1"
+                    strokeDasharray="2 2"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                  <circle
+                    cx={activePoint.x}
+                    cy={activePoint.y}
+                    r="3.2"
+                    fill="var(--star-spark)"
+                    stroke="var(--star-accent)"
+                    strokeWidth="1.2"
+                    vectorEffect="non-scaling-stroke"
+                    style={{ filter: "drop-shadow(0 0 6px var(--star-accent))" }}
+                  />
+                </>
+              ) : points.length > 0 ? (
+                <circle
+                  cx={points[points.length - 1].x}
+                  cy={points[points.length - 1].y}
+                  r="2.4"
+                  fill="var(--star-spark)"
+                  style={{ filter: "drop-shadow(0 0 6px var(--star-accent))" }}
+                />
+              ) : null}
+            </svg>
+          </div>
+        ) : (
           <svg
             aria-hidden="true"
             viewBox="0 0 100 38"
@@ -217,38 +292,19 @@ export function TelemetryCard({
                 <stop offset="100%" stopColor="var(--star-accent)" stopOpacity="0" />
               </linearGradient>
             </defs>
-            <path d={areaPath} fill={`url(#${gradId})`} />
-            <path
-              d={linePath}
-              fill="none"
-              stroke="var(--star-accent)"
-              strokeWidth="1.6"
-              vectorEffect="non-scaling-stroke"
-            />
-            {activePoint ? (
+            {areaPath ? (
               <>
-                <line
-                  x1={activePoint.x}
-                  y1={0}
-                  x2={activePoint.x}
-                  y2={38}
-                  stroke="var(--star-border-strong)"
-                  strokeWidth="1"
-                  strokeDasharray="2 2"
-                  vectorEffect="non-scaling-stroke"
-                />
-                <circle
-                  cx={activePoint.x}
-                  cy={activePoint.y}
-                  r="3.2"
-                  fill="var(--star-spark)"
+                <path d={areaPath} fill={`url(#${gradId})`} />
+                <path
+                  d={linePath}
+                  fill="none"
                   stroke="var(--star-accent)"
-                  strokeWidth="1.2"
+                  strokeWidth="1.6"
                   vectorEffect="non-scaling-stroke"
-                  style={{ filter: "drop-shadow(0 0 6px var(--star-accent))" }}
                 />
               </>
-            ) : points.length > 0 ? (
+            ) : null}
+            {points.length > 0 ? (
               <circle
                 cx={points[points.length - 1].x}
                 cy={points[points.length - 1].y}
@@ -258,39 +314,8 @@ export function TelemetryCard({
               />
             ) : null}
           </svg>
-        </div>
-      ) : (
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 100 38"
-          preserveAspectRatio="none"
-          className="h-10 w-full overflow-visible"
-        >
-          <defs>
-            <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--star-accent)" stopOpacity="0.35" />
-              <stop offset="100%" stopColor="var(--star-accent)" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          <path d={areaPath} fill={`url(#${gradId})`} />
-          <path
-            d={linePath}
-            fill="none"
-            stroke="var(--star-accent)"
-            strokeWidth="1.6"
-            vectorEffect="non-scaling-stroke"
-          />
-          {points.length > 0 ? (
-            <circle
-              cx={points[points.length - 1].x}
-              cy={points[points.length - 1].y}
-              r="2.4"
-              fill="var(--star-spark)"
-              style={{ filter: "drop-shadow(0 0 6px var(--star-accent))" }}
-            />
-          ) : null}
-        </svg>
-      )}
+        )
+      ) : null}
 
       {coordinates ? (
         <p className="font-star-mono border-t border-[var(--star-border)] pt-3 text-[13px] text-[var(--star-text-muted)]">

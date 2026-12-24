@@ -95,7 +95,11 @@ export function ConstellationStepper({
               ? `${step.title}（出错）`
               : isSkipped
                 ? `${step.title}（已跳过）`
-                : undefined;
+                : isDone
+                  ? `${step.title}（已完成）`
+                  : isActive
+                    ? `${step.title}（当前步骤）`
+                    : step.title;
 
             return (
               <li
@@ -199,7 +203,11 @@ export function ConstellationStepper({
             ? `${step.title}（出错）`
             : isSkipped
               ? `${step.title}（已跳过）`
-              : undefined;
+              : isDone
+                ? `${step.title}（已完成）`
+                : isActive
+                  ? `${step.title}（当前步骤）`
+                  : step.title;
           return (
             <li key={step.id} className="relative flex items-start gap-3">
               {index < count - 1 ? (

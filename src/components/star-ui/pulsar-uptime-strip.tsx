@@ -47,6 +47,7 @@ export interface ObservatoryStatusBoardProps {
   updatedAt?: string;
   snrDb?: number;
   showLegend?: boolean;
+  embedded?: boolean;
   surface?: StarSurfaceStyle;
   className?: string;
 }
@@ -654,6 +655,7 @@ export function ObservatoryStatusBoard({
   updatedAt,
   snrDb,
   showLegend = true,
+  embedded = false,
   surface,
   className,
 }: ObservatoryStatusBoardProps) {
@@ -667,15 +669,21 @@ export function ObservatoryStatusBoard({
     <section
       data-surface={surface}
       data-star-surface-effective={effectiveSurface}
+      data-embedded={embedded ? "true" : undefined}
       className={cn(
-        "star-surface-panel relative w-full min-w-0 overflow-hidden rounded-[var(--star-radius)]",
+        embedded
+          ? "relative w-full min-w-0 p-0"
+          : "star-surface-panel relative w-full min-w-0 overflow-hidden rounded-[var(--star-radius)]",
         className,
       )}
     >
       {/* Observatory array health banner */}
       <div
         data-array-health={health}
-        className="relative flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2.5 px-4 py-4 sm:px-5"
+        className={cn(
+          "relative flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2.5 py-4",
+          embedded ? "px-0" : "px-4 sm:px-5",
+        )}
         style={{
           background: `linear-gradient(180deg, color-mix(in oklab, ${healthMeta.tint} 11%, transparent), transparent 95%)`,
         }}
@@ -712,7 +720,7 @@ export function ObservatoryStatusBoard({
       <div className="star-fading-hairline" aria-hidden="true" />
 
       {/* Stacked service uptime strips separated by fading hairlines */}
-      <div className="px-4 sm:px-5">
+      <div className={embedded ? "px-0" : "px-4 sm:px-5"}>
         {services.map((service, idx) => (
           <React.Fragment key={service.id}>
             {idx > 0 ? <div className="star-fading-hairline" aria-hidden="true" /> : null}
@@ -733,7 +741,10 @@ export function ObservatoryStatusBoard({
         <>
           <div className="star-fading-hairline" aria-hidden="true" />
           <div
-            className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-3 text-[11px] text-[var(--star-text-muted)] sm:px-5"
+            className={cn(
+              "flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 py-3 text-[11px] text-[var(--star-text-muted)]",
+              embedded ? "px-0" : "px-4 sm:px-5",
+            )}
             aria-label="状态图例"
           >
             {LEGEND_ITEMS.map((item) => (

@@ -63,6 +63,7 @@ export function OrrerySchedule({
   const planetRefs = useRef<Array<SVGGElement | null>>([]);
   const beamRef = useRef<SVGLineElement | null>(null);
   const anglesRef = useRef<number[]>(tasks.map((t, i) => t.phaseDeg ?? i * 68));
+  const taskIdsRef = useRef<string[]>(tasks.map((t) => t.id));
   const pausedRef = useRef(false);
   const speedRef = useRef(speed);
   const conjRef = useRef(showConjunctions);
@@ -80,6 +81,27 @@ export function OrrerySchedule({
     () => tasks.map((_, i) => 38 + i * (68 / Math.max(1, tasks.length - 1))),
     [tasks],
   );
+
+  useEffect(() => {
+    const prevAngles = anglesRef.current;
+    const prevIds = taskIdsRef.current;
+    const prevById = new Map<string, number>();
+    for (let i = 0; i < prevIds.length; i++) {
+      const a = prevAngles[i];
+      if (typeof a === "number" && Number.isFinite(a)) {
+        prevById.set(prevIds[i], a);
+      }
+    }
+    anglesRef.current = tasks.map((t, i) => {
+      const existing = prevById.get(t.id);
+      if (existing !== undefined) return existing;
+      return t.phaseDeg ?? i * 68;
+    });
+    taskIdsRef.current = tasks.map((t) => t.id);
+    if (planetRefs.current.length > tasks.length) {
+      planetRefs.current.length = tasks.length;
+    }
+  }, [tasks]);
 
   useEffect(() => {
     speedRef.current = speed;
@@ -107,7 +129,8 @@ export function OrrerySchedule({
       for (let i = 0; i < tasks.length; i++) {
         const g = planetRefs.current[i];
         if (!g) continue;
-        const rad = (angles[i] * Math.PI) / 180;
+        const angle = angles[i] ?? tasks[i].phaseDeg ?? i * 68;
+        const rad = (angle * Math.PI) / 180;
         const x = cx + Math.cos(rad) * radii[i];
         const y = cy + Math.sin(rad) * radii[i];
         g.setAttribute("transform", `translate(${x.toFixed(2)}, ${y.toFixed(2)})`);
@@ -117,10 +140,12 @@ export function OrrerySchedule({
       let found: { i: number; j: number; label: string } | null = null;
       if (conjRef.current) {
         outer: for (let i = 0; i < tasks.length; i++) {
+          const ai = angles[i] ?? tasks[i].phaseDeg ?? i * 68;
           for (let j = i + 1; j < tasks.length; j++) {
-            const sep = angleDiffDeg(angles[i], angles[j]);
+            const aj = angles[j] ?? tasks[j].phaseDeg ?? j * 68;
+            const sep = angleDiffDeg(ai, aj);
             if (sep <= 10) {
-              const rawSep = Math.abs(((angles[i] - angles[j]) % 360 + 540) % 360 - 180);
+              const rawSep = Math.abs(((ai - aj) % 360 + 540) % 360 - 180);
               const kind = rawSep > 90 ? "冲日共振" : "合相共振";
               found = { i, j, label: `${tasks[i].name} × ${tasks[j].name} · ${kind}` };
               break outer;
@@ -131,8 +156,8 @@ export function OrrerySchedule({
 
       if (beamRef.current) {
         if (found) {
-          const ri = (angles[found.i] * Math.PI) / 180;
-          const rj = (angles[found.j] * Math.PI) / 180;
+          const ri = ((angles[found.i] ?? tasks[found.i].phaseDeg ?? found.i * 68) * Math.PI) / 180;
+          const rj = ((angles[found.j] ?? tasks[found.j].phaseDeg ?? found.j * 68) * Math.PI) / 180;
           beamRef.current.setAttribute("x1", (cx + Math.cos(ri) * radii[found.i]).toFixed(1));
           beamRef.current.setAttribute("y1", (cy + Math.sin(ri) * radii[found.i]).toFixed(1));
           beamRef.current.setAttribute("x2", (cx + Math.cos(rj) * radii[found.j]).toFixed(1));
@@ -159,7 +184,8 @@ export function OrrerySchedule({
         const factor = pausedRef.current ? 0.12 : speedRef.current;
         for (let i = 0; i < tasks.length; i++) {
           const omega = 360 / Math.max(4, tasks[i].periodSec);
-          anglesRef.current[i] = (anglesRef.current[i] + omega * dt * factor) % 360;
+          const current = anglesRef.current[i] ?? tasks[i].phaseDeg ?? i * 68;
+          anglesRef.current[i] = (current + omega * dt * factor) % 360;
         }
         applyPositions(now);
       }

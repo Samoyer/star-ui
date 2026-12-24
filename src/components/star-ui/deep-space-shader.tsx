@@ -261,6 +261,8 @@ export function DeepSpaceShader({
     const vs = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
     const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
     if (!vs || !fs) {
+      if (vs) gl.deleteShader(vs);
+      if (fs) gl.deleteShader(fs);
       setFallback(true);
       return;
     }
@@ -335,28 +337,6 @@ export function DeepSpaceShader({
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
 
-    resize();
-    drawFrame(performance.now());
-
-    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(resize) : null;
-    observer?.observe(canvas);
-
-    const onPointerMove = (e: PointerEvent) => {
-      if (!interactive || isReduced) return;
-      pointerRef.current.tx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
-      pointerRef.current.ty = -(e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
-    };
-
-    const onContextLost = (e: Event) => {
-      e.preventDefault();
-      setFallback(true);
-    };
-
-    canvas.addEventListener("webglcontextlost", onContextLost);
-    if (interactive && !isReduced) {
-      window.addEventListener("pointermove", onPointerMove, { passive: true });
-    }
-
     let rafId = 0;
     const loop = (now: number) => {
       drawFrame(now);
@@ -374,6 +354,35 @@ export function DeepSpaceShader({
         rafId = 0;
       }
     };
+
+    resize();
+    drawFrame(performance.now());
+
+    const observer =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => {
+            resize();
+            if (isReduced || !rafId) drawFrame(performance.now());
+          })
+        : null;
+    observer?.observe(canvas);
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (!interactive || isReduced) return;
+      pointerRef.current.tx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+      pointerRef.current.ty = -(e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
+    };
+
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      stopLoop();
+      setFallback(true);
+    };
+
+    canvas.addEventListener("webglcontextlost", onContextLost);
+    if (interactive && !isReduced) {
+      window.addEventListener("pointermove", onPointerMove, { passive: true });
+    }
 
     const onVisibility = () => {
       if (document.hidden) stopLoop();

@@ -32,7 +32,7 @@
   --star-hairline-strong: rgba(226, 232, 255, 0.16);
   --star-text: #e8eaf2;
   --star-text-muted: #9aa1b5;
-  --star-text-faint: #767d93;
+  --star-text-faint: #8b93ab;
   --star-accent: #7c9cff;
   --star-accent-2: #a78bfa;
   --star-accent-fg: #050816;
@@ -87,7 +87,7 @@
   --star-hairline-strong: rgba(226, 232, 255, 0.16);
   --star-text: #e8eaf2;
   --star-text-muted: #9aa1b5;
-  --star-text-faint: #767d93;
+  --star-text-faint: #8b93ab;
   --star-accent: #7c9cff;
   --star-accent-2: #a78bfa;
   --star-accent-fg: #050816;
@@ -116,7 +116,7 @@
   --star-hairline-strong: rgba(230, 200, 140, 0.22);
   --star-text: #f1ece1;
   --star-text-muted: #a9a291;
-  --star-text-faint: #807a6b;
+  --star-text-faint: #918a79;
   --star-accent: #e6c07b;
   --star-accent-2: #9fb4d9;
   --star-accent-fg: #070b14;
@@ -144,8 +144,8 @@
   --star-hairline: rgba(220, 200, 255, 0.09);
   --star-hairline-strong: rgba(220, 200, 255, 0.18);
   --star-text: #f1edf8;
-  --star-text-muted: #a99fbd;
-  --star-text-faint: #7b7290;
+  --star-text-muted: #b6add0;
+  --star-text-faint: #988eb0;
   --star-accent: #c084fc;
   --star-accent-2: #22d3ee;
   --star-accent-fg: #090517;
@@ -174,7 +174,7 @@
   --star-hairline-strong: rgba(186, 230, 253, 0.18);
   --star-text: #e6f1fa;
   --star-text-muted: #93a9bc;
-  --star-text-faint: #6a8093;
+  --star-text-faint: #7d93a6;
   --star-accent: #38bdf8;
   --star-accent-2: #e2f1ff;
   --star-accent-fg: #030912;
@@ -535,6 +535,7 @@ dialog.star-warp-dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
   background: rgba(3, 6, 18, 0.72);
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   opacity: 0;
   transition:
@@ -630,6 +631,7 @@ dialog.star-warp-dialog[open]::backdrop {
     box-shadow:
       0 18px 48px -16px rgba(0, 0, 0, 0.85),
       0 0 0 1px color-mix(in oklab, var(--star-accent) 16%, transparent);
+    -webkit-backdrop-filter: blur(16px);
     backdrop-filter: blur(16px);
     padding: 0.3rem;
     margin-top: 0.35rem;
@@ -937,6 +939,7 @@ dialog.star-airlock-drawer {
   box-shadow:
     0 24px 80px -18px rgba(0, 0, 0, 0.85),
     0 0 0 1px color-mix(in oklab, var(--star-accent) 16%, transparent);
+  -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
   overflow: auto;
   overscroll-behavior: contain;
@@ -1015,6 +1018,7 @@ dialog.star-airlock-drawer::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
   background: rgba(3, 6, 18, 0.72);
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   opacity: 0;
   transition:

@@ -489,10 +489,18 @@ export function Starfield({
       }
     };
 
+    let rafId = 0;
+
     resize();
     render(performance.now());
 
-    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(resize) : null;
+    const observer =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => {
+            resize();
+            if (isReduced || !rafId) render(performance.now());
+          })
+        : null;
     observer?.observe(canvas);
 
     const onPointerMove = (e: PointerEvent) => {
@@ -507,7 +515,6 @@ export function Starfield({
       window.addEventListener("pointermove", onPointerMove, { passive: true });
     }
 
-    let rafId = 0;
     const loop = (now: number) => {
       render(now);
       rafId = window.requestAnimationFrame(loop);

@@ -104,14 +104,26 @@ function toLocalDay(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
+function toValidLocalDay(d: Date | null | undefined, fallback?: Date): Date | undefined {
+  if (d instanceof Date && Number.isFinite(d.getTime())) {
+    return toLocalDay(d);
+  }
+  if (fallback instanceof Date && Number.isFinite(fallback.getTime())) {
+    return toLocalDay(fallback);
+  }
+  return undefined;
+}
+
 function parseLocalDate(value: string | Date): Date {
-  if (value instanceof Date) return toLocalDay(value);
+  if (value instanceof Date) return toValidLocalDay(value, new Date())!;
+  if (typeof value !== "string") return toLocalDay(new Date());
   const match = value.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
   if (match) {
-    return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    const parsed = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    return toValidLocalDay(parsed, new Date())!;
   }
   const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? toLocalDay(new Date()) : toLocalDay(d);
+  return toValidLocalDay(d, new Date())!;
 }
 
 function dayKey(date: Date): string {
@@ -123,6 +135,7 @@ function dayKey(date: Date): string {
 
 function isSameDay(a: Date | null | undefined, b: Date | null | undefined): boolean {
   if (!a || !b) return false;
+  if (!Number.isFinite(a.getTime()) || !Number.isFinite(b.getTime())) return false;
   return (
     a.getFullYear() === b.getFullYear() &&
     a.getMonth() === b.getMonth() &&
@@ -256,23 +269,26 @@ export function StarAlmanacCalendar({
   const { isReduced } = useStarMotion();
   const today = useMemo(() => toLocalDay(new Date()), []);
 
+  const safeControlledMonth = toValidLocalDay(controlledMonth);
+  const safeDefaultMonth = toValidLocalDay(defaultMonth, today)!;
   const isMonthControlled = controlledMonth !== undefined;
   const [uncontrolledMonth, setUncontrolledMonth] = useState<Date>(() =>
-    startOfMonth(defaultMonth ?? today),
+    startOfMonth(safeDefaultMonth),
   );
-  const viewMonthDate = startOfMonth(isMonthControlled ? controlledMonth : uncontrolledMonth);
+  const safeViewSource = isMonthControlled
+    ? toValidLocalDay(safeControlledMonth, uncontrolledMonth)
+    : toValidLocalDay(uncontrolledMonth, today);
+  const viewMonthDate = startOfMonth(safeViewSource ?? toLocalDay(new Date()));
   const viewYear = viewMonthDate.getFullYear();
   const viewMonth = viewMonthDate.getMonth();
 
   const isSelectedControlled = controlledSelectedDate !== undefined;
   const [uncontrolledSelected, setUncontrolledSelected] = useState<Date | null>(() =>
-    defaultSelectedDate ? toLocalDay(defaultSelectedDate) : null,
+    toValidLocalDay(defaultSelectedDate) ?? null,
   );
   const selected = isSelectedControlled
-    ? controlledSelectedDate
-      ? toLocalDay(controlledSelectedDate)
-      : null
-    : uncontrolledSelected;
+    ? toValidLocalDay(controlledSelectedDate) ?? null
+    : toValidLocalDay(uncontrolledSelected) ?? null;
 
   const [focusedDate, setFocusedDate] = useState<Date>(() => selected ?? today);
   const cellRefs = useRef<Map<string, HTMLDivElement>>(new Map());
@@ -290,7 +306,9 @@ export function StarAlmanacCalendar({
 
   const changeMonth = useCallback(
     (next: Date) => {
-      const normalized = startOfMonth(next);
+      const valid = toValidLocalDay(next);
+      if (!valid) return;
+      const normalized = startOfMonth(valid);
       if (!isMonthControlled) {
         setUncontrolledMonth(normalized);
       }
@@ -301,7 +319,8 @@ export function StarAlmanacCalendar({
 
   const selectDay = useCallback(
     (date: Date) => {
-      const clean = toLocalDay(date);
+      const clean = toValidLocalDay(date);
+      if (!clean) return;
       if (!isSelectedControlled) {
         setUncontrolledSelected(clean);
       }
@@ -316,7 +335,8 @@ export function StarAlmanacCalendar({
 
   const shiftFocusTo = useCallback(
     (nextDate: Date) => {
-      const clean = toLocalDay(nextDate);
+      const clean = toValidLocalDay(nextDate);
+      if (!clean) return;
       setFocusedDate(clean);
       if (clean.getFullYear() !== viewYear || clean.getMonth() !== viewMonth) {
         changeMonth(clean);
@@ -433,7 +453,7 @@ export function StarAlmanacCalendar({
     [gridDays],
   );
 
-  const lunarRef = selected ?? focusedDate ?? today;
+  const lunarRef = toValidLocalDay(selected ?? focusedDate, today)!;
 
   const ephemeris = useMemo(() => {
     const utcNoon = new Date(

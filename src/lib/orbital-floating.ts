@@ -50,6 +50,7 @@ let escapeListenerAttached = false;
 
 function onGlobalEscapeKeyDown(event: KeyboardEvent) {
   if (event.key !== "Escape") return;
+  if (event.isComposing || event.keyCode === 229) return;
   if (escapeStack.length === 0) return;
   const top = escapeStack[escapeStack.length - 1];
   top.handleEscape(event);
@@ -164,6 +165,7 @@ export function useOrbitalFloating({
   const onOpenChangeRef = useRef(onOpenChange);
   const restoreFocusRef = useRef(restoreFocus);
   const getAnchorRectRef = useRef(getAnchorRect);
+  const restoreFocusRafRef = useRef<number | null>(null);
 
   onOpenChangeRef.current = onOpenChange;
   restoreFocusRef.current = restoreFocus;
@@ -186,20 +188,42 @@ export function useOrbitalFloating({
     floatingRef.current = node;
   }, []);
 
-  const close = useCallback((options?: { restoreFocus?: boolean }) => {
-    const shouldRestore = options?.restoreFocus ?? restoreFocusRef.current;
-    onOpenChangeRef.current?.(false);
-    if (shouldRestore) {
-      const anchor = anchorRef.current;
-      if (anchor && typeof anchor.focus === "function") {
-        if (typeof window !== "undefined" && typeof window.requestAnimationFrame === "function") {
-          window.requestAnimationFrame(() => anchor.focus());
-        } else {
-          anchor.focus();
+  const cancelRestoreFocus = useCallback(() => {
+    if (
+      restoreFocusRafRef.current !== null &&
+      typeof window !== "undefined" &&
+      typeof window.cancelAnimationFrame === "function"
+    ) {
+      window.cancelAnimationFrame(restoreFocusRafRef.current);
+    }
+    restoreFocusRafRef.current = null;
+  }, []);
+
+  useEffect(() => cancelRestoreFocus, [cancelRestoreFocus]);
+
+  const close = useCallback(
+    (options?: { restoreFocus?: boolean }) => {
+      const shouldRestore = options?.restoreFocus ?? restoreFocusRef.current;
+      onOpenChangeRef.current?.(false);
+      if (shouldRestore) {
+        const anchor = anchorRef.current;
+        if (anchor && typeof anchor.focus === "function") {
+          cancelRestoreFocus();
+          if (typeof window !== "undefined" && typeof window.requestAnimationFrame === "function") {
+            restoreFocusRafRef.current = window.requestAnimationFrame(() => {
+              restoreFocusRafRef.current = null;
+              if (anchor && anchor.isConnected) {
+                anchor.focus({ preventScroll: true });
+              }
+            });
+          } else if (anchor.isConnected) {
+            anchor.focus({ preventScroll: true });
+          }
         }
       }
-    }
-  }, []);
+    },
+    [cancelRestoreFocus],
+  );
 
   const updatePosition = useCallback(() => {
     if (typeof window === "undefined") return;
@@ -321,6 +345,7 @@ export function useOrbitalFloating({
   useIsomorphicLayoutEffect(() => {
     if (!open || typeof window === "undefined") return;
 
+    cancelRestoreFocus();
     updatePosition();
     const rafId =
       typeof window.requestAnimationFrame === "function"
@@ -346,7 +371,7 @@ export function useOrbitalFloating({
       window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", onResize);
     };
-  }, [open, updatePosition]);
+  }, [open, updatePosition, cancelRestoreFocus]);
 
   // LIFO Escape dismissal (prevents enclosing <dialog> or parent overlays from closing)
   useEffect(() => {
@@ -431,13 +456,13 @@ export interface OrbitalLayerProps extends React.HTMLAttributes<HTMLDivElement> 
   dataState?: string;
 }
 
-function setElementPopoverState(el: HTMLDivElement | null, shouldShow: boolean) {
-  if (!el) return;
+function setElementPopoverState(el: HTMLDivElement | null, shouldShow: boolean): boolean {
+  if (!el) return true;
   const popoverEl = el as HTMLDivElement & {
     showPopover?: () => void;
     hidePopover?: () => void;
   };
-  if (typeof popoverEl.showPopover !== "function") return;
+  if (typeof popoverEl.showPopover !== "function") return false;
   try {
     const isOpen = el.matches(":popover-open");
     if (shouldShow && !isOpen) {
@@ -445,8 +470,10 @@ function setElementPopoverState(el: HTMLDivElement | null, shouldShow: boolean) 
     } else if (!shouldShow && isOpen && typeof popoverEl.hidePopover === "function") {
       popoverEl.hidePopover();
     }
+    return true;
   } catch {
-    // Ignore InvalidStateError / unsupported popover states
+    // Ignore benign errors on hide; signal failure on show so caller falls back to portal
+    return !shouldShow;
   }
 }
 
@@ -466,6 +493,8 @@ export function OrbitalLayer({
 }: OrbitalLayerProps): React.ReactElement | null {
   const localRef = useRef<HTMLDivElement | null>(null);
   const supportsPopover = useMemo(() => detectPopoverSupport(), []);
+  const [popoverFailed, setPopoverFailed] = useState(false);
+  const usePopover = supportsPopover && !popoverFailed;
 
   const combinedRef = useMemo(
     () => mergeRefs<HTMLDivElement>(localRef, floatingRef),
@@ -473,23 +502,26 @@ export function OrbitalLayer({
   );
 
   useIsomorphicLayoutEffect(() => {
-    if (!supportsPopover) return;
+    if (!usePopover) return;
     const el = localRef.current;
-    setElementPopoverState(el, open);
+    const ok = setElementPopoverState(el, open);
+    if (open && !ok) {
+      setPopoverFailed(true);
+    }
     return () => {
       setElementPopoverState(el, false);
     };
-  }, [open, supportsPopover]);
+  }, [open, usePopover]);
 
   if (!open) return null;
 
-  const layerClass = supportsPopover
+  const layerClass = usePopover
     ? className
       ? `star-floating-layer ${className}`
       : "star-floating-layer"
     : className;
 
-  const mergedStyle: React.CSSProperties = supportsPopover
+  const mergedStyle: React.CSSProperties = usePopover
     ? { position: "fixed", ...style }
     : { position: "fixed", zIndex: 60, ...style };
 
@@ -506,13 +538,13 @@ export function OrbitalLayer({
   if (ariaLabelledBy !== undefined) elementProps["aria-labelledby"] = ariaLabelledBy;
   if (ariaDescribedBy !== undefined) elementProps["aria-describedby"] = ariaDescribedBy;
   if (ariaModal !== undefined) elementProps["aria-modal"] = ariaModal;
-  if (supportsPopover) {
+  if (usePopover) {
     elementProps.popover = "manual";
   }
 
   const node = React.createElement("div", elementProps, children);
 
-  if (supportsPopover) {
+  if (usePopover) {
     return node;
   }
 

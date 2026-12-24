@@ -222,6 +222,23 @@ function createTotalityStars(count: number): TotalityStar[] {
 
 const TOTALITY_STARS = createTotalityStars(48);
 
+function hexToRgba(hex: string, alpha: number): string {
+  const clean = hex.trim().replace("#", "");
+  if (/^[0-9a-f]{3}$/i.test(clean)) {
+    const r = parseInt(clean[0] + clean[0], 16);
+    const g = parseInt(clean[1] + clean[1], 16);
+    const b = parseInt(clean[2] + clean[2], 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+  if (/^[0-9a-f]{6}$/i.test(clean)) {
+    const r = parseInt(clean.slice(0, 2), 16);
+    const g = parseInt(clean.slice(2, 4), 16);
+    const b = parseInt(clean.slice(4, 6), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+  return `rgba(255, 255, 255, ${alpha})`;
+}
+
 function drawDiamondRing(
   ctx: CanvasRenderingContext2D,
   fx: number,
@@ -422,7 +439,7 @@ export function EclipseTransition({
         const haze = ctx.createRadialGradient(cx, cy, r * 0.9, cx, cy, r * 3.6);
         haze.addColorStop(0, palette.spark);
         haze.addColorStop(0.16, palette.corona);
-        haze.addColorStop(0.45, `color-mix(in srgb, ${palette.corona} 28%, transparent)`);
+        haze.addColorStop(0.45, hexToRgba(palette.corona, 0.28));
         haze.addColorStop(1, "rgba(0,0,0,0)");
         ctx.globalAlpha = Math.pow(skyDarkness, 0.75) * 0.85;
         ctx.fillStyle = haze;

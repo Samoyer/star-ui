@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { flushSync } from "react-dom";
 import { Layers, Palette, Sparkles, Sun, Telescope, Zap } from "lucide-react";
 import {
   STAR_SURFACES,
@@ -37,7 +38,13 @@ function StarShell() {
   const switchThemeSmooth = (nextId: StarThemeMeta["id"]) => {
     const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
     if (motionLevel !== "reduced" && typeof doc.startViewTransition === "function") {
-      doc.startViewTransition(() => setTheme(nextId));
+      try {
+        doc.startViewTransition(() => {
+          flushSync(() => setTheme(nextId));
+        });
+      } catch {
+        setTheme(nextId);
+      }
     } else {
       setTheme(nextId);
     }

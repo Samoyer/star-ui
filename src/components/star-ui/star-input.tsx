@@ -85,7 +85,7 @@ export function StarInput({
   const [revealed, setRevealed] = useState(false);
 
   const hasValue = isControlled ? String(value).length > 0 : uncontrolledHasValue;
-  const showClear = clearable && hasValue && !resolvedDisabled;
+  const showClear = clearable && hasValue && !resolvedDisabled && !rest.readOnly;
   const showPasswordToggle = passwordToggle;
   const resolvedType = showPasswordToggle ? (revealed ? "text" : "password") : type;
 
@@ -105,15 +105,24 @@ export function StarInput({
   );
 
   const handleClear = useCallback(() => {
-    if (resolvedDisabled) return;
+    if (resolvedDisabled || rest.readOnly) return;
     const inputEl = localInputRef.current;
     if (!isControlled && inputEl) {
-      inputEl.value = "";
+      const nativeSetter = Object.getOwnPropertyDescriptor(
+        window.HTMLInputElement.prototype,
+        "value",
+      )?.set;
+      if (nativeSetter) {
+        nativeSetter.call(inputEl, "");
+      } else {
+        inputEl.value = "";
+      }
+      inputEl.dispatchEvent(new Event("input", { bubbles: true }));
       setUncontrolledHasValue(false);
     }
     onClear?.();
     inputEl?.focus();
-  }, [isControlled, onClear, resolvedDisabled]);
+  }, [isControlled, onClear, resolvedDisabled, rest.readOnly]);
 
   const rightSlotCount =
     (showClear ? 1 : 0) + (showPasswordToggle ? 1 : 0) + (rightIcon ? 1 : 0);

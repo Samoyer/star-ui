@@ -247,6 +247,8 @@ export function AuroraCurtain({
     const vs = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
     const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
     if (!vs || !fs) {
+      if (vs) gl.deleteShader(vs);
+      if (fs) gl.deleteShader(fs);
       setFallback(true);
       return;
     }
@@ -319,7 +321,13 @@ export function AuroraCurtain({
     resize();
     draw(performance.now());
 
-    const resizeObs = typeof ResizeObserver !== "undefined" ? new ResizeObserver(resize) : null;
+    const resizeObs =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => {
+            resize();
+            if (isReduced || !rafId) draw(performance.now());
+          })
+        : null;
     resizeObs?.observe(canvas);
 
     const loop = (now: number) => {

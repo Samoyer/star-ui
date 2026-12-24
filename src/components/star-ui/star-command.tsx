@@ -143,6 +143,7 @@ export function StarCommand({
   };
 
   const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
     if (filtered.length === 0) return;
     if (e.key === "ArrowDown") {
       e.preventDefault();
@@ -169,9 +170,9 @@ export function StarCommand({
       {...({ closedby: "any" } as Record<string, string>)}
       className={cn("star-warp-dialog max-w-[600px] overflow-hidden", className)}
     >
-      <h1 id={titleId} className="sr-only">
+      <h2 id={titleId} className="sr-only">
         星表命令面板
-      </h1>
+      </h2>
 
       <div className="flex items-center gap-3 border-b border-[var(--star-border)] px-4 py-3.5">
         <Search className="h-4.5 w-4.5 shrink-0 text-[var(--star-accent)]" aria-hidden="true" />
@@ -179,6 +180,7 @@ export function StarCommand({
           ref={inputRef}
           type="text"
           role="combobox"
+          aria-label={placeholder || "搜索命令"}
           aria-expanded={open}
           aria-controls={listId}
           aria-activedescendant={activeItem ? `${listId}-opt-${activeItem.id}` : undefined}
@@ -226,6 +228,7 @@ export function StarCommand({
                     id={`${listId}-opt-${item.id}`}
                     type="button"
                     role="option"
+                    tabIndex={-1}
                     aria-selected={isSelected}
                     onPointerEnter={() => setActiveIndex(flatIndex)}
                     onClick={() => execute(item)}

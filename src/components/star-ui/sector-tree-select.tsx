@@ -745,7 +745,6 @@ export function SectorTreeSelect({
       {label ? (
         <label
           id={labelId}
-          htmlFor={selectId}
           onClick={() => triggerRef.current?.focus()}
           className="text-sm font-medium text-[var(--star-text)]"
         >

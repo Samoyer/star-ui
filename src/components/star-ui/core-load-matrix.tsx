@@ -207,6 +207,19 @@ const WAVE_W = 400;
 const WAVE_H = 72;
 const WAVE_PAD_Y = 6;
 
+function seededNoise(seed: number): number {
+  const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+const MATRIX_BACKDROP_STARS = Array.from({ length: 30 }, (_, idx) => ({
+  x: Number((seededNoise(idx * 9.13 + 3) * 400).toFixed(1)),
+  y: Number((seededNoise(idx * 4.71 + 19) * 160).toFixed(1)),
+  r: Number((0.45 + seededNoise(idx * 11.7 + 7) * 0.95).toFixed(2)),
+  opacity: Number((0.18 + seededNoise(idx * 6.31 + 29) * 0.52).toFixed(2)),
+  tint: idx % 4 === 0 ? "accent2" : idx % 3 === 0 ? "accent" : "spark",
+}));
+
 function buildSeriesPoints(values: number[]): WaveformSeriesPoint[] {
   const usableH = WAVE_H - WAVE_PAD_Y * 2;
   const maxIdx = Math.max(1, values.length - 1);
@@ -481,7 +494,7 @@ export function CoreLoadMatrix({
 
       <div className="star-fading-hairline my-3.5" aria-hidden="true" />
 
-      {/* Core Matrix Grid */}
+      {/* Core Matrix Star-River Field */}
       <div
         role="group"
         aria-label={`${title}，共 ${cores.length} 个逻辑核心，峰值 ${stats.peakLoad}%，均值 ${stats.avgLoad}%`}
@@ -492,19 +505,70 @@ export function CoreLoadMatrix({
             : undefined
         }
         className={cn(
-          "grid w-full min-w-0 gap-1.5 sm:gap-2",
+          "relative grid w-full min-w-0 gap-1 overflow-hidden rounded-xl px-1 py-2 sm:gap-1.5",
           !safeColumns && "grid-cols-4 sm:grid-cols-8",
         )}
       >
+        {/* Decorative Milky Way wash & micro-starfield (NOT 0 0 16 16 SVG) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl forced-colors:hidden"
+        >
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                stats.peakThermal.level === "overload"
+                  ? "radial-gradient(ellipse 68% 58% at 24% 26%, color-mix(in oklab, var(--star-danger) 14%, transparent), transparent 72%), radial-gradient(ellipse 62% 52% at 78% 72%, color-mix(in oklab, var(--star-warning) 10%, transparent), transparent 74%), linear-gradient(122deg, transparent 8%, color-mix(in oklab, var(--star-danger) 7%, transparent) 46%, color-mix(in oklab, var(--star-accent-2) 6%, transparent) 72%, transparent 94%)"
+                  : "radial-gradient(ellipse 66% 56% at 22% 28%, color-mix(in oklab, var(--star-accent) 12%, transparent), transparent 74%), radial-gradient(ellipse 60% 50% at 80% 70%, color-mix(in oklab, var(--star-accent-2) 10%, transparent), transparent 74%), linear-gradient(122deg, transparent 6%, color-mix(in oklab, var(--star-accent) 6%, transparent) 45%, color-mix(in oklab, var(--star-accent-2) 5%, transparent) 70%, transparent 94%)",
+            }}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-1/4 h-px border-t border-dashed border-[var(--star-hairline)] opacity-45"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-3/4 h-px border-t border-dashed border-[var(--star-hairline)] opacity-45"
+          />
+          {MATRIX_BACKDROP_STARS.map((st, idx) => (
+            <span
+              key={idx}
+              className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full"
+              style={{
+                left: `${(st.x / 400) * 100}%`,
+                top: `${(st.y / 160) * 100}%`,
+                width: `${(st.r * 2).toFixed(1)}px`,
+                height: `${(st.r * 2).toFixed(1)}px`,
+                backgroundColor:
+                  st.tint === "accent2"
+                    ? "var(--star-accent-2)"
+                    : st.tint === "accent"
+                      ? "var(--star-accent)"
+                      : "var(--star-spark)",
+                opacity: st.opacity,
+              }}
+            />
+          ))}
+        </div>
+
         {cores.map((core, index) => {
           const clampedLoad = clampPct(core.load);
           const thermal = getThermalSpectralColor(clampedLoad);
-          const fillPct = clampedLoad > 0 ? Math.max(4, clampedLoad) : 0;
+          const fillPct = clampedLoad > 0 ? Math.max(6, clampedLoad) : 0;
           const isOverload = thermal.level === "overload";
           const isHot = thermal.level === "hot";
+          const isWarm = thermal.level === "warm";
           const isActive = activeTooltipIndex === index;
           const isTabTarget = index === safeRovingIndex;
           const displayLabel = core.label ?? `C${index}`;
+          const starSize = isOverload ? 14 : isHot ? 12 : isWarm ? 10 : 8.5;
+
+          const motes = [0, 1, 2].map((m) => ({
+            bottomPct: Math.round(16 + seededNoise(index * 13.1 + m * 7.7) * 70),
+            offsetPx: Math.round((seededNoise(index * 5.9 + m * 17.3) - 0.5) * 14),
+            sizePx: m === 0 ? 2 : 1.5,
+          }));
 
           return (
             <button
@@ -531,11 +595,10 @@ export function CoreLoadMatrix({
               }}
               onKeyDown={(event) => handleCellKeyDown(event, index)}
               className={cn(
-                "group/core relative flex min-w-0 cursor-pointer flex-col items-center gap-1 rounded-lg px-0.5 py-1.5 outline-none sm:px-1 sm:py-2",
-                "bg-[color-mix(in_oklab,var(--star-text-faint)_4%,transparent)] hover:bg-[color-mix(in_oklab,var(--star-text-faint)_10%,transparent)]",
+                "group/core relative z-10 flex min-w-0 cursor-pointer flex-col items-center gap-1 rounded-lg bg-transparent px-0.5 py-1.5 outline-none sm:px-1 sm:py-2",
                 !isReduced && "transition-[background-color,transform] duration-150 ease-[var(--star-ease)]",
                 !isReduced && isActive && "-translate-y-px",
-                isActive && "bg-[color-mix(in_oklab,var(--star-text-faint)_12%,transparent)]",
+                isActive && "bg-[radial-gradient(ellipse_at_center,color-mix(in_oklab,var(--star-accent)_14%,transparent)_0%,transparent_76%)]",
                 isOverload
                   ? "forced-colors:border-2 forced-colors:border-[CanvasText]"
                   : "forced-colors:border forced-colors:border-[GrayText]",
@@ -543,6 +606,28 @@ export function CoreLoadMatrix({
                 "forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-[Highlight]",
               )}
             >
+              {/* Subtle corner astrolabe crosshair ticks on hover/focus */}
+              {isActive ? (
+                <span aria-hidden="true" className="pointer-events-none absolute inset-0.5 forced-colors:hidden">
+                  <span
+                    className="absolute top-0 left-0 h-1.5 w-1.5 border-t border-l"
+                    style={{ borderColor: thermal.color }}
+                  />
+                  <span
+                    className="absolute top-0 right-0 h-1.5 w-1.5 border-t border-r"
+                    style={{ borderColor: thermal.color }}
+                  />
+                  <span
+                    className="absolute bottom-0 left-0 h-1.5 w-1.5 border-b border-l"
+                    style={{ borderColor: thermal.color }}
+                  />
+                  <span
+                    className="absolute right-0 bottom-0 h-1.5 w-1.5 border-r border-b"
+                    style={{ borderColor: thermal.color }}
+                  />
+                </span>
+              ) : null}
+
               {/* Top thermal dual-channel marker slot */}
               <span
                 aria-hidden="true"
@@ -571,44 +656,142 @@ export function CoreLoadMatrix({
                 ) : null}
               </span>
 
-              {/* Vertical energy bar track */}
+              {/* Stellar Photometry Light Spire (meridian + feathered plasma beam + hovering guiding star) */}
               <span
                 aria-hidden="true"
                 className={cn(
-                  "relative flex h-11 w-full max-w-[14px] items-end overflow-hidden rounded-[3px] sm:h-14",
-                  "bg-[color-mix(in_oklab,var(--star-text-faint)_14%,transparent)]",
+                  "relative flex h-14 w-full max-w-[28px] items-end justify-center sm:h-16",
                   "forced-colors:border forced-colors:border-[GrayText] forced-colors:bg-[Canvas]",
                 )}
               >
-                {/* Faint mid calibration tick */}
+                {/* Celestial meridian axis */}
                 <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-[color-mix(in_oklab,var(--star-hairline-strong)_55%,transparent)]"
+                  className="pointer-events-none absolute inset-y-0 left-1/2 w-px -translate-x-1/2 forced-colors:hidden"
+                  style={{
+                    background:
+                      "linear-gradient(180deg, transparent 0%, color-mix(in oklab, var(--star-hairline-strong) 82%, transparent) 18%, color-mix(in oklab, var(--star-hairline-strong) 82%, transparent) 84%, transparent 100%)",
+                  }}
                 />
 
-                {fillPct > 0 ? (
+                {/* Whisper-thin astrolabe graduation notches at 25 / 50 / 75% */}
+                {[25, 50, 75].map((pct) => (
                   <span
-                    className={cn(
-                      "relative block w-full rounded-t-[2px]",
-                      !isReduced && "transition-[height,background-color] duration-300 ease-[var(--star-ease)]",
-                      isOverload
-                        ? "forced-colors:bg-[CanvasText]"
-                        : "forced-colors:bg-[Highlight]",
-                    )}
+                    key={pct}
+                    className="pointer-events-none absolute left-1/2 h-px -translate-x-1/2 bg-[color-mix(in_oklab,var(--star-hairline-strong)_65%,transparent)] forced-colors:hidden"
                     style={{
-                      height: `${fillPct}%`,
-                      background: `linear-gradient(180deg, ${thermal.color}, color-mix(in oklab, ${thermal.color} 58%, transparent))`,
-                      boxShadow: !isReduced && (isHot || isOverload) ? `0 0 10px ${thermal.glow}` : undefined,
+                      bottom: `${pct}%`,
+                      width: pct === 50 ? "8px" : "4px",
                     }}
-                  >
-                    {/* Luminous star-core top cap */}
+                  />
+                ))}
+
+                {/* Base star anchor dot */}
+                <span
+                  className="pointer-events-none absolute bottom-0 left-1/2 h-[3px] w-[3px] -translate-x-1/2 translate-y-[1px] rounded-full opacity-55 forced-colors:hidden"
+                  style={{
+                    backgroundColor: fillPct > 0 ? thermal.color : "var(--star-text-faint)",
+                  }}
+                />
+
+                {/* Feathered plasma aura + luminous starlight beam core */}
+                {fillPct > 0 ? (
+                  <>
+                    {/* Soft feathered nebula wake (no rectangular border) */}
                     <span
-                      className="block h-[2px] w-full"
+                      className={cn(
+                        "pointer-events-none absolute bottom-0 left-1/2 w-[18px] -translate-x-1/2 forced-colors:hidden",
+                        !isReduced && "transition-[height,opacity] duration-300 ease-[var(--star-ease)]",
+                      )}
                       style={{
-                        backgroundColor: `color-mix(in oklab, var(--star-spark) 72%, ${thermal.color})`,
+                        height: `${fillPct}%`,
+                        background: `linear-gradient(180deg, color-mix(in oklab, ${thermal.color} 52%, transparent) 0%, color-mix(in oklab, ${thermal.color} 20%, transparent) 55%, transparent 100%)`,
+                        filter: "blur(3.5px)",
+                        opacity: isActive ? 1 : 0.78,
                       }}
                     />
-                  </span>
+
+                    {/* Crisp tapered starlight beam core */}
+                    <span
+                      className={cn(
+                        "pointer-events-none relative block w-[3px] rounded-full",
+                        !isReduced && "transition-[height,background-color] duration-300 ease-[var(--star-ease)]",
+                        isOverload
+                          ? "forced-colors:w-3 forced-colors:bg-[CanvasText]"
+                          : "forced-colors:w-3 forced-colors:bg-[Highlight]",
+                      )}
+                      style={{
+                        height: `${fillPct}%`,
+                        background: `linear-gradient(180deg, var(--star-spark) 0%, ${thermal.color} 24%, color-mix(in oklab, ${thermal.color} 38%, transparent) 84%, transparent 100%)`,
+                        boxShadow:
+                          !isReduced
+                            ? `0 0 ${isOverload ? 12 : isHot ? 9 : 6}px ${thermal.glow}`
+                            : undefined,
+                      }}
+                    />
+
+                    {/* Suspended organic stardust motes inside column */}
+                    {motes.map((m, idx) =>
+                      m.bottomPct < fillPct - 6 ? (
+                        <span
+                          key={idx}
+                          className="pointer-events-none absolute left-1/2 rounded-full forced-colors:hidden"
+                          style={{
+                            bottom: `${m.bottomPct}%`,
+                            width: `${m.sizePx}px`,
+                            height: `${m.sizePx}px`,
+                            transform: `translate(calc(-50% + ${m.offsetPx}px), 50%)`,
+                            backgroundColor: idx === 0 ? "var(--star-spark)" : thermal.color,
+                            opacity: idx === 0 ? 0.85 : 0.55,
+                          }}
+                        />
+                      ) : null,
+                    )}
+
+                    {/* Hovering pure-CSS 4-point diffraction guiding star at load altitude */}
+                    <span
+                      className={cn(
+                        "pointer-events-none absolute left-1/2 forced-colors:hidden",
+                        !isReduced && "transition-[bottom,transform] duration-300 ease-[var(--star-ease)]",
+                      )}
+                      style={{
+                        bottom: `${fillPct}%`,
+                        width: `${starSize}px`,
+                        height: `${starSize}px`,
+                        transform: isActive ? "translate(-50%, 50%) scale(1.25)" : "translate(-50%, 50%)",
+                      }}
+                    >
+                      {/* Radial corona bloom */}
+                      <span
+                        className="absolute inset-[-45%] rounded-full"
+                        style={{
+                          background: `radial-gradient(circle, ${thermal.glow} 0%, transparent 72%)`,
+                          opacity: isOverload || isHot ? 0.95 : 0.72,
+                        }}
+                      />
+                      {/* Horizontal diffraction ray */}
+                      <span
+                        className="absolute top-1/2 left-[-35%] h-[1.5px] w-[170%] -translate-y-1/2 rounded-full"
+                        style={{
+                          background: `linear-gradient(90deg, transparent 0%, ${thermal.color} 34%, var(--star-spark) 50%, ${thermal.color} 66%, transparent 100%)`,
+                        }}
+                      />
+                      {/* Vertical diffraction ray */}
+                      <span
+                        className="absolute top-[-35%] left-1/2 h-[170%] w-[1.5px] -translate-x-1/2 rounded-full"
+                        style={{
+                          background: `linear-gradient(180deg, transparent 0%, ${thermal.color} 34%, var(--star-spark) 50%, ${thermal.color} 66%, transparent 100%)`,
+                        }}
+                      />
+                      {/* Incandescent star core */}
+                      <span
+                        className="absolute top-1/2 left-1/2 h-[3.5px] w-[3.5px] -translate-x-1/2 -translate-y-1/2 rounded-full"
+                        style={{
+                          backgroundColor: "var(--star-spark)",
+                          boxShadow: `0 0 6px ${thermal.color}`,
+                        }}
+                      />
+                    </span>
+                  </>
                 ) : null}
               </span>
 
@@ -718,7 +901,18 @@ export function CoreLoadMatrix({
               />
             ) : null}
 
-            {/* Primary total load curve */}
+            {/* Primary total load curve (soft glow halo path + crisp polyline, keeping exact 2 polylines) */}
+            <path
+              d={`M ${waveformData.totalPts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" L ")}`}
+              fill="none"
+              stroke={waveformData.strokeColor}
+              strokeWidth="4.6"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+              opacity="0.22"
+              vectorEffect="non-scaling-stroke"
+              className="forced-colors:hidden"
+            />
             <polyline
               points={waveformData.totalPolyline}
               fill="none"
@@ -730,12 +924,26 @@ export function CoreLoadMatrix({
               className="forced-colors:stroke-[Highlight]"
             />
 
-            {/* Latest point indicator */}
+            {/* Latest point 4-point diffraction guiding star */}
             <circle
               cx={waveformData.latestPt.x}
               cy={waveformData.latestPt.y}
-              r="3"
-              fill={waveformData.strokeColor}
+              r="5.5"
+              fill={`color-mix(in oklab, ${waveformData.strokeColor} 28%, transparent)`}
+              className="forced-colors:hidden"
+            />
+            <path
+              d={`M${waveformData.latestPt.x} ${waveformData.latestPt.y - 5.5}L${waveformData.latestPt.x + 1.2} ${waveformData.latestPt.y - 1.2}L${waveformData.latestPt.x + 5.5} ${waveformData.latestPt.y}L${waveformData.latestPt.x + 1.2} ${waveformData.latestPt.y + 1.2}L${waveformData.latestPt.x} ${waveformData.latestPt.y + 5.5}L${waveformData.latestPt.x - 1.2} ${waveformData.latestPt.y + 1.2}L${waveformData.latestPt.x - 5.5} ${waveformData.latestPt.y}L${waveformData.latestPt.x - 1.2} ${waveformData.latestPt.y - 1.2}Z`}
+              fill="var(--star-spark)"
+              className="forced-colors:hidden"
+            />
+            <circle
+              cx={waveformData.latestPt.x}
+              cy={waveformData.latestPt.y}
+              r="2.1"
+              fill="var(--star-spark)"
+              stroke={waveformData.strokeColor}
+              strokeWidth="0.9"
               className="forced-colors:fill-[Highlight]"
             />
           </svg>

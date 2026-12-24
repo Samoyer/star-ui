@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { MotionConfig } from "motion/react";
 
 export type StarTheme = "deep-space" | "observatory" | "nebula" | "orbital";
@@ -152,6 +152,11 @@ export function StarProvider({
   const [motionLevel, setMotionLevelState] = useState<StarMotionLevel>(initial.motionLevel);
   const [surface, setSurfaceState] = useState<StarSurfaceStyle>(initial.surface);
   const [userOverrodeMotion, setUserOverrodeMotion] = useState<boolean>(initial.hasStoredMotion);
+  const prefsRef = useRef({
+    theme: initial.theme,
+    motionLevel: initial.motionLevel,
+    surface: initial.surface,
+  });
 
   const persist = useCallback((nextTheme: StarTheme, nextMotion: StarMotionLevel, nextSurface: StarSurfaceStyle) => {
     try {
@@ -166,27 +171,30 @@ export function StarProvider({
 
   const setTheme = useCallback(
     (nextTheme: StarTheme) => {
+      prefsRef.current.theme = nextTheme;
       setThemeState(nextTheme);
-      persist(nextTheme, motionLevel, surface);
+      persist(prefsRef.current.theme, prefsRef.current.motionLevel, prefsRef.current.surface);
     },
-    [motionLevel, persist, surface],
+    [persist],
   );
 
   const setMotionLevel = useCallback(
     (nextLevel: StarMotionLevel) => {
+      prefsRef.current.motionLevel = nextLevel;
       setUserOverrodeMotion(true);
       setMotionLevelState(nextLevel);
-      persist(theme, nextLevel, surface);
+      persist(prefsRef.current.theme, prefsRef.current.motionLevel, prefsRef.current.surface);
     },
-    [persist, surface, theme],
+    [persist],
   );
 
   const setSurface = useCallback(
     (nextSurface: StarSurfaceStyle) => {
+      prefsRef.current.surface = nextSurface;
       setSurfaceState(nextSurface);
-      persist(theme, motionLevel, nextSurface);
+      persist(prefsRef.current.theme, prefsRef.current.motionLevel, prefsRef.current.surface);
     },
-    [motionLevel, persist, theme],
+    [persist],
   );
 
   useEffect(() => {
@@ -205,7 +213,9 @@ export function StarProvider({
     if (userOverrodeMotion || typeof window === "undefined" || !window.matchMedia) return;
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     const onChange = (event: MediaQueryListEvent) => {
-      setMotionLevelState(event.matches ? "reduced" : "standard");
+      const nextMotion: StarMotionLevel = event.matches ? "reduced" : "standard";
+      prefsRef.current.motionLevel = nextMotion;
+      setMotionLevelState(nextMotion);
     };
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);

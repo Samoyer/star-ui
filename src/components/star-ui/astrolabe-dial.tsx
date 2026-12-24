@@ -86,7 +86,13 @@ export function AstrolabeDial({
         onKeyDown={handleKeyDown}
         onPointerDown={(e) => {
           draggingRef.current = true;
-          e.currentTarget.setPointerCapture(e.pointerId);
+          if (typeof e.currentTarget.setPointerCapture === "function") {
+            try {
+              e.currentTarget.setPointerCapture(e.pointerId);
+            } catch {
+              // Ignore synthetic/unsupported pointer capture errors.
+            }
+          }
           updateFromPointer(e.clientX, e.clientY);
         }}
         onPointerMove={(e) => {

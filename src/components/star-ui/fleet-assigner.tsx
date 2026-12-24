@@ -330,6 +330,9 @@ export function FleetAssigner({
   const targetHeadingId = `${baseId}-target-heading`;
 
   const resolvedDisabled = disabled ?? field?.disabled ?? false;
+  const registerComposite = field?.registerComposite;
+
+  useEffect(() => registerComposite?.(), [registerComposite]);
 
   const [internalTargetKeys, setInternalTargetKeys] = useState<string[]>(defaultTargetKeys);
   const [sourceSelected, setSourceSelected] = useState<Set<string>>(() => new Set());

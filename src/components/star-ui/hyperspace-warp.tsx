@@ -343,6 +343,12 @@ export function HyperspaceWarp({
 
   const [labelOpacity, setLabelOpacity] = useState(0);
   const [reducedVeil, setReducedVeil] = useState(0);
+  const [fallback2D, setFallback2D] = useState(false);
+
+  const peakFiredRef = useRef(false);
+  const completedRef = useRef(false);
+  const startTimeRef = useRef(0);
+  const safetyTimerRef = useRef(0);
 
   // Reduced-motion gentle cosmic veil fade (no radial streaking)
   useEffect(() => {
@@ -371,7 +377,49 @@ export function HyperspaceWarp({
     };
   }, [active, durationMs, isReduced, targetLabel]);
 
-  // Primary WebGL2 Relativistic Shader engine (with graceful Canvas 2D fallback)
+  // Warp session lifecycle & safety settlement timer (guarantees onPeak/onComplete even if tab hidden or context lost)
+  useEffect(() => {
+    if (!active) {
+      if (safetyTimerRef.current) {
+        window.clearTimeout(safetyTimerRef.current);
+        safetyTimerRef.current = 0;
+      }
+      setFallback2D(false);
+      peakFiredRef.current = false;
+      completedRef.current = false;
+      startTimeRef.current = 0;
+      setLabelOpacity(0);
+      return;
+    }
+
+    if (isReduced) return;
+
+    startTimeRef.current = performance.now();
+    peakFiredRef.current = false;
+    completedRef.current = false;
+
+    safetyTimerRef.current = window.setTimeout(() => {
+      safetyTimerRef.current = 0;
+      if (!peakFiredRef.current) {
+        peakFiredRef.current = true;
+        onPeakRef.current?.();
+      }
+      if (!completedRef.current) {
+        completedRef.current = true;
+        setLabelOpacity(0);
+        onCompleteRef.current?.();
+      }
+    }, durationMs + 450);
+
+    return () => {
+      if (safetyTimerRef.current) {
+        window.clearTimeout(safetyTimerRef.current);
+        safetyTimerRef.current = 0;
+      }
+    };
+  }, [active, durationMs, isReduced]);
+
+  // Primary WebGL2 Relativistic Shader engine (with isolated fresh-canvas 2D fallback)
   useEffect(() => {
     if (!active || isReduced) return;
     const canvas = canvasRef.current;
@@ -379,12 +427,25 @@ export function HyperspaceWarp({
 
     const palette = WARP_PALETTES[activeTheme];
     let rafId = 0;
-    let peakFired = false;
-    const startTime = performance.now();
+    if (!startTimeRef.current) {
+      startTimeRef.current = performance.now();
+    }
+    const startTime = startTimeRef.current;
+
+    const finish = () => {
+      if (completedRef.current) return;
+      completedRef.current = true;
+      if (safetyTimerRef.current) {
+        window.clearTimeout(safetyTimerRef.current);
+        safetyTimerRef.current = 0;
+      }
+      setLabelOpacity(0);
+      onCompleteRef.current?.();
+    };
 
     const updateTimeline = (progress: number) => {
-      if (!peakFired && progress >= 0.64) {
-        peakFired = true;
+      if (!peakFiredRef.current && progress >= 0.64) {
+        peakFiredRef.current = true;
         onPeakRef.current?.();
       }
       if (targetLabel) {
@@ -398,10 +459,10 @@ export function HyperspaceWarp({
       }
     };
 
-    // Fallback 2D renderer if WebGL2 context is unavailable (e.g. restricted GPU / jsdom)
+    // Fallback 2D renderer runs ONLY on a brand-new canvas mounted with key="fallback-2d"
     const runFallback2D = () => {
       const ctx = canvas.getContext("2d");
-      if (!ctx) return;
+      if (!ctx) return undefined;
 
       const resize2D = () => {
         const rect = canvas.getBoundingClientRect();
@@ -411,6 +472,9 @@ export function HyperspaceWarp({
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       };
       resize2D();
+      const observer2D =
+        typeof ResizeObserver !== "undefined" ? new ResizeObserver(resize2D) : null;
+      observer2D?.observe(canvas);
 
       const rays = Array.from({ length: 160 }, () => ({
         angle: Math.random() * Math.PI * 2,
@@ -453,13 +517,20 @@ export function HyperspaceWarp({
           rafId = window.requestAnimationFrame(tick2D);
         } else {
           ctx.clearRect(0, 0, w, h);
-          setLabelOpacity(0);
-          onCompleteRef.current?.();
+          finish();
         }
       };
 
       rafId = window.requestAnimationFrame(tick2D);
+      return () => {
+        if (rafId) window.cancelAnimationFrame(rafId);
+        observer2D?.disconnect();
+      };
     };
+
+    if (fallback2D) {
+      return runFallback2D();
+    }
 
     let gl: WebGL2RenderingContext | null = null;
     try {
@@ -474,32 +545,25 @@ export function HyperspaceWarp({
     }
 
     if (!gl) {
-      runFallback2D();
-      return () => {
-        if (rafId) window.cancelAnimationFrame(rafId);
-        setLabelOpacity(0);
-      };
+      setFallback2D(true);
+      return;
     }
 
     const vs = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
     const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
     if (!vs || !fs) {
-      runFallback2D();
-      return () => {
-        if (rafId) window.cancelAnimationFrame(rafId);
-        setLabelOpacity(0);
-      };
+      if (vs) gl.deleteShader(vs);
+      if (fs) gl.deleteShader(fs);
+      setFallback2D(true);
+      return;
     }
 
     const program = gl.createProgram();
     if (!program) {
       gl.deleteShader(vs);
       gl.deleteShader(fs);
-      runFallback2D();
-      return () => {
-        if (rafId) window.cancelAnimationFrame(rafId);
-        setLabelOpacity(0);
-      };
+      setFallback2D(true);
+      return;
     }
 
     gl.attachShader(program, vs);
@@ -510,11 +574,8 @@ export function HyperspaceWarp({
       gl.deleteProgram(program);
       gl.deleteShader(vs);
       gl.deleteShader(fs);
-      runFallback2D();
-      return () => {
-        if (rafId) window.cancelAnimationFrame(rafId);
-        setLabelOpacity(0);
-      };
+      setFallback2D(true);
+      return;
     }
 
     const uResolution = gl.getUniformLocation(program, "uResolution");
@@ -614,15 +675,18 @@ export function HyperspaceWarp({
       } else {
         gl.clearColor(0, 0, 0, 0);
         gl.clear(gl.COLOR_BUFFER_BIT);
-        setLabelOpacity(0);
-        onCompleteRef.current?.();
+        finish();
       }
     };
 
     const onContextLost = (e: Event) => {
       e.preventDefault();
-      if (rafId) window.cancelAnimationFrame(rafId);
-      runFallback2D();
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      observer?.disconnect();
+      setFallback2D(true);
     };
     canvas.addEventListener("webglcontextlost", onContextLost);
 
@@ -632,12 +696,11 @@ export function HyperspaceWarp({
       if (rafId) window.cancelAnimationFrame(rafId);
       observer?.disconnect();
       canvas.removeEventListener("webglcontextlost", onContextLost);
-      setLabelOpacity(0);
       gl?.deleteProgram(program);
       gl?.deleteShader(vs);
       gl?.deleteShader(fs);
     };
-  }, [active, activeTheme, durationMs, isReduced, mode, targetLabel, variant]);
+  }, [active, activeTheme, durationMs, fallback2D, isReduced, mode, targetLabel, variant]);
 
   if (!active) return null;
 
@@ -660,7 +723,11 @@ export function HyperspaceWarp({
           }}
         />
       ) : (
-        <canvas ref={canvasRef} className="block h-full w-full" />
+        <canvas
+          key={fallback2D ? "fallback-2d" : "webgl2"}
+          ref={canvasRef}
+          className="block h-full w-full"
+        />
       )}
 
       {targetLabel && labelOpacity > 0.01 ? (

@@ -63,8 +63,8 @@ export function ProgressiveNebulaMask({
       items.push({
         key: i,
         style: {
-          backdropFilter: `blur(${blurPx.toFixed(2)}px)`,
           WebkitBackdropFilter: `blur(${blurPx.toFixed(2)}px)`,
+          backdropFilter: `blur(${blurPx.toFixed(2)}px)`,
           maskImage: mask,
           WebkitMaskImage: mask,
         },

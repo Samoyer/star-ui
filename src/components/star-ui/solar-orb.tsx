@@ -202,6 +202,13 @@ export function SolarOrb({
   const { motionLevel } = useStarMotion();
   const activeTheme = themeOverride ?? contextTheme;
   const meta = STATUS_PARAMS[status];
+  const metaRef = useRef(meta);
+  const redrawRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    metaRef.current = meta;
+    redrawRef.current?.();
+  }, [meta]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -227,6 +234,8 @@ export function SolarOrb({
     const vs = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
     const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
     if (!vs || !fs) {
+      if (vs) gl.deleteShader(vs);
+      if (fs) gl.deleteShader(fs);
       setFallback(true);
       return;
     }
@@ -277,21 +286,26 @@ export function SolarOrb({
       t.x += (t.tx - t.x) * (isReduced ? 1 : 0.08);
       t.y += (t.ty - t.y) * (isReduced ? 1 : 0.08);
 
+      const currentMeta = metaRef.current;
       const elapsed = isReduced ? 1.8 : (now - startTime) * 0.001;
-      const pulse = isReduced ? 0 : Math.sin(elapsed * meta.pulseFreq) * meta.pulseAmp;
+      const pulse = isReduced ? 0 : Math.sin(elapsed * currentMeta.pulseFreq) * currentMeta.pulseAmp;
 
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.useProgram(program);
       gl.uniform1f(uTime, elapsed);
-      gl.uniform1f(uSpeed, meta.speed);
+      gl.uniform1f(uSpeed, currentMeta.speed);
       gl.uniform1f(uPulse, pulse);
-      gl.uniform1f(uCoronaBoost, meta.coronaBoost);
+      gl.uniform1f(uCoronaBoost, currentMeta.coronaBoost);
       gl.uniform2f(uTilt, t.x, t.y);
       gl.uniform3fv(uCore, palette.core);
       gl.uniform3fv(uPlasma, palette.plasma);
       gl.uniform3fv(uCorona, palette.corona);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+
+    redrawRef.current = () => {
+      if (isReduced) draw(performance.now());
     };
 
     draw(performance.now());
@@ -339,6 +353,7 @@ export function SolarOrb({
     startLoop();
 
     return () => {
+      redrawRef.current = null;
       stopLoop();
       io?.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
@@ -347,7 +362,7 @@ export function SolarOrb({
       gl?.deleteShader(vs);
       gl?.deleteShader(fs);
     };
-  }, [activeTheme, meta.coronaBoost, meta.pulseAmp, meta.pulseFreq, meta.speed, motionLevel, size]);
+  }, [activeTheme, motionLevel, size]);
 
   return (
     <div

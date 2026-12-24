@@ -48,18 +48,106 @@ function describeArc(cx: number, cy: number, radius: number, startAngle: number,
   return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${radius} ${radius} 0 ${largeArcFlag} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
 }
 
-const CX = 120;
-const CY = 114;
+const CX = 132;
+const CY = 122;
 const START_ANGLE = 135;
 const TOTAL_SWEEP = 270;
-const OUTER_R = 88;
-const INNER_R = 66;
-const GUIDE_R = 77;
-const TICK_COUNT = 20;
+const OUTER_R = 90;
+const INNER_R = 67;
+const GUIDE_R = 78.5;
+const TICK_COUNT = 24;
 
 const SPARK_W = 280;
 const SPARK_H = 38;
 const SPARK_PAD = 3;
+
+function seededNoise(seed: number): number {
+  const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+function buildSpiralArmPath(
+  cx: number,
+  cy: number,
+  angleOffsetDeg: number,
+  turns = 1.12,
+  steps = 34,
+): string {
+  const pts: string[] = [];
+  for (let i = 0; i <= steps; i += 1) {
+    const t = i / steps;
+    const radius = 14 + t * 84;
+    const angleDeg = angleOffsetDeg + t * 360 * turns;
+    const p = polarToCartesian(cx, cy, radius, angleDeg);
+    pts.push(`${i === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`);
+  }
+  return pts.join(" ");
+}
+
+const GALAXY_ARM_A = buildSpiralArmPath(CX, CY, 18, 1.08, 34);
+const GALAXY_ARM_B = buildSpiralArmPath(CX, CY, 198, 1.08, 34);
+
+const GALAXY_ARM_STARS = Array.from({ length: 16 }, (_, idx) => {
+  const arm = idx % 2;
+  const t = 0.22 + (Math.floor(idx / 2) / 8) * 0.72;
+  const radius = 16 + t * 80 + (seededNoise(idx * 3.1 + 7) - 0.5) * 9;
+  const angleDeg = arm * 180 + 18 + t * 360 * 1.08 + (seededNoise(idx * 5.7 + 1) - 0.5) * 14;
+  const pt = polarToCartesian(CX, CY, radius, angleDeg);
+  return {
+    x: Number(pt.x.toFixed(1)),
+    y: Number(pt.y.toFixed(1)),
+    r: Number((0.65 + seededNoise(idx * 9.3 + 2) * 0.85).toFixed(2)),
+    opacity: Number((0.28 + seededNoise(idx * 4.4 + 3) * 0.5).toFixed(2)),
+    spark: idx % 5 === 0,
+  };
+});
+
+const FIELD_MICRO_STARS = Array.from({ length: 34 }, (_, idx) => {
+  const r = 12 + Math.sqrt(seededNoise(idx * 7.13 + 11)) * 84;
+  const angle = seededNoise(idx * 13.7 + 5) * 360;
+  const pt = polarToCartesian(CX, CY, r, angle);
+  return {
+    x: Number(pt.x.toFixed(1)),
+    y: Number(pt.y.toFixed(1)),
+    r: Number((0.42 + seededNoise(idx * 2.9 + 19) * 0.88).toFixed(2)),
+    opacity: Number((0.18 + seededNoise(idx * 6.1 + 31) * 0.52).toFixed(2)),
+    tint: idx % 4 === 0 ? "accent2" : idx % 3 === 0 ? "accent" : "spark",
+  };
+});
+
+const FIELD_GLINTS = [
+  { x: 74, y: 72, s: 3.4, tint: "spark" },
+  { x: 194, y: 84, s: 2.8, tint: "accent2" },
+  { x: 88, y: 162, s: 2.6, tint: "accent" },
+  { x: 178, y: 158, s: 3.1, tint: "spark" },
+] as const;
+
+const OUTER_DUST_BEADS = Array.from({ length: 38 }, (_, idx) => {
+  const frac = idx / 37;
+  const angle = START_ANGLE + frac * TOTAL_SWEEP;
+  const radialOffset = (seededNoise(idx * 8.17 + 3) - 0.5) * 6.6;
+  const pt = polarToCartesian(CX, CY, OUTER_R + radialOffset, angle);
+  return {
+    frac,
+    x: Number(pt.x.toFixed(1)),
+    y: Number(pt.y.toFixed(1)),
+    r: Number((0.55 + seededNoise(idx * 11.3 + 9) * 1.15).toFixed(2)),
+    bright: idx % 3 === 0,
+  };
+});
+
+const INNER_DUST_BEADS = Array.from({ length: 22 }, (_, idx) => {
+  const frac = idx / 21;
+  const angle = START_ANGLE + frac * TOTAL_SWEEP;
+  const radialOffset = (seededNoise(idx * 6.41 + 21) - 0.5) * 4.2;
+  const pt = polarToCartesian(CX, CY, INNER_R + radialOffset, angle);
+  return {
+    frac,
+    x: Number(pt.x.toFixed(1)),
+    y: Number(pt.y.toFixed(1)),
+    r: Number((0.45 + seededNoise(idx * 5.23 + 17) * 0.8).toFixed(2)),
+  };
+});
 
 export function GpuReactorGauge({
   gpu,
@@ -73,6 +161,13 @@ export function GpuReactorGauge({
   const effectiveSurface = surface ?? globalSurface;
   const uid = useId().replace(/:/g, "");
   const glowFilterId = `gpu-glow-${uid}`;
+  const nebulaFilterId = `gpu-nebula-${uid}`;
+  const flareFilterId = `gpu-flare-${uid}`;
+  const apertureClipId = `gpu-clip-${uid}`;
+  const coreNebulaId = `gpu-core-neb-${uid}`;
+  const centerMaskId = `gpu-center-mask-${uid}`;
+  const outerRiverGradId = `gpu-outer-river-${uid}`;
+  const innerRiverGradId = `gpu-inner-river-${uid}`;
   const sparkGradId = `gpu-spark-${uid}`;
 
   const metrics = useMemo(() => {
@@ -236,26 +331,222 @@ export function GpuReactorGauge({
         />
       </div>
 
-      {/* Dual-Ring Astrolabe Reactor Gauge */}
+      {/* Dual-Ring Milky Way Spiral Astrolabe Reactor Gauge */}
       <div className={cn("flex w-full min-w-0 justify-center", compact ? "mt-2" : "mt-3")}>
         <svg
-          viewBox="0 0 240 222"
+          viewBox="0 0 264 246"
           role="img"
           aria-label={gaugeAriaLabel}
           className={cn(
             "h-auto w-full select-none",
-            compact ? "max-w-[196px]" : "max-w-[236px]",
+            compact ? "max-w-[216px]" : "max-w-[260px]",
           )}
         >
           <defs>
-            <filter id={glowFilterId} x="-35%" y="-35%" width="170%" height="170%">
-              <feGaussianBlur stdDeviation="3.2" result="blur" />
+            <filter id={glowFilterId} x="-40%" y="-40%" width="180%" height="180%">
+              <feGaussianBlur stdDeviation="3.4" result="blur" />
               <feMerge>
                 <feMergeNode in="blur" />
                 <feMergeNode in="SourceGraphic" />
               </feMerge>
             </filter>
+            <filter id={nebulaFilterId} x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="4.6" />
+            </filter>
+            <filter id={flareFilterId} x="-60%" y="-60%" width="220%" height="220%">
+              <feGaussianBlur stdDeviation="2.2" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+
+            <clipPath id={apertureClipId}>
+              <circle cx={CX} cy={CY} r="99" />
+            </clipPath>
+
+            <radialGradient id={coreNebulaId} cx="50%" cy="50%" r="50%">
+              <stop
+                offset="0%"
+                stopColor={metrics.isHot ? "var(--star-danger)" : "var(--star-spark)"}
+                stopOpacity={metrics.isHot ? "0.24" : "0.14"}
+              />
+              <stop
+                offset="38%"
+                stopColor={metrics.isHot ? "var(--star-warning)" : "var(--star-accent)"}
+                stopOpacity={metrics.isHot ? "0.16" : "0.12"}
+              />
+              <stop
+                offset="70%"
+                stopColor={metrics.isHot ? "var(--star-danger)" : "var(--star-accent-2)"}
+                stopOpacity="0.08"
+              />
+              <stop offset="100%" stopColor="var(--star-bg)" stopOpacity="0" />
+            </radialGradient>
+
+            <radialGradient id={centerMaskId} cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="var(--star-bg)" stopOpacity="0.72" />
+              <stop offset="68%" stopColor="var(--star-bg)" stopOpacity="0.46" />
+              <stop offset="100%" stopColor="var(--star-bg)" stopOpacity="0" />
+            </radialGradient>
+
+            <linearGradient id={outerRiverGradId} x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop
+                offset="0%"
+                stopColor={metrics.isHot ? "var(--star-warning)" : "var(--star-accent-2)"}
+              />
+              <stop
+                offset="58%"
+                stopColor={metrics.isHot ? "var(--star-danger)" : "var(--star-accent)"}
+              />
+              <stop offset="100%" stopColor="var(--star-spark)" />
+            </linearGradient>
+
+            <linearGradient id={innerRiverGradId} x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop
+                offset="0%"
+                stopColor={metrics.isVramHigh ? "var(--star-warning)" : "var(--star-accent)"}
+              />
+              <stop
+                offset="65%"
+                stopColor={metrics.isVramHigh ? "var(--star-danger)" : "var(--star-accent-2)"}
+              />
+              <stop offset="100%" stopColor="var(--star-spark)" />
+            </linearGradient>
           </defs>
+
+          {/* Outer equatorial hairline orbit & 4 cardinal diamond fiducials */}
+          <g aria-hidden="true" className="forced-colors:hidden">
+            <circle
+              cx={CX}
+              cy={CY}
+              r="112"
+              fill="none"
+              stroke="var(--star-hairline)"
+              strokeWidth="0.7"
+              opacity="0.45"
+            />
+            {[0, 90, 180, 270].map((deg) => {
+              const p = polarToCartesian(CX, CY, 112, deg);
+              return (
+                <path
+                  key={deg}
+                  d={`M${p.x} ${p.y - 2.6}L${p.x + 2.6} ${p.y}L${p.x} ${p.y + 2.6}L${p.x - 2.6} ${p.y}Z`}
+                  fill="var(--star-spark)"
+                  opacity={deg === 270 ? "0.75" : "0.35"}
+                />
+              );
+            })}
+          </g>
+
+          {/* Galactic Nebula, Spiral Arms, Ecliptic Orbit & Micro-Starfield */}
+          <g clipPath={`url(#${apertureClipId})`} aria-hidden="true" className="forced-colors:hidden">
+            <circle cx={CX} cy={CY} r="99" fill={`url(#${coreNebulaId})`} />
+
+            {/* Tilted ecliptic orbital ring */}
+            <ellipse
+              cx={CX}
+              cy={CY}
+              rx="102"
+              ry="34"
+              fill="none"
+              stroke={metrics.isHot ? "var(--star-warning)" : "var(--star-accent-2)"}
+              strokeWidth="0.8"
+              strokeDasharray="2 5"
+              opacity="0.26"
+              transform={`rotate(-22 ${CX} ${CY})`}
+            />
+
+            {/* Twin logarithmic spiral galaxy arms (slow gentle rotation unless reduced) */}
+            <g
+              className={!isReduced ? "star-spin-slower-rev" : undefined}
+              style={{ transformOrigin: `${CX}px ${CY}px` }}
+            >
+              <path
+                d={GALAXY_ARM_A}
+                fill="none"
+                stroke={metrics.isHot ? "var(--star-danger)" : "var(--star-accent)"}
+                strokeWidth="15"
+                strokeLinecap="round"
+                opacity="0.16"
+                filter={`url(#${nebulaFilterId})`}
+              />
+              <path
+                d={GALAXY_ARM_B}
+                fill="none"
+                stroke={metrics.isHot ? "var(--star-warning)" : "var(--star-accent-2)"}
+                strokeWidth="14"
+                strokeLinecap="round"
+                opacity="0.15"
+                filter={`url(#${nebulaFilterId})`}
+              />
+              <path
+                d={GALAXY_ARM_A}
+                fill="none"
+                stroke="var(--star-spark)"
+                strokeWidth="0.9"
+                strokeDasharray="1.5 6"
+                opacity="0.28"
+              />
+              <path
+                d={GALAXY_ARM_B}
+                fill="none"
+                stroke="var(--star-spark)"
+                strokeWidth="0.85"
+                strokeDasharray="1.5 7"
+                opacity="0.24"
+              />
+              {GALAXY_ARM_STARS.map((st, idx) => (
+                <g key={idx}>
+                  <circle cx={st.x} cy={st.y} r={st.r} fill="var(--star-spark)" opacity={st.opacity} />
+                  {st.spark ? (
+                    <path
+                      d={`M${st.x} ${st.y - 3}L${st.x + 0.8} ${st.y - 0.8}L${st.x + 3} ${st.y}L${st.x + 0.8} ${st.y + 0.8}L${st.x} ${st.y + 3}L${st.x - 0.8} ${st.y + 0.8}L${st.x - 3} ${st.y}L${st.x - 0.8} ${st.y - 0.8}Z`}
+                      fill="var(--star-spark)"
+                      opacity={Math.min(0.85, st.opacity + 0.15)}
+                    />
+                  ) : null}
+                </g>
+              ))}
+            </g>
+
+            {/* Seeded deep-space micro-starfield */}
+            {FIELD_MICRO_STARS.map((st, idx) => (
+              <circle
+                key={idx}
+                cx={st.x}
+                cy={st.y}
+                r={st.r}
+                fill={
+                  st.tint === "accent2"
+                    ? "var(--star-accent-2)"
+                    : st.tint === "accent"
+                      ? "var(--star-accent)"
+                      : "var(--star-spark)"
+                }
+                opacity={st.opacity}
+              />
+            ))}
+
+            {/* 4 crisp miniature diffraction glints */}
+            {FIELD_GLINTS.map((g, idx) => (
+              <path
+                key={idx}
+                d={`M${g.x} ${g.y - g.s}L${g.x + g.s * 0.24} ${g.y - g.s * 0.24}L${g.x + g.s} ${g.y}L${g.x + g.s * 0.24} ${g.y + g.s * 0.24}L${g.x} ${g.y + g.s}L${g.x - g.s * 0.24} ${g.y + g.s * 0.24}L${g.x - g.s} ${g.y}L${g.x - g.s * 0.24} ${g.y - g.s * 0.24}Z`}
+                fill={
+                  g.tint === "accent2"
+                    ? "var(--star-accent-2)"
+                    : g.tint === "accent"
+                      ? "var(--star-accent)"
+                      : "var(--star-spark)"
+                }
+                opacity="0.52"
+              />
+            ))}
+
+            {/* Subtle legibility vignette behind center utilization readout */}
+            <circle cx={CX} cy={CY - 2} r="46" fill={`url(#${centerMaskId})`} />
+          </g>
 
           {/* Subtle slow red-giant corona halo when hot (reduced-motion safe) */}
           {metrics.isHot && !isReduced ? (
@@ -265,11 +556,9 @@ export function GpuReactorGauge({
               stroke="var(--star-danger)"
               strokeWidth="22"
               strokeLinecap="round"
-              opacity="0.16"
+              opacity="0.2"
               className="star-pulsar-dot forced-colors:hidden"
-              style={{
-                filter: `url(#${glowFilterId})`,
-              }}
+              filter={`url(#${nebulaFilterId})`}
             />
           ) : null}
 
@@ -283,73 +572,145 @@ export function GpuReactorGauge({
                 x2={t.x2}
                 y2={t.y2}
                 stroke={t.major ? "var(--star-text-faint)" : "var(--star-hairline-strong)"}
-                strokeWidth={t.major ? "1.3" : "0.8"}
+                strokeWidth={t.major ? "1.25" : "0.75"}
                 strokeLinecap="round"
               />
             ))}
           </g>
 
-          {/* Outer compute track */}
+          {/* Outer compute star-trench track */}
           <path
             d={outerTrackPath}
             fill="none"
-            stroke="color-mix(in oklab, var(--star-text-faint) 18%, transparent)"
-            strokeWidth="9"
+            stroke="color-mix(in oklab, var(--star-text-faint) 15%, transparent)"
+            strokeWidth="9.5"
             strokeLinecap="round"
             className="forced-colors:stroke-[GrayText]"
           />
 
-          {/* Outer compute active arc */}
+          {/* Outer compute Star-River: 3-layer luminous stream + illuminated dust beads */}
           {outerActivePath ? (
-            <path
-              d={outerActivePath}
-              fill="none"
-              stroke={outerColor}
-              strokeWidth="9"
-              strokeLinecap="round"
-              style={{
-                transition: isReduced ? undefined : "stroke 240ms var(--star-ease)",
-              }}
-              className="forced-colors:stroke-[Highlight]"
-            />
+            <>
+              <path
+                d={outerActivePath}
+                fill="none"
+                stroke={`url(#${outerRiverGradId})`}
+                strokeWidth="17"
+                strokeLinecap="round"
+                opacity="0.24"
+                filter={`url(#${nebulaFilterId})`}
+                className="forced-colors:hidden"
+              />
+              <path
+                d={outerActivePath}
+                fill="none"
+                stroke={`url(#${outerRiverGradId})`}
+                strokeWidth="8.5"
+                strokeLinecap="round"
+                opacity="0.92"
+                className="forced-colors:stroke-[Highlight]"
+              />
+              <path
+                d={outerActivePath}
+                fill="none"
+                stroke="var(--star-spark)"
+                strokeWidth="1.65"
+                strokeLinecap="round"
+                opacity="0.88"
+                filter={`url(#${flareFilterId})`}
+                className="forced-colors:hidden"
+              />
+            </>
           ) : null}
 
-          {/* Cassini gap whisper-thin astrolabe guide */}
+          <g aria-hidden="true" className="forced-colors:hidden">
+            {OUTER_DUST_BEADS.map((b, idx) => {
+              const lit = metrics.utilization > 0 && b.frac <= metrics.utilization / 100;
+              return (
+                <circle
+                  key={idx}
+                  cx={b.x}
+                  cy={b.y}
+                  r={lit ? b.r : Math.max(0.4, b.r * 0.65)}
+                  fill={lit ? (b.bright ? "var(--star-spark)" : outerColor) : "var(--star-text-faint)"}
+                  opacity={lit ? (b.bright ? 0.95 : 0.68) : 0.16}
+                />
+              );
+            })}
+          </g>
+
+          {/* Cassini gap whisper-thin starlight astrolabe guide */}
           <path
             d={guidePath}
             fill="none"
-            stroke="var(--star-hairline)"
-            strokeWidth="0.75"
-            strokeDasharray="1.5 4.5"
+            stroke="var(--star-hairline-strong)"
+            strokeWidth="0.7"
+            strokeDasharray="1.2 4.8"
+            opacity="0.72"
             className="forced-colors:hidden"
           />
 
-          {/* Inner VRAM track */}
+          {/* Inner VRAM nebula track */}
           <path
             d={innerTrackPath}
             fill="none"
-            stroke="color-mix(in oklab, var(--star-text-faint) 16%, transparent)"
+            stroke="color-mix(in oklab, var(--star-text-faint) 13%, transparent)"
             strokeWidth="5.5"
             strokeLinecap="round"
             className="forced-colors:stroke-[GrayText]"
           />
 
-          {/* Inner VRAM active arc */}
+          {/* Inner VRAM nebula active arc */}
           {innerActivePath ? (
-            <path
-              d={innerActivePath}
-              fill="none"
-              stroke={innerColor}
-              strokeWidth="5.5"
-              strokeLinecap="round"
-              style={{
-                transition: isReduced ? undefined : "stroke 240ms var(--star-ease)",
-              }}
-              className="forced-colors:stroke-[CanvasText]"
-            />
+            <>
+              <path
+                d={innerActivePath}
+                fill="none"
+                stroke={`url(#${innerRiverGradId})`}
+                strokeWidth="11.5"
+                strokeLinecap="round"
+                opacity="0.2"
+                filter={`url(#${nebulaFilterId})`}
+                className="forced-colors:hidden"
+              />
+              <path
+                d={innerActivePath}
+                fill="none"
+                stroke={`url(#${innerRiverGradId})`}
+                strokeWidth="5.2"
+                strokeLinecap="round"
+                opacity="0.92"
+                className="forced-colors:stroke-[CanvasText]"
+              />
+              <path
+                d={innerActivePath}
+                fill="none"
+                stroke="var(--star-spark)"
+                strokeWidth="1.05"
+                strokeLinecap="round"
+                opacity="0.74"
+                className="forced-colors:hidden"
+              />
+            </>
           ) : null}
 
-          {/* Terminal star-node on outer compute arc */}
+          <g aria-hidden="true" className="forced-colors:hidden">
+            {INNER_DUST_BEADS.map((b, idx) => {
+              const lit = metrics.vramPct > 0 && b.frac <= metrics.vramPct / 100;
+              return (
+                <circle
+                  key={idx}
+                  cx={b.x}
+                  cy={b.y}
+                  r={lit ? b.r : 0.45}
+                  fill={lit ? "var(--star-spark)" : "var(--star-text-faint)"}
+                  opacity={lit ? 0.8 : 0.14}
+                />
+              );
+            })}
+          </g>
+
+          {/* Terminal 8-ray guiding star on outer compute arc */}
           {outerTip ? (
             <g
               aria-hidden="true"
@@ -357,59 +718,83 @@ export function GpuReactorGauge({
             >
               {!isReduced ? (
                 <circle
-                  r={metrics.isHot ? 9 : 7}
+                  r={metrics.isHot ? 14 : 11}
                   fill={`color-mix(in oklab, ${outerColor} 28%, transparent)`}
+                  filter={`url(#${flareFilterId})`}
                   className={cn("forced-colors:hidden", metrics.isHot && "star-pulsar-dot")}
                 />
               ) : null}
-              {metrics.isHot ? (
+              <g filter={`url(#${flareFilterId})`} className="forced-colors:hidden">
+                {/* Diagonal secondary diffraction rays */}
                 <path
-                  d="M0 -6.5L1.7 -1.7L6.5 0L1.7 1.7L0 6.5L-1.7 1.7L-6.5 0L-1.7 -1.7L0 -6.5Z"
-                  fill="var(--star-spark)"
-                  stroke={outerColor}
-                  strokeWidth="0.8"
-                  className="forced-colors:fill-[CanvasText]"
+                  d="M0 -6.8L1.1 -1.1L6.8 0L1.1 1.1L0 6.8L-1.1 1.1L-6.8 0L-1.1 -1.1Z"
+                  fill={outerColor}
+                  opacity="0.82"
+                  transform="rotate(45)"
                 />
-              ) : (
-                <circle
-                  r="3.2"
+                {/* Primary long cardinal star rays */}
+                <path
+                  d={
+                    metrics.isHot
+                      ? "M0 -13L1.8 -1.8L13 0L1.8 1.8L0 13L-1.8 1.8L-13 0L-1.8 -1.8Z"
+                      : "M0 -10.5L1.5 -1.5L10.5 0L1.5 1.5L0 10.5L-1.5 1.5L-10.5 0L-1.5 -1.5Z"
+                  }
                   fill="var(--star-spark)"
-                  stroke={outerColor}
-                  strokeWidth="1.2"
-                  className="forced-colors:fill-[Highlight]"
                 />
-              )}
+              </g>
+              <circle
+                r={metrics.isHot ? 3.2 : 2.6}
+                fill="var(--star-spark)"
+                stroke={outerColor}
+                strokeWidth="0.9"
+                className="forced-colors:fill-[Highlight]"
+              />
             </g>
           ) : null}
 
-          {/* Terminal node on inner VRAM arc */}
+          {/* Terminal 4-point guiding star on inner VRAM arc */}
           {innerTip ? (
-            <circle
+            <g
               aria-hidden="true"
-              cx={innerTip.x}
-              cy={innerTip.y}
-              r="2.4"
-              fill="var(--star-spark)"
-              stroke={innerColor}
-              strokeWidth="1"
-              className="forced-colors:fill-[CanvasText]"
-            />
+              transform={`translate(${innerTip.x.toFixed(2)}, ${innerTip.y.toFixed(2)})`}
+            >
+              <circle
+                r="6.2"
+                fill={`color-mix(in oklab, ${innerColor} 28%, transparent)`}
+                className="forced-colors:hidden"
+              />
+              <path
+                d="M0 -6.2L1.15 -1.15L6.2 0L1.15 1.15L0 6.2L-1.15 1.15L-6.2 0L-1.15 -1.15Z"
+                fill="var(--star-spark)"
+                className="forced-colors:hidden"
+              />
+              <circle
+                r="1.9"
+                fill="var(--star-spark)"
+                stroke={innerColor}
+                strokeWidth="0.8"
+                className="forced-colors:fill-[CanvasText]"
+              />
+            </g>
           ) : null}
 
           {/* Center readout */}
           <text
             x={CX}
-            y={CY - 4}
+            y={CY - 2}
             textAnchor="middle"
             className="font-star-mono fill-[var(--star-text)] text-[34px] font-semibold tabular-nums forced-colors:fill-[CanvasText]"
+            style={{
+              filter: !isReduced ? `url(#${glowFilterId})` : undefined,
+            }}
           >
             {`${Math.round(metrics.utilization)}%`}
           </text>
           <text
             x={CX}
-            y={CY + 16}
+            y={CY + 18}
             textAnchor="middle"
-            className="fill-[var(--star-text-faint)] text-[10px] tracking-[0.14em] forced-colors:fill-[GrayText]"
+            className="fill-[var(--star-text-faint)] text-[10px] tracking-[0.16em] forced-colors:fill-[GrayText]"
           >
             核心算力
           </text>
@@ -417,7 +802,7 @@ export function GpuReactorGauge({
           {/* Bottom aperture VRAM readout */}
           <text
             x={CX}
-            y={192}
+            y={210}
             textAnchor="middle"
             className="font-star-mono fill-[var(--star-text-muted)] text-[10.5px] font-medium tabular-nums forced-colors:fill-[CanvasText]"
           >
@@ -425,9 +810,9 @@ export function GpuReactorGauge({
           </text>
           <text
             x={CX}
-            y={207}
+            y={226}
             textAnchor="middle"
-            className="font-star-mono text-[9px] tabular-nums forced-colors:fill-[GrayText]"
+            className="font-star-mono text-[9.5px] tabular-nums forced-colors:fill-[GrayText]"
             style={{ fill: innerColor }}
           >
             {`${Math.round(metrics.vramPct)}% 已分配`}
@@ -503,24 +888,40 @@ export function GpuReactorGauge({
             </div>
           </div>
 
-          {/* Thermal micro-bar with threshold tick */}
+          {/* Thermal micro-bar with threshold tick & starlight tip */}
           <div
             aria-hidden="true"
             className="relative h-1.5 w-full rounded-full bg-[color-mix(in_oklab,var(--star-text-faint)_16%,transparent)] forced-colors:border forced-colors:border-[GrayText]"
           >
             <div
               className={cn(
-                "h-full rounded-full",
+                "relative h-full rounded-full",
                 !isReduced && "transition-[width,background-color] duration-300 ease-[var(--star-ease)]",
                 metrics.isHot ? "forced-colors:bg-[CanvasText]" : "forced-colors:bg-[Highlight]",
               )}
               style={{
                 width: `${metrics.tempPct}%`,
                 background: metrics.isHot
-                  ? "linear-gradient(90deg, var(--star-warning), var(--star-danger))"
-                  : "linear-gradient(90deg, var(--star-accent), var(--star-warning))",
+                  ? "linear-gradient(90deg, var(--star-warning), var(--star-danger) 76%, var(--star-spark))"
+                  : "linear-gradient(90deg, color-mix(in oklab, var(--star-accent-2) 65%, transparent), var(--star-accent) 55%, var(--star-warning))",
+                boxShadow:
+                  !isReduced && metrics.tempPct > 0
+                    ? metrics.isHot
+                      ? "0 0 10px color-mix(in oklab, var(--star-danger) 55%, transparent)"
+                      : "0 0 8px color-mix(in oklab, var(--star-warning) 35%, transparent)"
+                    : undefined,
               }}
-            />
+            >
+              {metrics.tempPct > 2 ? (
+                <span
+                  className="pointer-events-none absolute top-1/2 -right-1 h-2 w-2 -translate-y-1/2 rounded-full forced-colors:hidden"
+                  style={{
+                    background:
+                      "radial-gradient(circle, var(--star-spark) 0%, color-mix(in oklab, var(--star-warning) 60%, transparent) 48%, transparent 72%)",
+                  }}
+                />
+              ) : null}
+            </div>
             <span
               className="absolute -top-0.5 h-2.5 w-[1.5px] rounded-full bg-[var(--star-text)] opacity-80 forced-colors:bg-[CanvasText]"
               style={{ left: `${metrics.thresholdPct}%` }}
@@ -623,8 +1024,22 @@ export function GpuReactorGauge({
             <circle
               cx={sparkline.latestPt.x}
               cy={sparkline.latestPt.y}
-              r="2.4"
-              fill={outerColor}
+              r="5"
+              fill={`color-mix(in oklab, ${outerColor} 28%, transparent)`}
+              className="forced-colors:hidden"
+            />
+            <path
+              d={`M${sparkline.latestPt.x} ${sparkline.latestPt.y - 4.8}L${sparkline.latestPt.x + 1.05} ${sparkline.latestPt.y - 1.05}L${sparkline.latestPt.x + 4.8} ${sparkline.latestPt.y}L${sparkline.latestPt.x + 1.05} ${sparkline.latestPt.y + 1.05}L${sparkline.latestPt.x} ${sparkline.latestPt.y + 4.8}L${sparkline.latestPt.x - 1.05} ${sparkline.latestPt.y + 1.05}L${sparkline.latestPt.x - 4.8} ${sparkline.latestPt.y}L${sparkline.latestPt.x - 1.05} ${sparkline.latestPt.y - 1.05}Z`}
+              fill="var(--star-spark)"
+              className="forced-colors:hidden"
+            />
+            <circle
+              cx={sparkline.latestPt.x}
+              cy={sparkline.latestPt.y}
+              r="1.9"
+              fill="var(--star-spark)"
+              stroke={outerColor}
+              strokeWidth="0.9"
               className="forced-colors:fill-[Highlight]"
             />
           </svg>

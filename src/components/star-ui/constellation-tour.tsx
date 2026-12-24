@@ -382,6 +382,49 @@ export function ConstellationTour({
         return;
       }
 
+      if (event.key === "Tab") {
+        const card = cardRef.current;
+        if (!card) return;
+        const focusables = Array.from(
+          card.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ),
+        ).filter((el) => {
+          if (el.getAttribute("aria-hidden") === "true") return false;
+          if (el.tabIndex < 0) return false;
+          if (el.hidden) return false;
+          const style = window.getComputedStyle(el);
+          if (style.display === "none" || style.visibility === "hidden") return false;
+          return true;
+        });
+
+        if (focusables.length === 0) {
+          event.preventDefault();
+          return;
+        }
+
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+
+        if (!active || !card.contains(active)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+          return;
+        }
+
+        if (event.shiftKey) {
+          if (active === first || active === card) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else if (active === last) {
+          event.preventDefault();
+          first.focus();
+        }
+        return;
+      }
+
       if (isTyping) return;
 
       if (event.key === "ArrowRight") {

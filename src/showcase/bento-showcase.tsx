@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { Compass, Database, Orbit, Radio, Satellite, Search, Sparkles, Sun, Telescope } from "lucide-react";
 import { STAR_THEMES, useStarMotion, useStarTheme, type StarThemeMeta } from "@/components/star-ui/star-provider";
 import { StarCard } from "@/components/star-ui/star-card";
@@ -470,9 +470,177 @@ function buildFig22Snapshot(stress: boolean, tick: number, prev?: Fig22Snapshot)
   };
 }
 
+function isDocumentVisible(): boolean {
+  if (typeof document === "undefined") return true;
+  return !document.hidden && document.visibilityState !== "hidden";
+}
+
+function useElementActive(targetRef: RefObject<HTMLElement | null>): boolean {
+  const [inView, setInView] = useState(true);
+  const [tabVisible, setTabVisible] = useState(isDocumentVisible);
+
+  useEffect(() => {
+    const onVisibilityChange = () => setTabVisible(isDocumentVisible());
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", onVisibilityChange);
+  }, []);
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") {
+      setInView(true);
+      return;
+    }
+    const el = targetRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) setInView(entry.isIntersecting);
+      },
+      { threshold: 0 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [targetRef]);
+
+  return inView && tabVisible;
+}
+
+function Fig03BinaryTransferPlate() {
+  const { motionLevel } = useStarMotion();
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const isActive = useElementActive(containerRef);
+  const [binaryStatus, setBinaryStatus] = useState<BinaryTransferStatus>("transferring");
+  const [binaryProgress, setBinaryProgress] = useState(38);
+  const [binaryRate, setBinaryRate] = useState(540);
+  const tickRef = useRef(0);
+
+  useEffect(() => {
+    if (binaryStatus !== "transferring" || motionLevel === "reduced" || !isActive) return;
+    const id = window.setInterval(() => {
+      tickRef.current += 1;
+      const tick = tickRef.current;
+      setBinaryProgress((p) => (p >= 96 ? 18 : Number((p + 0.7).toFixed(1))));
+      setBinaryRate(Math.round(520 + Math.sin(tick * 0.45) * 65 + Math.cos(tick * 0.9) * 28));
+    }, 140);
+    return () => window.clearInterval(id);
+  }, [binaryStatus, motionLevel, isActive]);
+
+  return (
+    <Plate
+      fig="03"
+      title="洛希瓣物质交换"
+      name="BinaryTransfer"
+      meta="WebGL2 · Accretion"
+      className="lg:col-span-7"
+      stageClassName="p-0 sm:p-0"
+    >
+      <div ref={containerRef} className="min-w-0 w-full">
+        <BinaryTransfer
+          progress={binaryProgress}
+          throughputMbps={binaryRate}
+          status={binaryStatus}
+          className="min-h-[390px] rounded-none border-0"
+          onTogglePause={() =>
+            setBinaryStatus((s) => (s === "paused" ? "transferring" : "paused"))
+          }
+        />
+      </div>
+    </Plate>
+  );
+}
+
+function Fig22TelemetryPlate() {
+  const { isReduced } = useStarMotion();
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const isActive = useElementActive(containerRef);
+  const [telemetryStress, setTelemetryStress] = useState(false);
+  const [telemetryPaused, setTelemetryPaused] = useState(false);
+  const telemetryTickRef = useRef(0);
+  const [telemetrySnap, setTelemetrySnap] = useState<Fig22Snapshot>(() => buildFig22Snapshot(false, 0));
+
+  const effectiveTelemetryPaused = isReduced || telemetryPaused;
+
+  useEffect(() => {
+    if (effectiveTelemetryPaused || !isActive) return;
+    const id = window.setInterval(() => {
+      telemetryTickRef.current += 1;
+      const tick = telemetryTickRef.current;
+      setTelemetrySnap((prev) => buildFig22Snapshot(telemetryStress, tick, prev));
+    }, 1400);
+    return () => window.clearInterval(id);
+  }, [effectiveTelemetryPaused, isActive, telemetryStress]);
+
+  const handleToggleTelemetryStress = () => {
+    const next = !telemetryStress;
+    telemetryTickRef.current += 1;
+    setTelemetryStress(next);
+    setTelemetrySnap(buildFig22Snapshot(next, telemetryTickRef.current));
+  };
+
+  return (
+    <Plate
+      fig="22"
+      title="深空主机算力遥测舱"
+      name="CoreLoadMatrix · GpuReactorGauge · ComputeTelemetryBar"
+      meta="P7 · Compute"
+      className="lg:col-span-12"
+      stageClassName="flex min-w-0 flex-col"
+    >
+      <div ref={containerRef} className="min-w-0 w-full">
+        <SystemResourceMonitor
+          hostName="深空算力主机 · ORION-GPU-01"
+          subtitle="16-Core P/E Matrix (8P + 8E) · DeepSpace RTX-5090D · 64 GB Unified Memory"
+          embedded
+          paused={effectiveTelemetryPaused}
+          onPauseToggle={() => setTelemetryPaused((p) => !p)}
+          headerActions={
+            <button
+              type="button"
+              aria-pressed={telemetryStress}
+              onClick={handleToggleTelemetryStress}
+              className={[
+                "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] leading-none font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--star-accent)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--star-bg)]",
+                telemetryStress
+                  ? "border-[color-mix(in_oklab,var(--star-danger)_62%,transparent)] bg-[color-mix(in_oklab,var(--star-danger)_16%,transparent)] text-[var(--star-danger)]"
+                  : "border-[var(--star-hairline-strong)] bg-[color-mix(in_oklab,var(--star-text-faint)_6%,transparent)] text-[var(--star-text-muted)] hover:border-[var(--star-border-strong)] hover:text-[var(--star-text)]",
+              ].join(" ")}
+            >
+              {telemetryStress ? "退出压力测试" : "压力测试"}
+            </button>
+          }
+          cpu={{
+            cores: telemetrySnap.cores,
+            modelName: "Orion-X16 · 8P + 8E",
+            totalLoad: telemetrySnap.totalLoad,
+            systemLoad: telemetrySnap.systemLoad,
+            clockGhz: telemetrySnap.clockGhz,
+            processCount: telemetrySnap.processCount,
+            history: telemetrySnap.cpuHistory,
+            systemHistory: telemetrySnap.sysHistory,
+          }}
+          gpu={telemetrySnap.gpu}
+          memory={{
+            title: "统一内存光谱分布",
+            totalGb: 64,
+            activeGb: telemetrySnap.activeGb,
+            wiredGb: telemetrySnap.wiredGb,
+            compressedGb: telemetrySnap.compressedGb,
+            cachedGb: telemetrySnap.cachedGb,
+            swapUsedGb: telemetrySnap.swapUsedGb,
+            swapTotalGb: 16,
+            pressure: telemetrySnap.pressure,
+            history: telemetrySnap.memHistory,
+          }}
+        />
+      </div>
+    </Plate>
+  );
+}
+
 export function BentoShowcase() {
   const { theme, setTheme } = useStarTheme();
-  const { motionLevel, isReduced } = useStarMotion();
+  const { motionLevel } = useStarMotion();
   const { notify } = useStarToast();
   const [step, setStep] = useState(2);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -484,9 +652,6 @@ export function BentoShowcase() {
   const [orbStatus, setOrbStatus] = useState<SolarOrbStatus>("listening");
   const [lunarPhase, setLunarPhase] = useState(36);
   const [dialDeg, setDialDeg] = useState(279);
-  const [binaryStatus, setBinaryStatus] = useState<BinaryTransferStatus>("transferring");
-  const [binaryProgress, setBinaryProgress] = useState(38);
-  const [binaryRate, setBinaryRate] = useState(540);
   const [redshift, setRedshift] = useState(0.02);
   const [eclipsing, setEclipsing] = useState(false);
   const [eclipseTarget, setEclipseTarget] = useState<StarThemeMeta | null>(null);
@@ -510,10 +675,6 @@ export function BentoShowcase() {
   const [opticsFleetKeys, setOpticsFleetKeys] = useState<string[]>(["jwst", "hst"]);
   const [opticsDate, setOpticsDate] = useState<Date | null>(() => new Date(2026, 11, 21));
   const [arrayResultStatus, setArrayResultStatus] = useState<ArrayResultKey>("500");
-  const [telemetryStress, setTelemetryStress] = useState(false);
-  const [telemetryPaused, setTelemetryPaused] = useState(false);
-  const telemetryTickRef = useRef(0);
-  const [telemetrySnap, setTelemetrySnap] = useState<Fig22Snapshot>(() => buildFig22Snapshot(false, 0));
   const [isDesktop, setIsDesktop] = useState(() =>
     typeof window === "undefined" ? true : window.matchMedia("(min-width: 768px)").matches,
   );
@@ -562,36 +723,6 @@ export function BentoShowcase() {
     aiPhase === "thinking" ? "thinking" : aiPhase === "streaming" ? "speaking" : "listening";
   const thoughtStatus: ThoughtNebulaStatus =
     aiPhase === "thinking" ? "thinking" : "done";
-
-  useEffect(() => {
-    if (binaryStatus !== "transferring" || motionLevel === "reduced") return;
-    let tick = 0;
-    const id = window.setInterval(() => {
-      tick += 1;
-      setBinaryProgress((p) => (p >= 96 ? 18 : Number((p + 0.7).toFixed(1))));
-      setBinaryRate(Math.round(520 + Math.sin(tick * 0.45) * 65 + Math.cos(tick * 0.9) * 28));
-    }, 140);
-    return () => window.clearInterval(id);
-  }, [binaryStatus, motionLevel]);
-
-  const effectiveTelemetryPaused = isReduced || telemetryPaused;
-
-  useEffect(() => {
-    if (effectiveTelemetryPaused) return;
-    const id = window.setInterval(() => {
-      telemetryTickRef.current += 1;
-      const tick = telemetryTickRef.current;
-      setTelemetrySnap((prev) => buildFig22Snapshot(telemetryStress, tick, prev));
-    }, 1400);
-    return () => window.clearInterval(id);
-  }, [effectiveTelemetryPaused, telemetryStress]);
-
-  const handleToggleTelemetryStress = () => {
-    const next = !telemetryStress;
-    telemetryTickRef.current += 1;
-    setTelemetryStress(next);
-    setTelemetrySnap(buildFig22Snapshot(next, telemetryTickRef.current));
-  };
 
   const currentIdx = STAR_THEMES.findIndex((t) => t.id === theme);
   const nextTheme = STAR_THEMES[(currentIdx + 1) % STAR_THEMES.length];
@@ -746,24 +877,7 @@ export function BentoShowcase() {
           </div>
         </Plate>
 
-        <Plate
-          fig="03"
-          title="洛希瓣物质交换"
-          name="BinaryTransfer"
-          meta="WebGL2 · Accretion"
-          className="lg:col-span-7"
-          stageClassName="p-0 sm:p-0"
-        >
-          <BinaryTransfer
-            progress={binaryProgress}
-            throughputMbps={binaryRate}
-            status={binaryStatus}
-            className="min-h-[390px] rounded-none border-0"
-            onTogglePause={() =>
-              setBinaryStatus((s) => (s === "paused" ? "transferring" : "paused"))
-            }
-          />
-        </Plate>
+        <Fig03BinaryTransferPlate />
 
         <Plate
           fig="04"
@@ -1662,7 +1776,7 @@ export function BentoShowcase() {
               services={FIG21_SERVICES}
               snrDb={28.4}
               updatedAt="刚刚"
-              className="!border-0 !bg-transparent !shadow-none"
+              embedded
             />
           </div>
 
@@ -1706,7 +1820,8 @@ export function BentoShowcase() {
                 traceId={FIG21_RESULT_DATA[arrayResultStatus].traceId}
                 diagnostics={FIG21_RESULT_DATA[arrayResultStatus].diagnostics}
                 technicalDetails={FIG21_RESULT_DATA[arrayResultStatus].technicalDetails}
-                className="!border-0 !bg-transparent !px-0 !py-2 !shadow-none"
+                embedded
+                className="!px-0 !py-2"
                 primaryAction={
                   <StarButton
                     variant={arrayResultStatus === "500" ? "orbit" : "nebula"}
@@ -1741,62 +1856,7 @@ export function BentoShowcase() {
           </div>
         </Plate>
 
-        <Plate
-          fig="22"
-          title="深空主机算力遥测舱"
-          name="CoreLoadMatrix · GpuReactorGauge · ComputeTelemetryBar"
-          meta="P7 · Compute"
-          className="lg:col-span-12"
-          stageClassName="flex min-w-0 flex-col"
-        >
-          <div className="min-w-0 w-full">
-            <SystemResourceMonitor
-              hostName="深空算力主机 · ORION-GPU-01"
-              subtitle="16-Core P/E Matrix (8P + 8E) · DeepSpace RTX-5090D · 64 GB Unified Memory"
-              paused={effectiveTelemetryPaused}
-              onPauseToggle={() => setTelemetryPaused((p) => !p)}
-              className="!border-0 !bg-transparent !p-0 !shadow-none"
-              headerActions={
-                <button
-                  type="button"
-                  aria-pressed={telemetryStress}
-                  onClick={handleToggleTelemetryStress}
-                  className={[
-                    "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] leading-none font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--star-accent)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--star-bg)]",
-                    telemetryStress
-                      ? "border-[color-mix(in_oklab,var(--star-danger)_62%,transparent)] bg-[color-mix(in_oklab,var(--star-danger)_16%,transparent)] text-[var(--star-danger)]"
-                      : "border-[var(--star-hairline-strong)] bg-[color-mix(in_oklab,var(--star-text-faint)_6%,transparent)] text-[var(--star-text-muted)] hover:border-[var(--star-border-strong)] hover:text-[var(--star-text)]",
-                  ].join(" ")}
-                >
-                  {telemetryStress ? "退出压力测试" : "压力测试"}
-                </button>
-              }
-              cpu={{
-                cores: telemetrySnap.cores,
-                modelName: "Orion-X16 · 8P + 8E",
-                totalLoad: telemetrySnap.totalLoad,
-                systemLoad: telemetrySnap.systemLoad,
-                clockGhz: telemetrySnap.clockGhz,
-                processCount: telemetrySnap.processCount,
-                history: telemetrySnap.cpuHistory,
-                systemHistory: telemetrySnap.sysHistory,
-              }}
-              gpu={telemetrySnap.gpu}
-              memory={{
-                title: "统一内存光谱分布",
-                totalGb: 64,
-                activeGb: telemetrySnap.activeGb,
-                wiredGb: telemetrySnap.wiredGb,
-                compressedGb: telemetrySnap.compressedGb,
-                cachedGb: telemetrySnap.cachedGb,
-                swapUsedGb: telemetrySnap.swapUsedGb,
-                swapTotalGb: 16,
-                pressure: telemetrySnap.pressure,
-                history: telemetrySnap.memHistory,
-              }}
-            />
-          </div>
-        </Plate>
+        <Fig22TelemetryPlate />
       </div>
 
       <WarpDialog

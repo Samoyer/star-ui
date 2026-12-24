@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useId, useMemo } from "react";
+import React, { createContext, useCallback, useContext, useId, useMemo, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import { cn } from "@/lib/cn";
 
@@ -11,6 +11,7 @@ export interface StarFieldContextValue {
   invalid: boolean;
   required: boolean;
   disabled: boolean;
+  registerComposite?: () => () => void;
 }
 
 const StarFieldContext = createContext<StarFieldContextValue | null>(null);
@@ -18,6 +19,9 @@ const StarFieldContext = createContext<StarFieldContextValue | null>(null);
 export function useStarField(): StarFieldContextValue | null {
   return useContext(StarFieldContext);
 }
+
+const STAR_LABEL_BASE_CLASS =
+  "inline-flex items-center gap-1.5 text-sm font-medium leading-snug text-[var(--star-text)] select-none";
 
 export interface StarLabelProps extends React.LabelHTMLAttributes<HTMLLabelElement> {
   required?: boolean;
@@ -34,7 +38,7 @@ export function StarLabel({
   return (
     <label
       className={cn(
-        "inline-flex items-center gap-1.5 text-sm font-medium leading-snug text-[var(--star-text)] select-none",
+        STAR_LABEL_BASE_CLASS,
         disabled && "cursor-not-allowed text-[var(--star-text-faint)]",
         className,
       )}
@@ -59,6 +63,7 @@ export function StarLabel({
 export interface StarFieldProps {
   id?: string;
   label?: React.ReactNode;
+  labelAs?: "label" | "span";
   description?: React.ReactNode;
   error?: React.ReactNode;
   required?: boolean;
@@ -71,6 +76,7 @@ export interface StarFieldProps {
 export function StarField({
   id,
   label,
+  labelAs,
   description,
   error,
   required = false,
@@ -86,6 +92,16 @@ export function StarField({
   const errorId = hasError ? `${fieldId}-error` : undefined;
   const descriptionId = !hasError && description ? `${fieldId}-description` : undefined;
   const describedBy = errorId ?? descriptionId;
+  const [compositeCount, setCompositeCount] = useState(0);
+
+  const registerComposite = useCallback(() => {
+    setCompositeCount((c) => c + 1);
+    return () => {
+      setCompositeCount((c) => Math.max(0, c - 1));
+    };
+  }, []);
+
+  const resolvedLabelAs = labelAs ?? (compositeCount > 0 ? "span" : "label");
 
   const ctx = useMemo<StarFieldContextValue>(
     () => ({
@@ -97,8 +113,19 @@ export function StarField({
       invalid: hasError,
       required,
       disabled,
+      registerComposite,
     }),
-    [fieldId, labelId, descriptionId, errorId, describedBy, hasError, required, disabled],
+    [
+      fieldId,
+      labelId,
+      descriptionId,
+      errorId,
+      describedBy,
+      hasError,
+      required,
+      disabled,
+      registerComposite,
+    ],
   );
 
   const feedback = hasError ? (
@@ -133,15 +160,39 @@ export function StarField({
         )}
       >
         {label ? (
-          <StarLabel
-            id={labelId}
-            htmlFor={fieldId}
-            required={required}
-            disabled={disabled}
-            className={orientation === "horizontal" ? "sm:pt-2.5" : undefined}
-          >
-            {label}
-          </StarLabel>
+          resolvedLabelAs === "span" ? (
+            <span
+              id={labelId}
+              className={cn(
+                STAR_LABEL_BASE_CLASS,
+                disabled && "cursor-not-allowed text-[var(--star-text-faint)]",
+                orientation === "horizontal" ? "sm:pt-2.5" : undefined,
+              )}
+            >
+              <span>{label}</span>
+              {required ? (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="text-[11px] leading-none text-[var(--star-accent)]"
+                  >
+                    ✦
+                  </span>
+                  <span className="sr-only">（必填）</span>
+                </>
+              ) : null}
+            </span>
+          ) : (
+            <StarLabel
+              id={labelId}
+              htmlFor={fieldId}
+              required={required}
+              disabled={disabled}
+              className={orientation === "horizontal" ? "sm:pt-2.5" : undefined}
+            >
+              {label}
+            </StarLabel>
+          )
         ) : null}
 
         {orientation === "horizontal" ? (
@@ -208,6 +259,32 @@ const INVALID_CONTROL_SELECTOR = [
   "textarea:invalid:not([disabled])",
 ].join(", ");
 
+const FOCUSABLE_DESCENDANT_SELECTOR = [
+  "input:not([disabled])",
+  "select:not([disabled])",
+  "textarea:not([disabled])",
+  "button:not([disabled])",
+  '[tabindex]:not([tabindex="-1"]):not([disabled])',
+].join(", ");
+
+function resolveFocusableTarget(el: HTMLElement): HTMLElement {
+  const tag = el.tagName;
+  const isNativeControl =
+    tag === "INPUT" ||
+    tag === "SELECT" ||
+    tag === "TEXTAREA" ||
+    tag === "BUTTON" ||
+    (tag === "A" && el.hasAttribute("href"));
+  const tabIndexAttr = el.getAttribute("tabindex");
+  const hasNonNegativeTabIndex =
+    tabIndexAttr !== null && Number.parseInt(tabIndexAttr, 10) >= 0;
+
+  if (isNativeControl || hasNonNegativeTabIndex) {
+    return el;
+  }
+  return el.querySelector<HTMLElement>(FOCUSABLE_DESCENDANT_SELECTOR) ?? el;
+}
+
 export function StarForm({
   onValidSubmit,
   errorSummary,
@@ -228,8 +305,11 @@ export function StarForm({
 
     if (hasNativeInvalid || firstInvalid) {
       event.preventDefault();
-      if (firstInvalid && typeof firstInvalid.focus === "function") {
-        firstInvalid.focus();
+      if (firstInvalid) {
+        const focusTarget = resolveFocusableTarget(firstInvalid);
+        if (typeof focusTarget.focus === "function") {
+          focusTarget.focus();
+        }
       }
       return;
     }
