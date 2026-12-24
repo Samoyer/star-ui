@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Menu, Pause, Play, Sparkles, X } from "lucide-react";
+import { Menu, Search, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import {
   STAR_THEMES,
@@ -8,19 +8,23 @@ import {
   type StarMotionLevel,
 } from "@/components/star-ui/star-provider";
 
-const MOTION_OPTIONS: Array<{ id: StarMotionLevel; label: string; icon: React.ReactNode }> = [
-  { id: "standard", label: "标准", icon: <Play className="h-3 w-3" aria-hidden="true" /> },
-  { id: "vivid", label: "澎湃", icon: <Sparkles className="h-3 w-3" aria-hidden="true" /> },
-  { id: "reduced", label: "静态", icon: <Pause className="h-3 w-3" aria-hidden="true" /> },
+const MOTION_OPTIONS: Array<{ id: StarMotionLevel; label: string }> = [
+  { id: "standard", label: "标准" },
+  { id: "vivid", label: "澎湃" },
+  { id: "reduced", label: "静态" },
 ];
 
 const NAV_LINKS = [
-  { href: "#scenes", label: "场景组合" },
-  { href: "#playground", label: "组件展台" },
-  { href: "#quickstart", label: "快速接入" },
+  { index: "01", href: "#scenes", label: "标本" },
+  { index: "02", href: "#playground", label: "展台" },
+  { index: "03", href: "#quickstart", label: "接入" },
 ];
 
-export function ShowcaseHeader() {
+export interface ShowcaseHeaderProps {
+  onOpenCommand?: () => void;
+}
+
+export function ShowcaseHeader({ onOpenCommand }: ShowcaseHeaderProps) {
   const { theme, setTheme } = useStarTheme();
   const { motionLevel, setMotionLevel } = useStarMotion();
   const [scrolled, setScrolled] = useState(false);
@@ -38,49 +42,65 @@ export function ShowcaseHeader() {
       className={cn(
         "fixed inset-x-0 top-0 z-40 transition-[background-color,border-color,backdrop-filter] duration-250 ease-[var(--star-ease)]",
         scrolled || menuOpen
-          ? "border-b border-[var(--star-border)] bg-[color-mix(in_oklab,var(--star-bg)_84%,transparent)] backdrop-blur-xl"
+          ? "border-b border-[var(--star-hairline)] bg-[color-mix(in_oklab,var(--star-bg)_80%,transparent)] backdrop-blur-md"
           : "border-b border-transparent bg-transparent",
       )}
     >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         {/* Wordmark */}
         <a
           href="#top"
-          className="inline-flex shrink-0 items-center gap-2.5 text-[var(--star-text)]"
+          className="inline-flex shrink-0 items-center gap-2 text-[var(--star-text)]"
         >
-          <span
+          <svg
             aria-hidden="true"
-            className="flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--star-border-strong)] bg-[color-mix(in_oklab,var(--star-accent)_16%,var(--star-surface))] text-[var(--star-spark)]"
+            viewBox="0 0 24 24"
+            className="h-3.5 w-3.5 fill-current text-[var(--star-text)]"
           >
-            <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current">
-              <path d="M12 2L14.3 9.7L22 12L14.3 14.3L12 22L9.7 14.3L2 12L9.7 9.7Z" />
-            </svg>
-          </span>
-          <span className="font-star-display text-xl font-semibold tracking-tight">
+            <path d="M12 2L14.3 9.7L22 12L14.3 14.3L12 22L9.7 14.3L2 12L9.7 9.7Z" />
+          </svg>
+          <span className="font-star-display text-[20px] font-normal tracking-tight">
             Star UI
           </span>
+          <span className="font-star-mono text-[11px] text-[var(--star-text-faint)]">v3</span>
         </a>
 
         {/* Desktop nav */}
-        <nav aria-label="主导航" className="hidden items-center gap-6 lg:flex">
+        <nav aria-label="主导航" className="hidden items-center gap-7 lg:flex">
           {NAV_LINKS.map((link) => (
             <a
               key={link.href}
               href={link.href}
-              className="text-sm font-medium whitespace-nowrap text-[var(--star-text-muted)] transition-colors duration-150 hover:text-[var(--star-text)]"
+              className="text-[13px] whitespace-nowrap text-[var(--star-text-muted)] transition-colors duration-150 hover:text-[var(--star-text)]"
             >
+              <span className="font-star-mono mr-1.5 text-[11px] text-[var(--star-text-faint)]">
+                {link.index}
+              </span>
               {link.label}
             </a>
           ))}
         </nav>
 
-        {/* Desktop theme + motion controls */}
-        <div className="hidden items-center gap-2.5 md:flex">
-          {/* Four theme swatches */}
+        {/* Desktop theme + motion + command controls */}
+        <div className="hidden items-center gap-3 md:flex">
+          {onOpenCommand ? (
+            <button
+              type="button"
+              onClick={onOpenCommand}
+              aria-label="打开命令面板"
+              className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-[var(--star-radius-control)] border border-[var(--star-hairline-strong)] px-2.5 text-[12px] text-[var(--star-text-muted)] transition-colors duration-150 hover:text-[var(--star-text)]"
+            >
+              <Search className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>搜索</span>
+              <kbd className="font-star-mono text-[11px] text-[var(--star-text-faint)]">⌘K</kbd>
+            </button>
+          ) : null}
+
+          {/* Four solid theme swatch dots */}
           <div
             role="radiogroup"
             aria-label="星域主题"
-            className="inline-flex items-center gap-1 rounded-full border border-[var(--star-border)] bg-[var(--star-surface)] p-1 backdrop-blur-md"
+            className="inline-flex items-center gap-1.5 px-1"
           >
             {STAR_THEMES.map((item) => {
               const active = theme === item.id;
@@ -93,22 +113,18 @@ export function ShowcaseHeader() {
                   title={`${item.zhName} (${item.name})`}
                   aria-label={`${item.zhName} 主题`}
                   onClick={() => setTheme(item.id)}
-                  className={cn(
-                    "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2 py-1 text-[13px] font-medium transition-[background-color,color] duration-150",
-                    active
-                      ? "bg-[color-mix(in_oklab,var(--star-accent)_22%,var(--star-surface-elevated))] text-[var(--star-text)]"
-                      : "text-[var(--star-text-muted)] hover:text-[var(--star-text)]",
-                  )}
+                  className="grid h-6 w-6 cursor-pointer place-items-center rounded-full"
                 >
                   <span
                     aria-hidden="true"
-                    className="h-2.5 w-2.5 rounded-full"
-                    style={{
-                      background: `linear-gradient(135deg, ${item.swatch}, ${item.accent2})`,
-                      boxShadow: active ? `0 0 8px ${item.swatch}` : "none",
-                    }}
+                    className={cn(
+                      "h-2.5 w-2.5 rounded-full transition-opacity duration-150",
+                      active
+                        ? "outline outline-1 outline-offset-[3px] outline-[var(--star-text)]"
+                        : "opacity-75 hover:opacity-100",
+                    )}
+                    style={{ backgroundColor: item.swatch }}
                   />
-                  <span className="hidden 2xl:inline">{item.zhName}</span>
                 </button>
               );
             })}
@@ -118,7 +134,7 @@ export function ShowcaseHeader() {
           <div
             role="radiogroup"
             aria-label="动效强度"
-            className="inline-flex items-center gap-0.5 rounded-full border border-[var(--star-border)] bg-[var(--star-surface)] p-1 backdrop-blur-md"
+            className="inline-flex items-center gap-0.5 rounded-[var(--star-radius-control)] border border-[var(--star-hairline)] p-0.5"
           >
             {MOTION_OPTIONS.map((opt) => {
               const active = motionLevel === opt.id;
@@ -130,51 +146,67 @@ export function ShowcaseHeader() {
                   aria-checked={active}
                   onClick={() => setMotionLevel(opt.id)}
                   className={cn(
-                    "inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[13px] font-medium whitespace-nowrap transition-[background-color,color] duration-150",
+                    "cursor-pointer rounded-[4px] px-2 py-0.5 text-[12px] whitespace-nowrap transition-[background-color,color] duration-150",
                     active
-                      ? "bg-[color-mix(in_oklab,var(--star-accent)_22%,var(--star-surface-elevated))] text-[var(--star-text)]"
+                      ? "bg-[color-mix(in_oklab,var(--star-text)_10%,transparent)] text-[var(--star-text)]"
                       : "text-[var(--star-text-muted)] hover:text-[var(--star-text)]",
                   )}
                 >
-                  {opt.icon}
-                  <span>{opt.label}</span>
+                  {opt.label}
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* Mobile menu button */}
-        <button
-          type="button"
-          aria-label={menuOpen ? "收起菜单" : "展开菜单"}
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen((v) => !v)}
-          className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[var(--star-border)] bg-[var(--star-surface)] text-[var(--star-text)] md:hidden"
-        >
-          {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-        </button>
+        {/* Mobile actions */}
+        <div className="flex items-center gap-2 md:hidden">
+          {onOpenCommand ? (
+            <button
+              type="button"
+              aria-label="打开命令面板"
+              onClick={onOpenCommand}
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--star-radius-control)] border border-[var(--star-hairline-strong)] text-[var(--star-text)]"
+            >
+              <Search className="h-4 w-4" aria-hidden="true" />
+            </button>
+          ) : null}
+          <button
+            type="button"
+            aria-label={menuOpen ? "收起菜单" : "展开菜单"}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((v) => !v)}
+            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--star-radius-control)] border border-[var(--star-hairline-strong)] text-[var(--star-text)]"
+          >
+            {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          </button>
+        </div>
       </div>
 
       {/* Mobile drawer */}
       {menuOpen ? (
-        <div className="border-t border-[var(--star-border)] bg-[var(--star-bg-elevated)] px-4 py-4 md:hidden">
-          <nav className="flex flex-col gap-2.5 pb-4" aria-label="移动端导航">
+        <div className="border-t border-[var(--star-hairline)] bg-[var(--star-bg-elevated)] px-4 py-4 md:hidden">
+          <nav className="flex flex-col gap-3 pb-4" aria-label="移动端导航">
             {NAV_LINKS.map((link) => (
               <a
                 key={link.href}
                 href={link.href}
                 onClick={() => setMenuOpen(false)}
-                className="text-sm font-medium text-[var(--star-text)]"
+                className="text-sm text-[var(--star-text)]"
               >
+                <span className="font-star-mono mr-2 text-[11px] text-[var(--star-text-faint)]">
+                  {link.index}
+                </span>
                 {link.label}
               </a>
             ))}
           </nav>
 
-          <div className="space-y-3 border-t border-[var(--star-border)] pt-4">
-            <div className="space-y-1.5">
-              <p className="text-[13px] text-[var(--star-text-muted)]">星域主题</p>
+          <div className="space-y-4 border-t border-[var(--star-hairline)] pt-4">
+            <div className="space-y-2">
+              <p className="font-star-mono text-[11px] uppercase tracking-[0.16em] text-[var(--star-text-faint)]">
+                星域主题
+              </p>
               <div className="grid grid-cols-2 gap-2">
                 {STAR_THEMES.map((item) => (
                   <button
@@ -182,17 +214,15 @@ export function ShowcaseHeader() {
                     type="button"
                     onClick={() => setTheme(item.id)}
                     className={cn(
-                      "flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-[13px] font-medium",
+                      "flex cursor-pointer items-center gap-2 rounded-[var(--star-radius-control)] border px-3 py-2 text-[13px]",
                       theme === item.id
-                        ? "border-[var(--star-accent)] bg-[color-mix(in_oklab,var(--star-accent)_16%,var(--star-surface))] text-[var(--star-text)]"
-                        : "border-[var(--star-border)] bg-[var(--star-surface)] text-[var(--star-text-muted)]",
+                        ? "border-[var(--star-hairline-strong)] bg-[color-mix(in_oklab,var(--star-text)_8%,transparent)] text-[var(--star-text)]"
+                        : "border-[var(--star-hairline)] text-[var(--star-text-muted)]",
                     )}
                   >
                     <span
                       className="h-2.5 w-2.5 rounded-full"
-                      style={{
-                        background: `linear-gradient(135deg, ${item.swatch}, ${item.accent2})`,
-                      }}
+                      style={{ backgroundColor: item.swatch }}
                     />
                     <span>{item.zhName}</span>
                   </button>
@@ -200,8 +230,10 @@ export function ShowcaseHeader() {
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <p className="text-[13px] text-[var(--star-text-muted)]">动效强度</p>
+            <div className="space-y-2">
+              <p className="font-star-mono text-[11px] uppercase tracking-[0.16em] text-[var(--star-text-faint)]">
+                动效强度
+              </p>
               <div className="grid grid-cols-3 gap-2">
                 {MOTION_OPTIONS.map((opt) => (
                   <button
@@ -209,13 +241,12 @@ export function ShowcaseHeader() {
                     type="button"
                     onClick={() => setMotionLevel(opt.id)}
                     className={cn(
-                      "inline-flex cursor-pointer items-center justify-center gap-1 rounded-lg border px-2 py-2 text-[13px] font-medium",
+                      "inline-flex cursor-pointer items-center justify-center rounded-[var(--star-radius-control)] border px-2 py-2 text-[13px]",
                       motionLevel === opt.id
-                        ? "border-[var(--star-accent)] bg-[color-mix(in_oklab,var(--star-accent)_16%,var(--star-surface))] text-[var(--star-text)]"
-                        : "border-[var(--star-border)] bg-[var(--star-surface)] text-[var(--star-text-muted)]",
+                        ? "border-[var(--star-hairline-strong)] bg-[color-mix(in_oklab,var(--star-text)_8%,transparent)] text-[var(--star-text)]"
+                        : "border-[var(--star-hairline)] text-[var(--star-text-muted)]",
                     )}
                   >
-                    {opt.icon}
                     <span>{opt.label}</span>
                   </button>
                 ))}

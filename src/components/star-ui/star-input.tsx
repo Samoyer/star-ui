@@ -48,7 +48,7 @@ export function StarInput({
           aria-invalid={error ? true : undefined}
           aria-describedby={descId}
           className={cn(
-            "h-11 w-full rounded-[var(--star-radius)] border bg-[var(--star-surface)] px-3.5 text-sm text-[var(--star-text)] backdrop-blur-md",
+            "h-11 w-full rounded-[var(--star-radius-control)] border bg-[var(--star-surface)] px-3.5 text-sm text-[var(--star-text)] backdrop-blur-md",
             "placeholder:text-[color-mix(in_oklab,var(--star-text-muted)_75%,transparent)]",
             "transition-[border-color,box-shadow,background-color] duration-200 ease-[var(--star-ease)]",
             "focus:outline-none focus:bg-[var(--star-surface-elevated)]",

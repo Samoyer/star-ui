@@ -20,7 +20,7 @@ export function StarCard({
   className,
   orbitalBorder = false,
   interactive = false,
-  spotlight = true,
+  spotlight = false,
   padding = "md",
   onPointerMove,
   children,
@@ -44,10 +44,9 @@ export function StarCard({
     <div
       onPointerMove={handlePointerMove}
       className={cn(
-        "group relative overflow-hidden rounded-[var(--star-radius)] border border-[var(--star-border)] bg-[var(--star-surface)] backdrop-blur-xl",
-        "transition-[border-color,transform,box-shadow] duration-250 ease-[var(--star-ease)]",
-        interactive &&
-          "hover:-translate-y-0.5 hover:border-[var(--star-border-strong)] hover:shadow-[0_18px_48px_-24px_color-mix(in_oklab,var(--star-accent)_48%,transparent)]",
+        "group relative overflow-hidden rounded-[var(--star-radius)] border border-[var(--star-hairline)] bg-[var(--star-plate)]",
+        "transition-[border-color] duration-250 ease-[var(--star-ease)]",
+        interactive && "hover:border-[var(--star-hairline-strong)]",
         PADDING_MAP[padding],
         className,
       )}
@@ -80,16 +79,6 @@ export function StarCard({
           }}
         />
       ) : null}
-
-      {/* Subtle top edge starlight reflection */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-6 top-0 h-px opacity-70"
-        style={{
-          background:
-            "linear-gradient(90deg, transparent 0%, color-mix(in oklab, var(--star-spark) 60%, transparent) 50%, transparent 100%)",
-        }}
-      />
 
       {/* Theme-responsive corner ornaments */}
       {theme === "observatory" ? (

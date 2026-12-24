@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/cn";
 
@@ -26,12 +26,14 @@ export function WarpDialog({
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const titleId = useId();
   const descId = useId();
+  const [openCycle, setOpenCycle] = useState(0);
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
 
     if (open) {
+      setOpenCycle((c) => c + 1);
       if (!dialog.open) {
         dialog.showModal();
       }
@@ -94,6 +96,18 @@ export function WarpDialog({
       {...({ closedby: closeOnBackdrop ? "any" : "closerequest" } as Record<string, string>)}
       className={cn("star-warp-dialog relative overflow-hidden", className)}
     >
+      {/* Portal opening shockwave ring & horizontal energy scan on each open */}
+      {openCycle > 0 ? (
+        <div
+          key={openCycle}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
+        >
+          <span className="star-warp-gate-pulse" />
+          <span className="star-warp-gate-scan" />
+        </div>
+      ) : null}
+
       {/* Top warp-gate starlight hairline */}
       <span
         aria-hidden="true"

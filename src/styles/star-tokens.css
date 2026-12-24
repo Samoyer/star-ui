@@ -10,14 +10,18 @@
   --star-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Default: deep-space */
-  --star-bg: #050816;
-  --star-bg-elevated: #0a1026;
-  --star-surface: rgba(14, 21, 44, 0.72);
-  --star-surface-elevated: rgba(20, 30, 62, 0.88);
-  --star-border: rgba(148, 169, 255, 0.24);
-  --star-border-strong: rgba(148, 169, 255, 0.5);
-  --star-text: #eef2ff;
-  --star-text-muted: #a8b6db;
+  --star-bg: #05070e;
+  --star-bg-elevated: #0a0d17;
+  --star-surface: rgba(255, 255, 255, 0.028);
+  --star-surface-elevated: rgba(16, 20, 34, 0.96);
+  --star-plate: #080b14;
+  --star-border: rgba(226, 232, 255, 0.09);
+  --star-border-strong: rgba(226, 232, 255, 0.18);
+  --star-hairline: rgba(226, 232, 255, 0.08);
+  --star-hairline-strong: rgba(226, 232, 255, 0.16);
+  --star-text: #e8eaf2;
+  --star-text-muted: #9aa1b5;
+  --star-text-faint: #767d93;
   --star-accent: #7c9cff;
   --star-accent-2: #a78bfa;
   --star-accent-fg: #050816;
@@ -25,21 +29,26 @@
   --star-nebula-1: rgba(124, 156, 255, 0.22);
   --star-nebula-2: rgba(167, 139, 250, 0.16);
   --star-nebula-3: rgba(56, 189, 248, 0.1);
-  --star-glow-strength: 1;
-  --star-radius: 14px;
-  --star-font-display: "Space Grotesk", "Plus Jakarta Sans", "PingFang SC", "Noto Sans SC", sans-serif;
+  --star-glow-strength: 0.7;
+  --star-radius: 12px;
+  --star-radius-control: 8px;
+  --star-font-display: "Instrument Serif", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
   --star-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :root[data-star-theme="deep-space"] {
-  --star-bg: #050816;
-  --star-bg-elevated: #0a1026;
-  --star-surface: rgba(14, 21, 44, 0.72);
-  --star-surface-elevated: rgba(20, 30, 62, 0.88);
-  --star-border: rgba(148, 169, 255, 0.24);
-  --star-border-strong: rgba(148, 169, 255, 0.5);
-  --star-text: #eef2ff;
-  --star-text-muted: #a8b6db;
+  --star-bg: #05070e;
+  --star-bg-elevated: #0a0d17;
+  --star-surface: rgba(255, 255, 255, 0.028);
+  --star-surface-elevated: rgba(16, 20, 34, 0.96);
+  --star-plate: #080b14;
+  --star-border: rgba(226, 232, 255, 0.09);
+  --star-border-strong: rgba(226, 232, 255, 0.18);
+  --star-hairline: rgba(226, 232, 255, 0.08);
+  --star-hairline-strong: rgba(226, 232, 255, 0.16);
+  --star-text: #e8eaf2;
+  --star-text-muted: #9aa1b5;
+  --star-text-faint: #767d93;
   --star-accent: #7c9cff;
   --star-accent-2: #a78bfa;
   --star-accent-fg: #050816;
@@ -47,20 +56,25 @@
   --star-nebula-1: rgba(124, 156, 255, 0.22);
   --star-nebula-2: rgba(167, 139, 250, 0.16);
   --star-nebula-3: rgba(56, 189, 248, 0.1);
-  --star-glow-strength: 1;
-  --star-radius: 14px;
-  --star-font-display: "Space Grotesk", "Plus Jakarta Sans", "PingFang SC", "Noto Sans SC", sans-serif;
+  --star-glow-strength: 0.7;
+  --star-radius: 12px;
+  --star-radius-control: 8px;
+  --star-font-display: "Instrument Serif", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
 }
 
 :root[data-star-theme="observatory"] {
-  --star-bg: #070b14;
-  --star-bg-elevated: #0d1322;
-  --star-surface: rgba(16, 20, 32, 0.8);
-  --star-surface-elevated: rgba(24, 30, 46, 0.92);
-  --star-border: rgba(230, 192, 123, 0.28);
-  --star-border-strong: rgba(230, 192, 123, 0.56);
-  --star-text: #f6efe2;
-  --star-text-muted: #c2b8a3;
+  --star-bg: #08090d;
+  --star-bg-elevated: #0e1016;
+  --star-surface: rgba(246, 239, 226, 0.03);
+  --star-surface-elevated: rgba(20, 21, 27, 0.96);
+  --star-plate: #0b0c11;
+  --star-border: rgba(230, 200, 140, 0.11);
+  --star-border-strong: rgba(230, 200, 140, 0.24);
+  --star-hairline: rgba(230, 200, 140, 0.1);
+  --star-hairline-strong: rgba(230, 200, 140, 0.22);
+  --star-text: #f1ece1;
+  --star-text-muted: #a9a291;
+  --star-text-faint: #807a6b;
   --star-accent: #e6c07b;
   --star-accent-2: #9fb4d9;
   --star-accent-fg: #070b14;
@@ -68,20 +82,25 @@
   --star-nebula-1: rgba(230, 192, 123, 0.14);
   --star-nebula-2: rgba(159, 180, 217, 0.14);
   --star-nebula-3: rgba(190, 150, 90, 0.08);
-  --star-glow-strength: 0.85;
-  --star-radius: 10px;
-  --star-font-display: "Instrument Serif", "Songti SC", "Noto Serif SC", Georgia, serif;
+  --star-glow-strength: 0.6;
+  --star-radius: 12px;
+  --star-radius-control: 8px;
+  --star-font-display: "Instrument Serif", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
 }
 
 :root[data-star-theme="nebula"] {
-  --star-bg: #090517;
-  --star-bg-elevated: #120929;
-  --star-surface: rgba(22, 13, 44, 0.74);
-  --star-surface-elevated: rgba(34, 18, 66, 0.88);
-  --star-border: rgba(192, 132, 252, 0.28);
-  --star-border-strong: rgba(34, 211, 238, 0.52);
-  --star-text: #f5f0ff;
-  --star-text-muted: #c8b8e6;
+  --star-bg: #09060f;
+  --star-bg-elevated: #110b1a;
+  --star-surface: rgba(245, 240, 255, 0.03);
+  --star-surface-elevated: rgba(22, 15, 32, 0.96);
+  --star-plate: #0d0915;
+  --star-border: rgba(220, 200, 255, 0.1);
+  --star-border-strong: rgba(220, 200, 255, 0.2);
+  --star-hairline: rgba(220, 200, 255, 0.09);
+  --star-hairline-strong: rgba(220, 200, 255, 0.18);
+  --star-text: #f1edf8;
+  --star-text-muted: #a99fbd;
+  --star-text-faint: #7b7290;
   --star-accent: #c084fc;
   --star-accent-2: #22d3ee;
   --star-accent-fg: #090517;
@@ -89,20 +108,25 @@
   --star-nebula-1: rgba(192, 132, 252, 0.28);
   --star-nebula-2: rgba(34, 211, 238, 0.22);
   --star-nebula-3: rgba(244, 114, 182, 0.18);
-  --star-glow-strength: 1.25;
-  --star-radius: 18px;
-  --star-font-display: "Space Grotesk", "Plus Jakarta Sans", "PingFang SC", "Noto Sans SC", sans-serif;
+  --star-glow-strength: 0.9;
+  --star-radius: 12px;
+  --star-radius-control: 8px;
+  --star-font-display: "Instrument Serif", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
 }
 
 :root[data-star-theme="orbital"] {
-  --star-bg: #030912;
-  --star-bg-elevated: #071324;
-  --star-surface: rgba(8, 19, 34, 0.84);
-  --star-surface-elevated: rgba(13, 29, 50, 0.94);
-  --star-border: rgba(56, 189, 248, 0.28);
-  --star-border-strong: rgba(56, 189, 248, 0.58);
-  --star-text: #e6f4ff;
-  --star-text-muted: #98bdd9;
+  --star-bg: #04080d;
+  --star-bg-elevated: #08101a;
+  --star-surface: rgba(230, 244, 255, 0.028);
+  --star-surface-elevated: rgba(10, 20, 32, 0.96);
+  --star-plate: #070d15;
+  --star-border: rgba(186, 230, 253, 0.1);
+  --star-border-strong: rgba(186, 230, 253, 0.2);
+  --star-hairline: rgba(186, 230, 253, 0.09);
+  --star-hairline-strong: rgba(186, 230, 253, 0.18);
+  --star-text: #e6f1fa;
+  --star-text-muted: #93a9bc;
+  --star-text-faint: #6a8093;
   --star-accent: #38bdf8;
   --star-accent-2: #e2f1ff;
   --star-accent-fg: #030912;
@@ -110,13 +134,14 @@
   --star-nebula-1: rgba(56, 189, 248, 0.18);
   --star-nebula-2: rgba(14, 165, 233, 0.12);
   --star-nebula-3: rgba(226, 241, 255, 0.08);
-  --star-glow-strength: 0.9;
-  --star-radius: 8px;
-  --star-font-display: "Space Grotesk", "JetBrains Mono", "PingFang SC", sans-serif;
+  --star-glow-strength: 0.65;
+  --star-radius: 12px;
+  --star-radius-control: 8px;
+  --star-font-display: "Instrument Serif", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
 }
 
 :root[data-star-motion="vivid"] {
-  --star-glow-strength: 1.45;
+  --star-glow-strength: 1.1;
 }
 
 @layer base {
@@ -152,6 +177,7 @@
 /* Display typography helper */
 .font-star-display {
   font-family: var(--star-font-display);
+  font-synthesis-weight: none;
 }
 
 .font-star-mono {
@@ -256,7 +282,7 @@
     transparent 165deg,
     transparent 360deg
   );
-  animation: star-orbit-spin 4.6s linear infinite;
+  animation: star-orbit-spin 9s linear infinite;
 }
 
 .star-orbit-ring-slow {
@@ -277,12 +303,12 @@
   position: absolute;
   left: var(--sx, 50%);
   top: var(--sy, 50%);
-  width: 5px;
-  height: 5px;
+  width: 3px;
+  height: 3px;
   border-radius: 9999px;
   pointer-events: none;
   background: var(--star-spark);
-  box-shadow: 0 0 8px var(--star-accent);
+  box-shadow: 0 0 6px var(--star-accent);
   animation: star-spark-burst 580ms var(--star-ease) forwards;
 }
 
@@ -315,6 +341,60 @@
 }
 
 /* Native <dialog> warp-gate transitions */
+@keyframes star-warp-gate-pulse {
+  0% {
+    opacity: 0.72;
+    transform: translate(-50%, -50%) scale(0.25);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.2);
+  }
+}
+
+@keyframes star-warp-gate-scan {
+  0% {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+  20% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(380%);
+  }
+}
+
+.star-warp-gate-pulse {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 240px;
+  height: 240px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--star-accent);
+  box-shadow:
+    0 0 36px color-mix(in oklab, var(--star-accent) 60%, transparent),
+    inset 0 0 28px color-mix(in oklab, var(--star-accent-2) 38%, transparent);
+  animation: star-warp-gate-pulse 640ms var(--star-ease) forwards;
+}
+
+.star-warp-gate-scan {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 22%;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    color-mix(in oklab, var(--star-accent) 20%, transparent) 55%,
+    color-mix(in oklab, var(--star-spark) 42%, transparent) 92%,
+    transparent 100%
+  );
+  animation: star-warp-gate-scan 620ms var(--star-ease) forwards;
+}
+
 dialog.star-warp-dialog {
   margin: auto;
   padding: 0;
@@ -329,24 +409,29 @@ dialog.star-warp-dialog {
   max-width: min(560px, calc(100vw - 2rem));
   width: 100%;
   opacity: 0;
-  transform: translateY(10px) scale(0.95);
+  transform: translateY(14px) scale(0.86);
+  filter: blur(8px);
   transition:
-    opacity 220ms var(--star-ease),
-    transform 260ms var(--star-ease),
-    overlay 260ms allow-discrete,
-    display 260ms allow-discrete;
+    opacity 260ms var(--star-ease),
+    transform 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 280ms var(--star-ease),
+    overlay 320ms,
+    display 320ms;
+  transition-behavior: allow-discrete;
 }
 
 dialog.star-warp-dialog[open] {
   display: block;
   opacity: 1;
   transform: translateY(0) scale(1);
+  filter: blur(0px);
 }
 
 @starting-style {
   dialog.star-warp-dialog[open] {
     opacity: 0;
-    transform: translateY(12px) scale(0.94);
+    transform: translateY(16px) scale(0.86);
+    filter: blur(10px);
   }
 }
 
@@ -376,7 +461,383 @@ dialog.star-warp-dialog[open]::backdrop {
   }
 }
 
+/* Star select control (fallback + customizable base-select enhancement) */
+.star-select {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 2.375rem;
+  padding: 0 2.25rem 0 0.75rem;
+  line-height: 2.375rem;
+  font-size: 13px;
+  border-radius: var(--star-radius-control);
+  border: 1px solid var(--star-border);
+  background-color: var(--star-surface);
+  color: var(--star-text);
+  cursor: pointer;
+  transition:
+    border-color 180ms var(--star-ease),
+    background-color 180ms var(--star-ease),
+    box-shadow 180ms var(--star-ease);
+}
+
+.star-select:hover {
+  border-color: var(--star-border-strong);
+  background-color: var(--star-surface-elevated);
+}
+
+.star-select:focus-visible {
+  outline: none;
+  border-color: var(--star-accent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--star-accent) 22%, transparent);
+}
+
+.star-select option {
+  background-color: var(--star-bg-elevated);
+  color: var(--star-text);
+}
+
+@supports (appearance: base-select) {
+  .star-select,
+  .star-select::picker(select) {
+    appearance: base-select;
+  }
+
+  .star-select {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0 0.75rem;
+    line-height: 1.25;
+  }
+
+  .star-select-wrap .star-select-fallback-icon {
+    display: none;
+  }
+
+  .star-select::picker-icon {
+    color: var(--star-text-muted);
+    font-size: 0.72rem;
+    margin-inline-start: auto;
+    transition:
+      transform 200ms var(--star-ease),
+      color 150ms ease;
+  }
+
+  .star-select:open::picker-icon {
+    transform: rotate(180deg);
+    color: var(--star-accent);
+  }
+
+  .star-select::picker(select) {
+    background: color-mix(in oklab, var(--star-surface-elevated) 96%, black 4%);
+    color: var(--star-text);
+    border: 1px solid var(--star-border-strong);
+    border-radius: calc(var(--star-radius-control) + 2px);
+    box-shadow:
+      0 18px 48px -16px rgba(0, 0, 0, 0.85),
+      0 0 0 1px color-mix(in oklab, var(--star-accent) 16%, transparent);
+    backdrop-filter: blur(16px);
+    padding: 0.3rem;
+    margin-top: 0.35rem;
+    width: anchor-size(width);
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+    transition:
+      opacity 180ms var(--star-ease),
+      transform 200ms var(--star-ease),
+      display 200ms,
+      overlay 200ms;
+    transition-behavior: allow-discrete;
+  }
+
+  .star-select:open::picker(select) {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  @starting-style {
+    .star-select:open::picker(select) {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.98);
+    }
+  }
+
+  .star-select option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 0.65rem;
+    border-radius: 6px;
+    color: var(--star-text);
+    background: transparent;
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+
+  .star-select option:hover,
+  .star-select option:focus-visible {
+    background-color: color-mix(in oklab, var(--star-accent) 16%, transparent);
+    outline: none;
+  }
+
+  .star-select option:checked {
+    font-weight: 600;
+    background-color: color-mix(in oklab, var(--star-accent) 22%, var(--star-surface));
+    color: var(--star-text);
+  }
+
+  .star-select option::checkmark {
+    color: var(--star-accent);
+  }
+}
+
+/* Native <input type="range"> lunar slider styling (separate WebKit / Firefox blocks) */
+.star-range {
+  --slider-track-size: 0.375rem;
+  --slider-thumb-size: 1.15rem;
+  --slider-progress: 50%;
+  appearance: none;
+  inline-size: 100%;
+  block-size: 2rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.star-range::-webkit-slider-runnable-track {
+  block-size: var(--slider-track-size);
+  border-radius: 999px;
+  border: 0;
+  background: linear-gradient(
+    to right,
+    var(--star-accent) var(--slider-progress),
+    color-mix(in oklab, var(--star-border-strong) 72%, var(--star-bg)) var(--slider-progress)
+  );
+}
+
+.star-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
+  border-radius: 50%;
+  border: 1.5px solid var(--star-spark);
+  background: radial-gradient(circle at 35% 35%, #ffffff 0%, var(--star-spark) 45%, var(--star-accent) 100%);
+  box-shadow: 0 0 12px color-mix(in oklab, var(--star-accent) 70%, transparent);
+  transition: transform 140ms var(--star-ease);
+}
+
+.star-range:hover::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+
+.star-range::-moz-range-track {
+  block-size: var(--slider-track-size);
+  border-radius: 999px;
+  border: 0;
+  background: color-mix(in oklab, var(--star-border-strong) 72%, var(--star-bg));
+}
+
+.star-range::-moz-range-progress {
+  block-size: var(--slider-track-size);
+  border-radius: 999px;
+  background: var(--star-accent);
+}
+
+.star-range::-moz-range-thumb {
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  border-radius: 50%;
+  border: 1.5px solid var(--star-spark);
+  background: radial-gradient(circle at 35% 35%, #ffffff 0%, var(--star-spark) 45%, var(--star-accent) 100%);
+  box-shadow: 0 0 12px color-mix(in oklab, var(--star-accent) 70%, transparent);
+}
+
+.star-range:focus-visible {
+  outline: 2px solid var(--star-accent);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+/* Supernova toast top-layer stack & ring burst */
+@keyframes star-supernova-ring {
+  0% {
+    opacity: 0.78;
+    transform: translate(-50%, -50%) scale(0.2);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.8);
+  }
+}
+
+@keyframes star-toast-progress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.star-supernova-ring {
+  position: absolute;
+  left: 1.35rem;
+  top: 50%;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 9999px;
+  pointer-events: none;
+  border: 1.5px solid currentColor;
+  animation: star-supernova-ring 560ms var(--star-ease) forwards;
+}
+
+.star-toast-stack {
+  position: fixed;
+  inset: auto 1rem 1rem auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 60;
+}
+
+.star-toast-stack[popover]:is(:popover-open, .\:popover-open) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+/* Spectral Bar native <progress> (separate WebKit / Firefox rules per Modern Web Guidance) */
+@keyframes star-spectral-indeterminate {
+  from, to {
+    inline-size: 32%;
+    margin-right: auto;
+  }
+  from {
+    translate: -100%;
+  }
+  to {
+    translate: 100cqi;
+  }
+}
+
+.star-spectral-progress {
+  appearance: none;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border: 0 solid;
+  border-radius: 9999px;
+  overflow: clip;
+  container-type: inline-size;
+  background: color-mix(in oklab, var(--star-bg-elevated) 84%, black);
+  --star-spectral-duration: 1.8s;
+  --star-spectral-gradient: linear-gradient(
+    to right,
+    #6e56ff 0%,
+    #6ea8ff 16%,
+    #9ed8ff 32%,
+    #f4f7ff 48%,
+    #ffe8a3 64%,
+    #ffae52 82%,
+    #e8593c 100%
+  );
+}
+
+.star-spectral-progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+.star-spectral-progress::-webkit-progress-value {
+  border-radius: 9999px;
+  background: var(--star-spectral-gradient);
+  transition: inline-size 260ms var(--star-ease);
+}
+
+.star-spectral-progress::-moz-progress-bar {
+  border-radius: 9999px;
+  background: var(--star-spectral-gradient);
+  transition: inline-size 260ms var(--star-ease);
+}
+
+.star-spectral-progress:indeterminate::-webkit-progress-value {
+  animation: star-spectral-indeterminate var(--star-spectral-duration) infinite linear;
+}
+
+.star-spectral-progress:indeterminate::-moz-progress-bar {
+  animation: star-spectral-indeterminate var(--star-spectral-duration) infinite linear;
+}
+
+/* Native Scroll-Driven Comet Progress Track */
+@keyframes star-comet-scroll-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.star-comet-scroll-fill {
+  transform-origin: 0 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .star-comet-scroll-fill[data-scroll-driven="true"] {
+      animation: star-comet-scroll-grow auto linear;
+      animation-timeline: scroll(root);
+    }
+  }
+}
+
+/* Eclipse Corona & Diamond Ring animations */
+@keyframes star-diamond-pulse {
+  0%, 100% {
+    opacity: 0.88;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+.star-corona-spin {
+  animation: star-ring-rotate 32s linear infinite;
+  transform-origin: center;
+}
+
+.star-diamond-pulse {
+  animation: star-diamond-pulse 3.2s ease-in-out infinite;
+  transform-origin: center;
+}
+
 /* Reduced motion: both user toggle and OS setting */
+[data-star-motion="reduced"] .star-spectral-progress {
+  --star-spectral-duration: 10s;
+}
+
+[data-star-motion="reduced"] .star-corona-spin,
+[data-star-motion="reduced"] .star-diamond-pulse {
+  animation: none;
+}
+
+[data-star-motion="reduced"] .star-select::picker(select),
+[data-star-motion="reduced"] .star-select::picker-icon,
+[data-star-motion="reduced"] .star-supernova-ring {
+  transition: none;
+  animation: none;
+}
+
 [data-star-motion="reduced"] .star-orbit-ring,
 [data-star-motion="reduced"] .star-orbit-ring-slow,
 [data-star-motion="reduced"] .star-pulsar-dot,
@@ -392,10 +853,18 @@ dialog.star-warp-dialog[open]::backdrop {
   animation-duration: 14s;
 }
 
+[data-star-motion="reduced"] .star-warp-gate-pulse,
+[data-star-motion="reduced"] .star-warp-gate-scan {
+  animation: none;
+  opacity: 0;
+}
+
 [data-star-motion="reduced"] dialog.star-warp-dialog,
 [data-star-motion="reduced"] dialog.star-warp-dialog::backdrop {
-  transition: opacity 140ms ease-out, overlay 140ms allow-discrete, display 140ms allow-discrete;
+  transition: opacity 140ms ease-out, overlay 140ms, display 140ms;
+  transition-behavior: allow-discrete;
   transform: none;
+  filter: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -418,10 +887,31 @@ dialog.star-warp-dialog[open]::backdrop {
     animation-duration: 14s;
   }
 
+  .star-warp-gate-pulse,
+  .star-warp-gate-scan {
+    animation: none;
+    opacity: 0;
+  }
+
   dialog.star-warp-dialog,
   dialog.star-warp-dialog::backdrop {
-    transition: opacity 140ms ease-out, overlay 140ms allow-discrete, display 140ms allow-discrete;
+    transition: opacity 140ms ease-out, overlay 140ms, display 140ms;
+    transition-behavior: allow-discrete;
     transform: none;
+    filter: none;
+  }
+
+  .star-select::picker(select),
+  .star-select::picker-icon,
+  .star-supernova-ring,
+  .star-corona-spin,
+  .star-diamond-pulse {
+    transition: none;
+    animation: none;
+  }
+
+  .star-spectral-progress {
+    --star-spectral-duration: 10s;
   }
 }
 
@@ -430,6 +920,19 @@ dialog.star-warp-dialog[open]::backdrop {
   .star-orbit-ring,
   .star-orbit-ring-slow {
     background: CanvasText;
+  }
+
+  .star-spectral-progress {
+    border: 1px solid CanvasText;
+    background: Canvas;
+  }
+
+  .star-spectral-progress::-webkit-progress-value {
+    background: Highlight;
+  }
+
+  .star-spectral-progress::-moz-progress-bar {
+    background: Highlight;
   }
 
   dialog.star-warp-dialog {

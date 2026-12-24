@@ -17,7 +17,7 @@ if (typeof window !== "undefined" && !window.matchMedia) {
   });
 }
 
-// ResizeObserver mock for Canvas components
+// ResizeObserver & IntersectionObserver mocks for Canvas/WebGL2 components
 if (typeof window !== "undefined" && !("ResizeObserver" in window)) {
   class ResizeObserverStub {
     observe() {}
@@ -28,23 +28,53 @@ if (typeof window !== "undefined" && !("ResizeObserver" in window)) {
     ResizeObserverStub;
 }
 
-// Canvas 2D context stub
+if (typeof window !== "undefined" && !("IntersectionObserver" in window)) {
+  class IntersectionObserverStub {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+    takeRecords() {
+      return [];
+    }
+  }
+  (window as unknown as { IntersectionObserver: typeof IntersectionObserverStub }).IntersectionObserver =
+    IntersectionObserverStub;
+}
+
+// Canvas 2D context stub (returns null for webgl2 to exercise graceful fallback)
 if (typeof HTMLCanvasElement !== "undefined") {
   Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
     configurable: true,
-    value: () => ({
-      setTransform: () => {},
-      clearRect: () => {},
-      save: () => {},
-      restore: () => {},
-      beginPath: () => {},
-      moveTo: () => {},
-      lineTo: () => {},
-      arc: () => {},
-      stroke: () => {},
-      fill: () => {},
-      createLinearGradient: () => ({ addColorStop: () => {} }),
-    }),
+    value: (contextId: string) => {
+      if (contextId !== "2d") return null;
+      const gradStub = { addColorStop: () => {} };
+      return {
+        setTransform: () => {},
+        clearRect: () => {},
+        save: () => {},
+        restore: () => {},
+        translate: () => {},
+        rotate: () => {},
+        scale: () => {},
+        beginPath: () => {},
+        closePath: () => {},
+        moveTo: () => {},
+        lineTo: () => {},
+        arc: () => {},
+        ellipse: () => {},
+        rect: () => {},
+        clip: () => {},
+        setLineDash: () => {},
+        quadraticCurveTo: () => {},
+        fillText: () => {},
+        stroke: () => {},
+        fill: () => {},
+        fillRect: () => {},
+        drawImage: () => {},
+        createLinearGradient: () => gradStub,
+        createRadialGradient: () => gradStub,
+      };
+    },
   });
 }
 

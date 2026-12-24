@@ -108,7 +108,7 @@ export function StarTooltip({
             exit={{ opacity: 0, scale: 0.96 }}
             transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
-              "absolute z-40 w-max max-w-[260px] rounded-[calc(var(--star-radius)-2px)] border border-[var(--star-border-strong)] bg-[var(--star-surface-elevated)] px-3 py-1.5 text-[13px] leading-snug text-[var(--star-text)] shadow-[0_12px_32px_-12px_rgba(0,0,0,0.85)] backdrop-blur-md",
+              "absolute z-40 w-max max-w-[260px] rounded-[var(--star-radius-control)] border border-[var(--star-border-strong)] bg-[var(--star-surface-elevated)] px-3 py-1.5 text-[13px] leading-snug text-[var(--star-text)] shadow-[0_12px_32px_-12px_rgba(0,0,0,0.85)] backdrop-blur-md",
               SIDE_CLASSES[side],
               BRIDGE_CLASSES[side],
               className,

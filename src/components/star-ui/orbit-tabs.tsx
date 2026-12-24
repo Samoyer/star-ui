@@ -15,6 +15,7 @@ export interface OrbitTabsProps {
   defaultValue?: string;
   onChange?: (id: string) => void;
   ariaLabel?: string;
+  variant?: "pill" | "underline";
   className?: string;
   listClassName?: string;
   panelClassName?: string;
@@ -26,6 +27,7 @@ export function OrbitTabs({
   defaultValue,
   onChange,
   ariaLabel = "星轨标签切换",
+  variant = "pill",
   className,
   listClassName,
   panelClassName,
@@ -60,57 +62,62 @@ export function OrbitTabs({
 
   return (
     <div className={cn("flex flex-col gap-4", className)}>
-      <div
-        role="tablist"
-        aria-label={ariaLabel}
-        className={cn(
-          "relative inline-flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-full border border-[var(--star-border)] bg-[var(--star-surface)] p-1 backdrop-blur-md",
-          listClassName,
-        )}
-      >
-        {items.map((item, index) => {
-          const isActive = item.id === activeItem?.id;
-          return (
-            <button
-              key={item.id}
-              ref={(el) => {
-                tabRefs.current[index] = el;
-              }}
-              type="button"
-              role="tab"
-              id={`${instanceId}-tab-${item.id}`}
-              aria-selected={isActive}
-              aria-controls={hasContent ? `${instanceId}-panel-${item.id}` : undefined}
-              tabIndex={isActive ? 0 : -1}
-              onClick={() => selectTab(item.id)}
-              onKeyDown={(e) => handleKeyDown(e, index)}
-              className={cn(
-                "relative inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap",
-                "transition-colors duration-200 ease-[var(--star-ease)]",
-                isActive
-                  ? "text-[var(--star-text)]"
-                  : "text-[var(--star-text-muted)] hover:text-[var(--star-text)]",
-              )}
-            >
-              {isActive ? (
-                <motion.span
-                  layoutId={`${instanceId}-orbit-pill`}
-                  transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 rounded-full border border-[color-mix(in_oklab,var(--star-accent)_60%,transparent)] bg-[color-mix(in_oklab,var(--star-accent)_18%,var(--star-surface-elevated))]"
-                  style={{
-                    boxShadow:
-                      "0 0 18px -6px color-mix(in oklab, var(--star-accent) 70%, transparent)",
-                  }}
-                />
-              ) : null}
-              <span className="relative z-10 inline-flex items-center gap-1.5">
-                {item.icon}
-                <span>{item.label}</span>
-              </span>
-            </button>
-          );
-        })}
+      <div className="max-w-full overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div
+          role="tablist"
+          aria-label={ariaLabel}
+          className={cn(
+            variant === "underline"
+              ? "relative inline-flex w-fit items-center gap-6 overflow-hidden"
+              : "relative inline-flex w-fit items-center gap-0.5 overflow-hidden rounded-full border border-[var(--star-hairline)] p-0.5",
+            listClassName,
+          )}
+        >
+          {items.map((item, index) => {
+            const isActive = item.id === activeItem?.id;
+            return (
+              <button
+                key={item.id}
+                ref={(el) => {
+                  tabRefs.current[index] = el;
+                }}
+                type="button"
+                role="tab"
+                id={`${instanceId}-tab-${item.id}`}
+                aria-selected={isActive}
+                aria-controls={hasContent ? `${instanceId}-panel-${item.id}` : undefined}
+                tabIndex={isActive ? 0 : -1}
+                onClick={() => selectTab(item.id)}
+                onKeyDown={(e) => handleKeyDown(e, index)}
+                className={cn(
+                  "relative inline-flex cursor-pointer items-center gap-1.5 text-[13px] font-medium whitespace-nowrap",
+                  variant === "underline" ? "pt-1 pb-3" : "rounded-full px-3.5 py-1.5",
+                  "transition-colors duration-200 ease-[var(--star-ease)]",
+                  isActive
+                    ? "text-[var(--star-text)]"
+                    : "text-[var(--star-text-muted)] hover:text-[var(--star-text)]",
+                )}
+              >
+                {isActive ? (
+                  <motion.span
+                    layoutId={`${instanceId}-orbit-pill`}
+                    transition={{ type: "spring", stiffness: 500, damping: 40, bounce: 0 }}
+                    aria-hidden="true"
+                    className={
+                      variant === "underline"
+                        ? "pointer-events-none absolute inset-x-0 bottom-0 h-px bg-[var(--star-text)]"
+                        : "pointer-events-none absolute inset-0 rounded-full bg-[color-mix(in_oklab,var(--star-text)_9%,transparent)] ring-1 ring-inset ring-[var(--star-hairline-strong)]"
+                    }
+                  />
+                ) : null}
+                <span className="relative z-10 inline-flex items-center gap-1.5">
+                  {item.icon}
+                  <span>{item.label}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {hasContent && activeItem ? (

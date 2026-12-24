@@ -24,15 +24,15 @@ export interface StarButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEl
 }
 
 const SIZE_CLASSES: Record<StarButtonSize, string> = {
-  sm: "h-9 px-3.5 text-[13px] gap-1.5",
-  md: "h-10.5 px-5 text-sm gap-2",
-  lg: "h-12 px-6.5 text-[15px] gap-2.5",
+  sm: "h-8 px-3 text-[13px] gap-1.5",
+  md: "h-10 px-4.5 text-sm gap-2",
+  lg: "h-11 px-5.5 text-[15px] gap-2",
 };
 
 const INNER_PADDING_CLASSES: Record<StarButtonSize, string> = {
-  sm: "h-[calc(2.25rem-2px)] px-3.5",
-  md: "h-[calc(2.625rem-2px)] px-5",
-  lg: "h-[calc(3rem-2px)] px-6.5",
+  sm: "h-[calc(2rem-2px)] px-3",
+  md: "h-[calc(2.5rem-2px)] px-4.5",
+  lg: "h-[calc(2.75rem-2px)] px-5.5",
 };
 
 export function StarButton({
@@ -40,7 +40,7 @@ export function StarButton({
   variant = "orbit",
   size = "md",
   loading = false,
-  sparkOnClick = true,
+  sparkOnClick = false,
   leftIcon,
   rightIcon,
   disabled,
@@ -64,9 +64,6 @@ export function StarButton({
 
   const handlePointerMove = useCallback(
     (e: React.PointerEvent<HTMLButtonElement>) => {
-      const rect = e.currentTarget.getBoundingClientRect();
-      e.currentTarget.style.setProperty("--mx", `${e.clientX - rect.left}px`);
-      e.currentTarget.style.setProperty("--my", `${e.clientY - rect.top}px`);
       onPointerMove?.(e);
     },
     [onPointerMove],
@@ -115,56 +112,38 @@ export function StarButton({
       onClick={handleClick}
       className={cn(
         "group relative inline-flex cursor-pointer items-center justify-center overflow-hidden font-medium whitespace-nowrap select-none",
-        "rounded-[var(--star-radius)] transition-[transform,opacity,box-shadow,border-color,background-color] duration-200 ease-[var(--star-ease)]",
-        "active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-55",
+        "rounded-[var(--star-radius-control)] transition-[transform,opacity,border-color,background-color,color] duration-200 ease-[var(--star-ease)]",
+        "active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55",
         variant === "orbit"
           ? cn(
-              "p-[1px] text-[var(--star-text)] shadow-[0_0_24px_-12px_color-mix(in_oklab,var(--star-accent)_65%,transparent)] hover:shadow-[0_0_28px_-8px_color-mix(in_oklab,var(--star-accent)_80%,transparent)]",
+              "p-[1px] text-[var(--star-text)]",
               size === "sm" && "text-[13px] gap-1.5",
               size === "md" && "text-sm gap-2",
-              size === "lg" && "text-[15px] gap-2.5",
+              size === "lg" && "text-[15px] gap-2",
             )
           : SIZE_CLASSES[size],
         variant === "nebula" &&
-          "border border-[color-mix(in_oklab,var(--star-accent)_75%,white_25%)] text-[var(--star-accent-fg)] shadow-[0_10px_32px_-12px_color-mix(in_oklab,var(--star-accent)_75%,transparent)] hover:-translate-y-0.5",
+          "border border-transparent bg-[var(--star-text)] text-[var(--star-bg)] hover:bg-[color-mix(in_oklab,var(--star-text)_86%,var(--star-accent))]",
         variant === "glass" &&
-          "border border-[var(--star-border)] bg-[var(--star-surface)] text-[var(--star-text)] backdrop-blur-md hover:border-[var(--star-border-strong)] hover:bg-[var(--star-surface-elevated)]",
+          "border border-[var(--star-hairline-strong)] bg-transparent text-[var(--star-text)] hover:bg-[color-mix(in_oklab,var(--star-text)_6%,transparent)]",
         variant === "celestial" &&
-          "border border-[var(--star-border-strong)] bg-transparent text-[var(--star-text)] hover:bg-[color-mix(in_oklab,var(--star-accent)_12%,transparent)]",
+          "border border-transparent bg-transparent text-[var(--star-text-muted)] hover:bg-[color-mix(in_oklab,var(--star-text)_5%,transparent)] hover:text-[var(--star-text)]",
         className,
       )}
-      style={
-        variant === "nebula"
-          ? {
-              background:
-                "linear-gradient(135deg, var(--star-accent) 0%, color-mix(in oklab, var(--star-accent-2) 85%, white 15%) 100%)",
-            }
-          : undefined
-      }
       {...rest}
     >
       {variant === "orbit" ? (
         <>
           <span
             aria-hidden="true"
-            className="star-orbit-ring pointer-events-none absolute -inset-[60%] opacity-85"
+            className="star-orbit-ring pointer-events-none absolute -inset-[60%] opacity-60"
           />
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-[1px] rounded-[calc(var(--star-radius)-1px)] bg-[color-mix(in_oklab,var(--star-bg-elevated)_90%,var(--star-surface)_10%)]"
+            className="pointer-events-none absolute inset-[1px] rounded-[calc(var(--star-radius-control)-1px)] bg-[var(--star-bg-elevated)]"
           />
         </>
       ) : null}
-
-      {/* Hover spotlight layer */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
-        style={{
-          background:
-            "radial-gradient(110px circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklab, var(--star-spark) 22%, transparent), transparent 72%)",
-        }}
-      />
 
       {/* Content */}
       <span
