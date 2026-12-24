@@ -45,6 +45,25 @@ import { OrbitalSplitter } from "@/components/star-ui/orbital-splitter";
 import { StarContextMenu } from "@/components/star-ui/star-context-menu";
 import { GeodesicMap, type GeodesicNode } from "@/components/star-ui/geodesic-map";
 import { SplitFlapBoard } from "@/components/star-ui/split-flap-board";
+import {
+  DeepSpaceInbox,
+  type DeepSpaceNotification,
+} from "@/components/star-ui/deep-space-inbox";
+import {
+  OrbitalMention,
+  type OrbitalMentionTrigger,
+} from "@/components/star-ui/orbital-mention";
+import {
+  MissionKanban,
+  type MissionKanbanCard,
+  type MissionKanbanColumn,
+} from "@/components/star-ui/mission-kanban";
+import {
+  StarLineChart,
+  StarRadarChart,
+  type StarChartRadarAxis,
+  type StarChartSeries,
+} from "@/components/star-ui/star-charts";
 import { COMPONENT_REGISTRY } from "./registry";
 import { MESSIER_CATALOG, MESSIER_COLUMNS } from "./registry-p0";
 import { SectionHeading } from "./section-heading";
@@ -55,6 +74,111 @@ const LAUNCH_STEPS = [
   { id: "lock", title: "锁定星座", description: "装载无障碍原语" },
   { id: "ignite", title: "点燃星轨", description: "启动分层动效" },
   { id: "warp", title: "准备跃迁", description: "确认发布航道" },
+];
+
+const COLLAB_MENTION_TRIGGERS: OrbitalMentionTrigger[] = [
+  {
+    char: "@",
+    label: "值班船员",
+    options: [
+      { id: "lin", label: "林星遥", handle: "linxingyao", meta: "轨道主控", avatarText: "林", tone: "accent" },
+      { id: "chen", label: "陈观测", handle: "chen_obs", meta: "光谱分析", avatarText: "陈", tone: "emerald" },
+      { id: "zhao", label: "赵天舟", handle: "zhaotz", meta: "射电阵列", avatarText: "赵", tone: "amber" },
+    ],
+  },
+  {
+    char: "#",
+    label: "观测目标",
+    options: [
+      { id: "m42", label: "猎户座大星云", handle: "M42", meta: "双窄带", tone: "accent" },
+      { id: "m31", label: "仙女座星系", handle: "M31", meta: "深空巡天", tone: "emerald" },
+    ],
+  },
+];
+
+const COLLAB_NOTIFICATIONS: DeepSpaceNotification[] = [
+  {
+    id: "cn1",
+    title: "耀斑告警 · 射电链路抖动",
+    description: "建议切换至织女中继备用频道并核对导星误差。",
+    timestamp: "3 分钟前",
+    severity: "warning",
+    read: false,
+    category: "告警",
+  },
+  {
+    id: "cn2",
+    title: "M42 窄带曝光序列完成",
+    description: "32 帧 Ha/OIII 图像已自动校验并写入归档。",
+    timestamp: "21 分钟前",
+    severity: "success",
+    read: false,
+    category: "任务",
+  },
+  {
+    id: "cn3",
+    title: "星历表增量更新完成",
+    description: "已同步最新 8 颗近地天体轨道参数。",
+    timestamp: "1 小时前",
+    severity: "info",
+    read: true,
+    category: "系统",
+  },
+];
+
+const COLLAB_KANBAN_COLUMNS: MissionKanbanColumn[] = [
+  { id: "queue", title: "待排程", wipLimit: 3, tone: "neutral" },
+  { id: "running", title: "观测中", wipLimit: 2, tone: "accent" },
+  { id: "archived", title: "已归档", tone: "emerald" },
+];
+
+const COLLAB_KANBAN_CARDS: MissionKanbanCard[] = [
+  {
+    id: "ck1",
+    columnId: "queue",
+    title: "巴纳德环广域校准",
+    priority: "normal",
+    tags: ["广域"],
+    assignee: "陈观测",
+    dueLabel: "22:30",
+  },
+  {
+    id: "ck2",
+    columnId: "running",
+    title: "M42 核心 HDR 采集",
+    priority: "high",
+    tags: ["Ha/OIII"],
+    assignee: "林星遥",
+    dueLabel: "剩余 18m",
+  },
+  {
+    id: "ck3",
+    columnId: "archived",
+    title: "M31 平场帧校验",
+    priority: "low",
+    tags: ["归档"],
+    assignee: "赵天舟",
+    dueLabel: "已完成",
+  },
+];
+
+const COLLAB_CHART_CATEGORIES = ["18:00", "20:00", "22:00", "00:00", "02:00", "04:00"];
+const COLLAB_LINE_SERIES: StarChartSeries[] = [
+  { id: "snr", label: "信噪比 (dB)", data: [76, 84, 92, 95, 89, 86] },
+  { id: "guide", label: "导星稳定度", data: [64, 72, 81, 86, 82, 79] },
+];
+
+const COLLAB_RADAR_AXES: StarChartRadarAxis[] = [
+  { id: "seeing", label: "视宁度", max: 100 },
+  { id: "snr", label: "信噪比", max: 100 },
+  { id: "tracking", label: "导星", max: 100 },
+  { id: "uplink", label: "吞吐", max: 100 },
+  { id: "thermal", label: "温控", max: 100 },
+];
+
+const COLLAB_RADAR_SERIES: StarChartSeries[] = [
+  { id: "primary", label: "主镜阵列", data: [90, 95, 88, 84, 92] },
+  { id: "relay", label: "备用中继", data: [74, 82, 80, 91, 79] },
 ];
 
 export function BentoShowcase() {
@@ -87,6 +211,10 @@ export function BentoShowcase() {
   const [deckNode, setDeckNode] = useState<GeodesicNode | null>(null);
   const [deckPulse, setDeckPulse] = useState(true);
   const [deckCallsign, setDeckCallsign] = useState("SOL-HUB");
+  const [collabInbox, setCollabInbox] = useState<DeepSpaceNotification[]>(COLLAB_NOTIFICATIONS);
+  const [collabNote, setCollabNote] = useState("已通知 @linxingyao 锁定 #M42 夜间窗口，请保持导星监控。");
+  const [collabCards, setCollabCards] = useState<MissionKanbanCard[]>(COLLAB_KANBAN_CARDS);
+  const [collabChartMode, setCollabChartMode] = useState<"line" | "radar">("line");
   const [isDesktop, setIsDesktop] = useState(() =>
     typeof window === "undefined" ? true : window.matchMedia("(min-width: 768px)").matches,
   );
@@ -241,7 +369,7 @@ export function BentoShowcase() {
         description="组件不是孤立的按钮，而是同一片夜空里的天体。下面每一件都在真实场景中运行，共享同一套星域令牌与动效节律。"
         aside={
           <span className="font-star-mono text-[12px] text-[var(--star-text-faint)]">
-            18 件陈列 · {COMPONENT_REGISTRY.length} 件馆藏
+            19 件陈列 · {COMPONENT_REGISTRY.length} 件馆藏
           </span>
         }
       />
@@ -919,6 +1047,138 @@ export function BentoShowcase() {
               {missionReadoutPane}
             </div>
           )}
+        </Plate>
+
+        <Plate
+          fig="19"
+          title="深空协同与遥测分析舱"
+          name="DeepSpaceInbox · OrbitalMention · MissionKanban · StarCharts"
+          meta="P3 · Collaboration"
+          className="lg:col-span-12"
+          stageClassName="flex min-w-0 flex-col gap-5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <DeepSpaceInbox
+                notifications={collabInbox}
+                onNotificationsChange={setCollabInbox}
+                mode="drawer"
+                onAction={(item) =>
+                  notify({
+                    title: `已处理通知 · ${item.title}`,
+                    tone: "info",
+                  })
+                }
+                trigger={
+                  <StarButton variant="orbit" size="sm" leftIcon={<Radio className="h-3.5 w-3.5" aria-hidden="true" />}>
+                    值班收件箱
+                  </StarButton>
+                }
+              />
+              <StarBadge variant="pulsar" tone="emerald">
+                实时遥测链路已接入
+              </StarBadge>
+            </div>
+            <span className="font-star-mono text-[11px] uppercase tracking-[0.14em] text-[var(--star-text-faint)]">
+              Ops Desk · 3-Column Board Below
+            </span>
+          </div>
+
+          <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-12">
+            <div className="flex min-w-0 flex-col justify-between gap-4 rounded-[var(--star-radius)] border border-[var(--star-hairline)] bg-[var(--star-surface)] p-4 lg:col-span-5">
+              <OrbitalMention
+                triggers={COLLAB_MENTION_TRIGGERS}
+                value={collabNote}
+                onValueChange={setCollabNote}
+                rows={4}
+                label="值班交接指令"
+                helperText="键入 @ 提及值班员或 # 引用天体目标，Ctrl/Cmd+Enter 派发"
+                onSubmit={(text) => {
+                  const trimmed = text.trim();
+                  if (!trimmed) return;
+                  setCollabCards((prev) => [
+                    {
+                      id: `ck-${Date.now()}`,
+                      columnId: "queue",
+                      title: trimmed.slice(0, 28),
+                      priority: "normal",
+                      tags: ["协同"],
+                      assignee: "值班员",
+                      dueLabel: "刚刚",
+                    },
+                    ...prev,
+                  ]);
+                  setCollabNote("");
+                  notify({
+                    title: "已转入协同看板",
+                    description: trimmed.slice(0, 36),
+                    tone: "success",
+                  });
+                }}
+              />
+            </div>
+
+            <div className="flex min-w-0 flex-col gap-3 rounded-[var(--star-radius)] border border-[var(--star-hairline)] bg-[var(--star-surface)] p-4 lg:col-span-7">
+              <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--star-hairline)] pb-3">
+                <span className="font-star-mono text-[11px] uppercase tracking-[0.14em] text-[var(--star-text-faint)]">
+                  Telemetry Charts
+                </span>
+                <OrbitTabs
+                  ariaLabel="切换遥测图表视图"
+                  value={collabChartMode}
+                  onChange={(id) => setCollabChartMode(id as "line" | "radar")}
+                  items={[
+                    { id: "line", label: "趋势曲线" },
+                    { id: "radar", label: "阵列雷达" },
+                  ]}
+                />
+              </div>
+              <div className="min-w-0">
+                {collabChartMode === "line" ? (
+                  <StarLineChart
+                    title="夜间信噪比与导星趋势"
+                    categories={COLLAB_CHART_CATEGORIES}
+                    series={COLLAB_LINE_SERIES}
+                    smooth
+                    area
+                    height={210}
+                    showDataTableToggle
+                  />
+                ) : (
+                  <StarRadarChart
+                    title="观测阵列综合效能"
+                    axes={COLLAB_RADAR_AXES}
+                    series={COLLAB_RADAR_SERIES}
+                    size={210}
+                    showDataTableToggle
+                  />
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="min-w-0 w-full">
+            <MissionKanban
+              columns={COLLAB_KANBAN_COLUMNS}
+              cards={collabCards}
+              onCardsChange={setCollabCards}
+              allowQuickAdd
+              showWipLimit
+              onAddCard={(columnId, title) =>
+                setCollabCards((prev) => [
+                  ...prev,
+                  {
+                    id: `ck-${Date.now()}`,
+                    columnId,
+                    title,
+                    priority: "normal",
+                    tags: ["新建"],
+                    assignee: "值班员",
+                  },
+                ])
+              }
+            />
+          </div>
         </Plate>
       </div>
 

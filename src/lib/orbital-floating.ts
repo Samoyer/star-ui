@@ -23,6 +23,7 @@ export interface UseOrbitalFloatingOptions {
   closeOnOutsideClick?: boolean;
   closeOnEscape?: boolean;
   restoreFocus?: boolean;
+  getAnchorRect?: () => DOMRect | null;
 }
 
 export interface UseOrbitalFloatingResult {
@@ -156,14 +157,17 @@ export function useOrbitalFloating({
   closeOnOutsideClick = true,
   closeOnEscape = true,
   restoreFocus = true,
+  getAnchorRect,
 }: UseOrbitalFloatingOptions): UseOrbitalFloatingResult {
   const anchorRef = useRef<HTMLElement | null>(null);
   const floatingRef = useRef<HTMLElement | null>(null);
   const onOpenChangeRef = useRef(onOpenChange);
   const restoreFocusRef = useRef(restoreFocus);
+  const getAnchorRectRef = useRef(getAnchorRect);
 
   onOpenChangeRef.current = onOpenChange;
   restoreFocusRef.current = restoreFocus;
+  getAnchorRectRef.current = getAnchorRect;
 
   const supportsPopover = useMemo(() => detectPopoverSupport(), []);
 
@@ -201,11 +205,12 @@ export function useOrbitalFloating({
     if (typeof window === "undefined") return;
     const anchor = anchorRef.current;
     const floating = floatingRef.current;
-    if (!anchor || !floating) return;
+    const virtualRect = getAnchorRectRef.current?.() ?? null;
+    if ((!anchor && !virtualRect) || !floating) return;
 
     const vw = window.innerWidth || 0;
     const vh = window.innerHeight || 0;
-    const anchorRect = anchor.getBoundingClientRect();
+    const anchorRect = virtualRect ?? anchor!.getBoundingClientRect();
     const floatingRect = floating.getBoundingClientRect();
 
     const maxAvailableWidth = Math.max(0, vw - margin * 2);

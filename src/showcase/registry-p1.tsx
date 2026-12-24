@@ -508,7 +508,7 @@ export function BeaconTag({ id }: { id: string }) {
 
 const TERMINAL_SAMPLE = `$ pnpm add motion lucide-react
 $ star-ui sync --theme deep-space
-✓ Synced 79 celestial primitives (0 errors)
+✓ Synced 114 celestial primitives (0 errors)
 ✓ Verified WCAG 1.4.11 & forced-colors masks`;
 
 const MARQUEE_STARS = [

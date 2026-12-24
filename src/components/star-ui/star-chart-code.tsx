@@ -3,7 +3,7 @@ import { Terminal } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { StarCopyButton } from "./star-button-group";
 
-type TokenType =
+export type TokenType =
   | "plain"
   | "keyword"
   | "string"
@@ -13,7 +13,7 @@ type TokenType =
   | "flag"
   | "prompt";
 
-interface HighlightToken {
+export interface HighlightToken {
   type: TokenType;
   value: string;
 }
@@ -77,7 +77,7 @@ const CODE_TOKEN_REGEX =
 const SHELL_TOKEN_REGEX =
   /(#[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|(?:^|\s)(?:--?[A-Za-z][A-Za-z0-9_-]*)|\b\d+(?:\.\d+)?\b|\b[A-Za-z_$][A-Za-z0-9_$-]*\b)/g;
 
-function tokenizeCode(code: string, language: string, variant: "code" | "terminal"): HighlightToken[] {
+export function tokenizeCode(code: string, language: string, variant: "code" | "terminal"): HighlightToken[] {
   const isShell = variant === "terminal" || HASH_COMMENT_LANGS.has(language.toLowerCase());
   const regex = isShell ? SHELL_TOKEN_REGEX : CODE_TOKEN_REGEX;
   const tokens: HighlightToken[] = [];
@@ -121,7 +121,7 @@ function tokenizeCode(code: string, language: string, variant: "code" | "termina
   return tokens;
 }
 
-function splitTokensIntoLines(tokens: HighlightToken[], variant: "code" | "terminal"): HighlightToken[][] {
+export function splitTokensIntoLines(tokens: HighlightToken[], variant: "code" | "terminal"): HighlightToken[][] {
   const lines: HighlightToken[][] = [[]];
   for (const token of tokens) {
     if (!token.value.includes("\n")) {
@@ -158,7 +158,7 @@ function splitTokensIntoLines(tokens: HighlightToken[], variant: "code" | "termi
   return lines;
 }
 
-const TOKEN_CLASSES: Record<TokenType, string> = {
+export const TOKEN_CLASSES: Record<TokenType, string> = {
   plain: "text-[#c9cedb] forced-colors:text-[CanvasText]",
   keyword: "text-[#b4a7f5] forced-colors:text-[CanvasText]",
   string: "text-[#9fd8b0] forced-colors:text-[CanvasText]",

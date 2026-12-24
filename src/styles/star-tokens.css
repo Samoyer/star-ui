@@ -50,6 +50,13 @@
   --star-radius-control: 8px;
   --star-font-display: "Instrument Serif", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
   --star-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* P3 semantic diff & drag-and-drop tokens */
+  --star-diff-add-bg: color-mix(in oklab, var(--star-success) 13%, transparent);
+  --star-diff-add-strong: color-mix(in oklab, var(--star-success) 28%, transparent);
+  --star-diff-del-bg: color-mix(in oklab, var(--star-danger) 13%, transparent);
+  --star-diff-del-strong: color-mix(in oklab, var(--star-danger) 28%, transparent);
+  --star-drop-marker: var(--star-accent);
 }
 
 :root[data-star-theme="deep-space"] {
@@ -1501,6 +1508,12 @@ details.star-accordion-details[open]::details-content {
   animation: star-geodesic-arc-pulse var(--star-geodesic-duration) linear infinite;
 }
 
+/* P3 drag cursor lock */
+.star-dragging-cursor,
+.star-dragging-cursor * {
+  cursor: grabbing !important;
+}
+
 /* Reduced motion: both user toggle and OS setting */
 [data-star-motion="reduced"] .star-spectral-progress {
   --star-spectral-duration: 10s;
@@ -1593,6 +1606,13 @@ details.star-accordion-details[open]::details-content {
 
 [data-star-motion="reduced"] .star-carousel-track {
   scroll-behavior: auto;
+}
+
+[data-star-motion="reduced"] .star-drop-marker,
+[data-star-motion="reduced"] .star-diff-line,
+[data-star-motion="reduced"] .star-diff-line-add,
+[data-star-motion="reduced"] .star-diff-line-del {
+  transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1688,6 +1708,13 @@ details.star-accordion-details[open]::details-content {
 
   .star-carousel-track {
     scroll-behavior: auto;
+  }
+
+  .star-drop-marker,
+  .star-diff-line,
+  .star-diff-line-add,
+  .star-diff-line-del {
+    transition: none;
   }
 }
 
@@ -1818,5 +1845,22 @@ details.star-accordion-details[open]::details-content {
   .star-geodesic-pulse {
     animation: none;
     stroke: CanvasText;
+  }
+
+  .star-drop-marker {
+    background: Highlight;
+    outline: 1px solid Highlight;
+  }
+
+  .star-diff-line[data-diff="add"],
+  .star-diff-line-add {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+
+  .star-diff-line[data-diff="del"],
+  .star-diff-line-del {
+    outline: 1px dashed CanvasText;
+    outline-offset: -1px;
   }
 }
