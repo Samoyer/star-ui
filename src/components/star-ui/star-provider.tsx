@@ -3,6 +3,35 @@ import { MotionConfig } from "motion/react";
 
 export type StarTheme = "deep-space" | "observatory" | "nebula" | "orbital";
 export type StarMotionLevel = "standard" | "vivid" | "reduced";
+export type StarSurfaceStyle = "void" | "glass" | "plate";
+
+export interface StarSurfaceMeta {
+  id: StarSurfaceStyle;
+  name: string;
+  zhName: string;
+  description: string;
+}
+
+export const STAR_SURFACES: StarSurfaceMeta[] = [
+  {
+    id: "void",
+    name: "Void Atlas",
+    zhName: "无界星图",
+    description: "去闭环边框、渐隐星轨线与四角寻星标，组件直接悬浮于星海",
+  },
+  {
+    id: "glass",
+    name: "Celestial Glass",
+    zhName: "星穹玻璃",
+    description: "半透深空毛玻璃与日冕顶边高光，兼顾星海通透感与图文对比度",
+  },
+  {
+    id: "plate",
+    name: "Observatory Plate",
+    zhName: "观测实底",
+    description: "高对比深空实底面板，适配高密度信息控制台",
+  },
+];
 
 export interface StarThemeMeta {
   id: StarTheme;
@@ -55,6 +84,8 @@ interface StarContextValue {
   setTheme: (theme: StarTheme) => void;
   motionLevel: StarMotionLevel;
   setMotionLevel: (level: StarMotionLevel) => void;
+  surface: StarSurfaceStyle;
+  setSurface: (surface: StarSurfaceStyle) => void;
 }
 
 const StarContext = createContext<StarContextValue | null>(null);
@@ -67,22 +98,32 @@ function isStarMotionLevel(value: unknown): value is StarMotionLevel {
   return value === "standard" || value === "vivid" || value === "reduced";
 }
 
-function readInitialPrefs(defaultTheme: StarTheme, defaultMotion: StarMotionLevel) {
+function isStarSurfaceStyle(value: unknown): value is StarSurfaceStyle {
+  return value === "void" || value === "glass" || value === "plate";
+}
+
+function readInitialPrefs(
+  defaultTheme: StarTheme,
+  defaultMotion: StarMotionLevel,
+  defaultSurface: StarSurfaceStyle,
+) {
   if (typeof window === "undefined") {
-    return { theme: defaultTheme, motionLevel: defaultMotion, hasStoredMotion: false };
+    return { theme: defaultTheme, motionLevel: defaultMotion, surface: defaultSurface, hasStoredMotion: false };
   }
   let theme = defaultTheme;
   let motionLevel = defaultMotion;
+  let surface = defaultSurface;
   let hasStoredMotion = false;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as { theme?: unknown; motionLevel?: unknown };
+      const parsed = JSON.parse(raw) as { theme?: unknown; motionLevel?: unknown; surface?: unknown };
       if (isStarTheme(parsed.theme)) theme = parsed.theme;
       if (isStarMotionLevel(parsed.motionLevel)) {
         motionLevel = parsed.motionLevel;
         hasStoredMotion = true;
       }
+      if (isStarSurfaceStyle(parsed.surface)) surface = parsed.surface;
     }
   } catch {
     // ignore storage errors
@@ -90,28 +131,34 @@ function readInitialPrefs(defaultTheme: StarTheme, defaultMotion: StarMotionLeve
   if (!hasStoredMotion && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
     motionLevel = "reduced";
   }
-  return { theme, motionLevel, hasStoredMotion };
+  return { theme, motionLevel, surface, hasStoredMotion };
 }
 
 export interface StarProviderProps {
   children: React.ReactNode;
   defaultTheme?: StarTheme;
   defaultMotionLevel?: StarMotionLevel;
+  defaultSurface?: StarSurfaceStyle;
 }
 
 export function StarProvider({
   children,
   defaultTheme = "deep-space",
   defaultMotionLevel = "standard",
+  defaultSurface = "glass",
 }: StarProviderProps) {
-  const [initial] = useState(() => readInitialPrefs(defaultTheme, defaultMotionLevel));
+  const [initial] = useState(() => readInitialPrefs(defaultTheme, defaultMotionLevel, defaultSurface));
   const [theme, setThemeState] = useState<StarTheme>(initial.theme);
   const [motionLevel, setMotionLevelState] = useState<StarMotionLevel>(initial.motionLevel);
+  const [surface, setSurfaceState] = useState<StarSurfaceStyle>(initial.surface);
   const [userOverrodeMotion, setUserOverrodeMotion] = useState<boolean>(initial.hasStoredMotion);
 
-  const persist = useCallback((nextTheme: StarTheme, nextMotion: StarMotionLevel) => {
+  const persist = useCallback((nextTheme: StarTheme, nextMotion: StarMotionLevel, nextSurface: StarSurfaceStyle) => {
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ theme: nextTheme, motionLevel: nextMotion }));
+      window.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ theme: nextTheme, motionLevel: nextMotion, surface: nextSurface }),
+      );
     } catch {
       // ignore storage errors
     }
@@ -120,18 +167,26 @@ export function StarProvider({
   const setTheme = useCallback(
     (nextTheme: StarTheme) => {
       setThemeState(nextTheme);
-      persist(nextTheme, motionLevel);
+      persist(nextTheme, motionLevel, surface);
     },
-    [motionLevel, persist],
+    [motionLevel, persist, surface],
   );
 
   const setMotionLevel = useCallback(
     (nextLevel: StarMotionLevel) => {
       setUserOverrodeMotion(true);
       setMotionLevelState(nextLevel);
-      persist(theme, nextLevel);
+      persist(theme, nextLevel, surface);
     },
-    [persist, theme],
+    [persist, surface, theme],
+  );
+
+  const setSurface = useCallback(
+    (nextSurface: StarSurfaceStyle) => {
+      setSurfaceState(nextSurface);
+      persist(theme, motionLevel, nextSurface);
+    },
+    [motionLevel, persist, theme],
   );
 
   useEffect(() => {
@@ -141,6 +196,10 @@ export function StarProvider({
   useEffect(() => {
     document.documentElement.dataset.starMotion = motionLevel;
   }, [motionLevel]);
+
+  useEffect(() => {
+    document.documentElement.dataset.starSurface = surface;
+  }, [surface]);
 
   useEffect(() => {
     if (userOverrodeMotion || typeof window === "undefined" || !window.matchMedia) return;
@@ -153,8 +212,8 @@ export function StarProvider({
   }, [userOverrodeMotion]);
 
   const value = useMemo(
-    () => ({ theme, setTheme, motionLevel, setMotionLevel }),
-    [theme, setTheme, motionLevel, setMotionLevel],
+    () => ({ theme, setTheme, motionLevel, setMotionLevel, surface, setSurface }),
+    [theme, setTheme, motionLevel, setMotionLevel, surface, setSurface],
   );
 
   return (
@@ -197,5 +256,21 @@ export function useStarMotion() {
     setMotionLevel: ctx.setMotionLevel,
     isReduced: ctx.motionLevel === "reduced",
     isVivid: ctx.motionLevel === "vivid",
+  };
+}
+
+export function useStarSurface() {
+  const ctx = useContext(StarContext);
+  if (!ctx) {
+    return {
+      surface: "glass" as StarSurfaceStyle,
+      setSurface: () => {},
+      surfaces: STAR_SURFACES,
+    };
+  }
+  return {
+    surface: ctx.surface,
+    setSurface: ctx.setSurface,
+    surfaces: STAR_SURFACES,
   };
 }

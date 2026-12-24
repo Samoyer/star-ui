@@ -1,4 +1,5 @@
-import React, { useCallback, useId, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { motion } from "motion/react";
 import {
   ChevronDown,
   ChevronLeft,
@@ -17,7 +18,7 @@ import { DeepScrollArea } from "./deep-scroll-area";
 import { DeepVoidEmpty } from "./deep-void-empty";
 import { StarButton } from "./star-button";
 import { useStarField } from "./star-form-field";
-import { useStarMotion } from "./star-provider";
+import { type StarSurfaceStyle, useStarMotion } from "./star-provider";
 
 export interface FleetAssignerItem {
   id: string;
@@ -45,6 +46,7 @@ export interface FleetAssignerProps {
   showMoveAll?: boolean;
   disabled?: boolean;
   height?: number | string;
+  surface?: StarSurfaceStyle;
   ariaLabel?: string;
   className?: string;
 }
@@ -73,6 +75,8 @@ interface PaneProps {
   disabled: boolean;
   heightValue: string;
   isReduced: boolean;
+  isReceiving?: boolean;
+  surface?: StarSurfaceStyle;
 }
 
 function AssignerPane({
@@ -90,6 +94,8 @@ function AssignerPane({
   disabled,
   heightValue,
   isReduced,
+  isReceiving = false,
+  surface,
 }: PaneProps) {
   const filteredItems = useMemo(
     () => items.filter((item) => matchesQuery(item, query)),
@@ -123,10 +129,33 @@ function AssignerPane({
   return (
     <section
       aria-labelledby={headingId}
-      className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[var(--star-radius)] border border-[var(--star-border)] bg-[var(--star-surface)] forced-colors:border-[CanvasText]"
+      data-surface={surface}
+      data-receiving={isReceiving ? "true" : undefined}
+      style={
+        isReceiving
+          ? {
+              borderColor: "color-mix(in oklab, var(--star-accent) 62%, var(--star-border))",
+              boxShadow:
+                "0 0 0 1px color-mix(in oklab, var(--star-accent) 32%, transparent), 0 0 26px -8px color-mix(in oklab, var(--star-accent) 65%, transparent)",
+            }
+          : undefined
+      }
+      className={cn(
+        "star-surface-panel relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-[var(--star-radius)] forced-colors:border-[CanvasText]",
+        !isReduced && "transition-[border-color,box-shadow] duration-300 ease-[var(--star-ease)]",
+      )}
     >
+      {isReceiving && !isReduced ? (
+        <motion.span
+          aria-hidden="true"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: [0, 0.22, 0] }}
+          transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+          className="pointer-events-none absolute inset-0 z-10 rounded-[inherit] bg-[radial-gradient(circle_at_center,color-mix(in_oklab,var(--star-accent)_40%,transparent),transparent_72%)] forced-colors:hidden"
+        />
+      ) : null}
       {/* Pane Header */}
-      <div className="flex items-center justify-between gap-2 border-b border-[var(--star-hairline)] bg-[color-mix(in_oklab,var(--star-bg-elevated)_75%,transparent)] px-3.5 py-2.5">
+      <div className="flex items-center justify-between gap-2 bg-[color-mix(in_oklab,var(--star-text)_2.5%,transparent)] px-3.5 py-2.5">
         <div className="flex min-w-0 items-center gap-2.5">
           <ConstellationCheckbox
             id={`${paneId}-select-all`}
@@ -147,36 +176,40 @@ function AssignerPane({
           {paneSelectedCount} / {items.length}
         </span>
       </div>
+      <div aria-hidden="true" className="star-fading-hairline w-full shrink-0" />
 
       {/* Pane Search */}
       {searchable ? (
-        <div className="border-b border-[var(--star-hairline)] px-2.5 py-2">
-          <div className="relative flex items-center">
-            <Search
-              className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[var(--star-text-faint)]"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              value={query}
-              disabled={disabled}
-              placeholder={placeholder}
-              aria-label={`搜索${title}`}
-              onChange={(event) => onQueryChange(event.target.value)}
-              className="h-8 w-full min-w-0 rounded-[calc(var(--star-radius-control)-2px)] border border-[var(--star-hairline-strong)] bg-[color-mix(in_oklab,var(--star-bg)_60%,transparent)] pr-7 pl-8 text-[12.5px] text-[var(--star-text)] placeholder:text-[var(--star-text-faint)] focus:border-[var(--star-accent)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-55 forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:text-[CanvasText]"
-            />
-            {query && !disabled ? (
-              <button
-                type="button"
-                aria-label={`清空${title}搜索`}
-                onClick={() => onQueryChange("")}
-                className="absolute right-1.5 inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-sm text-[var(--star-text-faint)] hover:text-[var(--star-text)]"
-              >
-                <X className="h-3 w-3" aria-hidden="true" />
-              </button>
-            ) : null}
+        <>
+          <div className="px-2.5 py-2">
+            <div className="relative flex items-center">
+              <Search
+                className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[var(--star-text-faint)]"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={query}
+                disabled={disabled}
+                placeholder={placeholder}
+                aria-label={`搜索${title}`}
+                onChange={(event) => onQueryChange(event.target.value)}
+                className="h-8 w-full min-w-0 rounded-[calc(var(--star-radius-control)-2px)] border border-[var(--star-hairline-strong)] bg-[color-mix(in_oklab,var(--star-bg)_60%,transparent)] pr-7 pl-8 text-[12.5px] text-[var(--star-text)] placeholder:text-[var(--star-text-faint)] focus:border-[var(--star-accent)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-55 forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:text-[CanvasText]"
+              />
+              {query && !disabled ? (
+                <button
+                  type="button"
+                  aria-label={`清空${title}搜索`}
+                  onClick={() => onQueryChange("")}
+                  className="absolute right-1.5 inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-sm text-[var(--star-text-faint)] hover:text-[var(--star-text)]"
+                >
+                  <X className="h-3 w-3" aria-hidden="true" />
+                </button>
+              ) : null}
+            </div>
           </div>
-        </div>
+          <div aria-hidden="true" className="star-fading-hairline w-full shrink-0" />
+        </>
       ) : null}
 
       {/* Pane List */}
@@ -245,6 +278,34 @@ function AssignerPane({
   );
 }
 
+interface TransferBurstState {
+  id: number;
+  direction: "right" | "left";
+  count: number;
+}
+
+function sampleQuadBezier(
+  p0: [number, number],
+  p1: [number, number],
+  p2: [number, number],
+  steps = 5,
+): { xs: number[]; ys: number[] } {
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (let i = 0; i < steps; i += 1) {
+    const t = i / (steps - 1);
+    const mt = 1 - t;
+    xs.push(mt * mt * p0[0] + 2 * mt * t * p1[0] + t * t * p2[0]);
+    ys.push(mt * mt * p0[1] + 2 * mt * t * p1[1] + t * t * p2[1]);
+  }
+  return { xs, ys };
+}
+
+const DESKTOP_PROGRADE = sampleQuadBezier([0, 56], [32, 8], [64, 56]);
+const DESKTOP_RETROGRADE = sampleQuadBezier([64, 144], [32, 192], [0, 144]);
+const MOBILE_PROGRADE = sampleQuadBezier([62, 0], [10, 24], [62, 48]);
+const MOBILE_RETROGRADE = sampleQuadBezier([158, 48], [210, 24], [158, 0]);
+
 export function FleetAssigner({
   items,
   targetKeys: controlledTargetKeys,
@@ -258,6 +319,7 @@ export function FleetAssigner({
   showMoveAll = false,
   disabled,
   height = 280,
+  surface,
   ariaLabel = "舰队穿梭分配器",
   className,
 }: FleetAssignerProps) {
@@ -275,6 +337,18 @@ export function FleetAssigner({
   const [sourceQuery, setSourceQuery] = useState("");
   const [targetQuery, setTargetQuery] = useState("");
   const [announcement, setAnnouncement] = useState("");
+  const [transferBurst, setTransferBurst] = useState<TransferBurstState | null>(null);
+  const burstTimerRef = useRef<number | null>(null);
+  const burstIdRef = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      if (burstTimerRef.current !== null && typeof window !== "undefined") {
+        window.clearTimeout(burstTimerRef.current);
+        burstTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const isControlled = controlledTargetKeys !== undefined;
   const targetKeys = isControlled ? controlledTargetKeys : internalTargetKeys;
@@ -340,10 +414,27 @@ export function FleetAssigner({
         setAnnouncement(`已将 ${movedKeys.length} 项移回${sourceTitle}`);
       }
 
+      if (!isReduced && typeof window !== "undefined") {
+        if (burstTimerRef.current !== null) {
+          window.clearTimeout(burstTimerRef.current);
+        }
+        burstIdRef.current += 1;
+        setTransferBurst({
+          id: burstIdRef.current,
+          direction,
+          count: Math.min(4, Math.max(1, movedKeys.length)),
+        });
+        burstTimerRef.current = window.setTimeout(() => {
+          setTransferBurst(null);
+          burstTimerRef.current = null;
+        }, 380);
+      }
+
       onChange?.(nextTargetKeys, direction, movedKeys);
     },
     [
       isControlled,
+      isReduced,
       onChange,
       resolvedDisabled,
       sourceTitle,
@@ -425,10 +516,154 @@ export function FleetAssigner({
         disabled={resolvedDisabled}
         heightValue={heightValue}
         isReduced={isReduced}
+        isReceiving={!isReduced && transferBurst?.direction === "left"}
+        surface={surface}
       />
 
-      {/* Shuttle controls */}
-      <div className="flex flex-row items-center justify-center gap-2 md:flex-col md:px-0.5">
+      {/* Shuttle controls with Hohmann Transfer Orbit Bridge */}
+      <div className="relative flex flex-row items-center justify-center gap-2 py-2 md:flex-col md:px-2 md:py-0">
+        {/* Desktop horizontal Hohmann transfer arcs */}
+        <svg
+          aria-hidden="true"
+          data-hohmann-bridge="desktop"
+          viewBox="0 0 64 200"
+          className="pointer-events-none absolute top-1/2 left-1/2 hidden h-[200px] w-16 -translate-x-1/2 -translate-y-1/2 overflow-visible forced-colors:hidden md:block"
+        >
+          <path
+            d="M 0 100 L 64 100"
+            fill="none"
+            stroke="var(--star-hairline-strong)"
+            strokeWidth="0.75"
+            strokeDasharray="2 3"
+            opacity="0.5"
+          />
+          <path
+            d="M 0 56 Q 32 8 64 56"
+            fill="none"
+            stroke={
+              transferBurst?.direction === "right"
+                ? "var(--star-accent)"
+                : "color-mix(in oklab, var(--star-accent) 42%, var(--star-border-strong))"
+            }
+            strokeWidth={transferBurst?.direction === "right" ? "1.35" : "1"}
+            strokeDasharray="3.5 3"
+            opacity={transferBurst?.direction === "right" ? "0.95" : "0.55"}
+          />
+          <path
+            d="M 64 144 Q 32 192 0 144"
+            fill="none"
+            stroke={
+              transferBurst?.direction === "left"
+                ? "var(--star-accent)"
+                : "color-mix(in oklab, var(--star-accent) 42%, var(--star-border-strong))"
+            }
+            strokeWidth={transferBurst?.direction === "left" ? "1.35" : "1"}
+            strokeDasharray="3.5 3"
+            opacity={transferBurst?.direction === "left" ? "0.95" : "0.55"}
+          />
+          <circle cx="32" cy="32" r="1.5" fill="var(--star-accent)" opacity="0.5" />
+          <circle cx="32" cy="168" r="1.5" fill="var(--star-accent)" opacity="0.5" />
+
+          {transferBurst && !isReduced
+            ? Array.from({ length: transferBurst.count }).map((_, idx) => {
+                const path =
+                  transferBurst.direction === "right"
+                    ? DESKTOP_PROGRADE
+                    : DESKTOP_RETROGRADE;
+                return (
+                  <motion.g
+                    key={`db-${transferBurst.id}-${idx}`}
+                    initial={{ x: path.xs[0], y: path.ys[0], opacity: 0, scale: 0.6 }}
+                    animate={{
+                      x: path.xs,
+                      y: path.ys,
+                      opacity: [0, 1, 1, 0.9, 0],
+                      scale: [0.6, 1.15, 1.25, 1, 0.5],
+                    }}
+                    transition={{
+                      duration: 0.34,
+                      delay: idx * 0.032,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                  >
+                    <circle
+                      r="5.5"
+                      fill="color-mix(in oklab, var(--star-accent) 36%, transparent)"
+                    />
+                    <circle r="2.2" fill="var(--star-spark)" />
+                  </motion.g>
+                );
+              })
+            : null}
+        </svg>
+
+        {/* Mobile vertical Hohmann transfer arcs */}
+        <svg
+          aria-hidden="true"
+          data-hohmann-bridge="mobile"
+          viewBox="0 0 220 48"
+          className="pointer-events-none absolute top-1/2 left-1/2 h-12 w-[220px] max-w-full -translate-x-1/2 -translate-y-1/2 overflow-visible forced-colors:hidden md:hidden"
+        >
+          <path
+            d="M 62 0 Q 10 24 62 48"
+            fill="none"
+            stroke={
+              transferBurst?.direction === "right"
+                ? "var(--star-accent)"
+                : "color-mix(in oklab, var(--star-accent) 42%, var(--star-border-strong))"
+            }
+            strokeWidth={transferBurst?.direction === "right" ? "1.35" : "1"}
+            strokeDasharray="3.5 3"
+            opacity={transferBurst?.direction === "right" ? "0.95" : "0.55"}
+          />
+          <path
+            d="M 158 48 Q 210 24 158 0"
+            fill="none"
+            stroke={
+              transferBurst?.direction === "left"
+                ? "var(--star-accent)"
+                : "color-mix(in oklab, var(--star-accent) 42%, var(--star-border-strong))"
+            }
+            strokeWidth={transferBurst?.direction === "left" ? "1.35" : "1"}
+            strokeDasharray="3.5 3"
+            opacity={transferBurst?.direction === "left" ? "0.95" : "0.55"}
+          />
+          <circle cx="36" cy="24" r="1.5" fill="var(--star-accent)" opacity="0.5" />
+          <circle cx="184" cy="24" r="1.5" fill="var(--star-accent)" opacity="0.5" />
+
+          {transferBurst && !isReduced
+            ? Array.from({ length: transferBurst.count }).map((_, idx) => {
+                const path =
+                  transferBurst.direction === "right"
+                    ? MOBILE_PROGRADE
+                    : MOBILE_RETROGRADE;
+                return (
+                  <motion.g
+                    key={`mb-${transferBurst.id}-${idx}`}
+                    initial={{ x: path.xs[0], y: path.ys[0], opacity: 0, scale: 0.6 }}
+                    animate={{
+                      x: path.xs,
+                      y: path.ys,
+                      opacity: [0, 1, 1, 0.9, 0],
+                      scale: [0.6, 1.15, 1.25, 1, 0.5],
+                    }}
+                    transition={{
+                      duration: 0.34,
+                      delay: idx * 0.032,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                  >
+                    <circle
+                      r="5.5"
+                      fill="color-mix(in oklab, var(--star-accent) 36%, transparent)"
+                    />
+                    <circle r="2.2" fill="var(--star-spark)" />
+                  </motion.g>
+                );
+              })
+            : null}
+        </svg>
+
         {showMoveAll ? (
           <StarButton
             variant="glass"
@@ -437,6 +672,7 @@ export function FleetAssigner({
             aria-label="将全部移入目标舰队"
             disabled={resolvedDisabled || allRightIds.length === 0}
             onClick={() => commitMove("right", allRightIds)}
+            className="relative z-10"
           >
             <ChevronsRight className="hidden h-4 w-4 md:block" aria-hidden="true" />
             <ChevronsDown className="h-4 w-4 md:hidden" aria-hidden="true" />
@@ -450,6 +686,7 @@ export function FleetAssigner({
           aria-label="将已选移入目标舰队"
           disabled={resolvedDisabled || movableRightIds.length === 0}
           onClick={() => commitMove("right", movableRightIds)}
+          className="relative z-10"
         >
           <ChevronRight className="hidden h-4 w-4 md:block" aria-hidden="true" />
           <ChevronDown className="h-4 w-4 md:hidden" aria-hidden="true" />
@@ -462,6 +699,7 @@ export function FleetAssigner({
           aria-label="将已选移回待命舰队"
           disabled={resolvedDisabled || movableLeftIds.length === 0}
           onClick={() => commitMove("left", movableLeftIds)}
+          className="relative z-10"
         >
           <ChevronLeft className="hidden h-4 w-4 md:block" aria-hidden="true" />
           <ChevronUp className="h-4 w-4 md:hidden" aria-hidden="true" />
@@ -475,6 +713,7 @@ export function FleetAssigner({
             aria-label="将全部移回待命舰队"
             disabled={resolvedDisabled || allLeftIds.length === 0}
             onClick={() => commitMove("left", allLeftIds)}
+            className="relative z-10"
           >
             <ChevronsLeft className="hidden h-4 w-4 md:block" aria-hidden="true" />
             <ChevronsUp className="h-4 w-4 md:hidden" aria-hidden="true" />
@@ -497,6 +736,8 @@ export function FleetAssigner({
         disabled={resolvedDisabled}
         heightValue={heightValue}
         isReduced={isReduced}
+        isReceiving={!isReduced && transferBurst?.direction === "right"}
+        surface={surface}
       />
 
       <span role="status" aria-live="polite" className="sr-only">

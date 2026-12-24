@@ -2,23 +2,28 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 export function RegistrationMarks() {
+  const style = { opacity: "var(--star-corner-opacity)" } as const;
   return (
     <>
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute top-2 left-2 z-20 h-[7px] w-[7px] border-t border-l border-[var(--star-hairline-strong)]"
+        style={style}
+        className="pointer-events-none absolute top-2 left-2 z-20 h-[7px] w-[7px] border-t border-l border-[var(--star-hairline-strong)] transition-opacity duration-200"
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute top-2 right-2 z-20 h-[7px] w-[7px] border-t border-r border-[var(--star-hairline-strong)]"
+        style={style}
+        className="pointer-events-none absolute top-2 right-2 z-20 h-[7px] w-[7px] border-t border-r border-[var(--star-hairline-strong)] transition-opacity duration-200"
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-2 left-2 z-20 h-[7px] w-[7px] border-b border-l border-[var(--star-hairline-strong)]"
+        style={style}
+        className="pointer-events-none absolute bottom-2 left-2 z-20 h-[7px] w-[7px] border-b border-l border-[var(--star-hairline-strong)] transition-opacity duration-200"
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute right-2 bottom-2 z-20 h-[7px] w-[7px] border-r border-b border-[var(--star-hairline-strong)]"
+        style={style}
+        className="pointer-events-none absolute right-2 bottom-2 z-20 h-[7px] w-[7px] border-r border-b border-[var(--star-hairline-strong)] transition-opacity duration-200"
       />
     </>
   );
@@ -51,7 +56,7 @@ export function Plate({
         className={cn(
           bare
             ? "relative"
-            : "relative overflow-hidden rounded-[var(--star-radius)] border border-[var(--star-hairline)] bg-[var(--star-plate)] p-6 sm:p-7",
+            : "star-surface-panel relative overflow-hidden rounded-[var(--star-radius)] p-6 sm:p-7",
           stageClassName,
         )}
       >

@@ -484,8 +484,16 @@ const DEMO_EVENTS: AlmanacEvent[] = [
   { id: "e4", date: new Date(2026, 11, 30), title: "射电维护", tone: "danger", time: "09:00" },
 ];
 
-function StarAlmanacDemo({ showLunarPhase }: { showLunarPhase: boolean }) {
-  const [selected, setSelected] = useState<Date | null>(() => new Date(2026, 11, 24));
+function StarAlmanacDemo({
+  showLunarPhase,
+  showCelestialEvents,
+  showJulianFooter,
+}: {
+  showLunarPhase: boolean;
+  showCelestialEvents: boolean;
+  showJulianFooter: boolean;
+}) {
+  const [selected, setSelected] = useState<Date | null>(() => new Date(2026, 11, 21));
   const { notify } = useStarToast();
 
   return (
@@ -495,6 +503,8 @@ function StarAlmanacDemo({ showLunarPhase }: { showLunarPhase: boolean }) {
       onSelectDate={setSelected}
       events={DEMO_EVENTS}
       showLunarPhase={showLunarPhase}
+      showCelestialEvents={showCelestialEvents}
+      showJulianFooter={showJulianFooter}
       onSelectEvent={(ev) =>
         notify({ title: ev.title, description: ev.time ? `计划时刻 ${ev.time}` : undefined, tone: "info" })
       }
@@ -1028,13 +1038,16 @@ export function Photo({ src }) {
 }`,
     controls: [
       { key: "zoomable", label: "启用点击灯箱预览", type: "boolean", defaultValue: true },
+      { key: "defaultReticle", label: "默认开启目镜分划尺", type: "boolean", defaultValue: true },
     ],
     renderPreview: (p) => (
       <TelescopeImage
         src={NEBULA_ART_DATA_URI}
         alt="猎户座大星云合成光谱图"
-        caption="M42 · 点击开启原生顶层灯箱，支持滚轮缩放、拖拽与旋转"
+        caption="M42 · 点击开启原生顶层灯箱，支持分划尺、波段滤镜、缩放与旋转"
         zoomable={Boolean(p.zoomable)}
+        defaultReticle={Boolean(p.defaultReticle)}
+        baseFovArcmin={45}
         aspectRatio="16/10"
         className="w-full max-w-md"
       />
@@ -1055,8 +1068,16 @@ export function Almanac({ events }) {
 }`,
     controls: [
       { key: "showLunarPhase", label: "显示月相微标", type: "boolean", defaultValue: true },
+      { key: "showCelestialEvents", label: "节气与流星雨", type: "boolean", defaultValue: true },
+      { key: "showJulianFooter", label: "儒略日星历底栏", type: "boolean", defaultValue: true },
     ],
-    renderPreview: (p) => <StarAlmanacDemo showLunarPhase={Boolean(p.showLunarPhase)} />,
+    renderPreview: (p) => (
+      <StarAlmanacDemo
+        showLunarPhase={Boolean(p.showLunarPhase)}
+        showCelestialEvents={Boolean(p.showCelestialEvents)}
+        showJulianFooter={Boolean(p.showJulianFooter)}
+      />
+    ),
   },
 
   // forms (4)

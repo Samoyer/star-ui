@@ -1,4 +1,5 @@
-import React, { useEffect, useId, useRef, useState } from "react";
+import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { motion } from "motion/react";
 import { AlertCircle } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useStarField } from "./star-form-field";
@@ -20,8 +21,12 @@ export interface LaunchCodeInputProps {
   id?: string;
   name?: string;
   autoFocus?: boolean;
+  showConstellationChain?: boolean;
   className?: string;
 }
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 function sanitizeCode(raw: string, type: "numeric" | "alphanumeric", maxLength: number): string {
   const cleaned =
@@ -47,12 +52,14 @@ export function LaunchCodeInput({
   id,
   name,
   autoFocus = false,
+  showConstellationChain = true,
   className,
 }: LaunchCodeInputProps) {
   const autoId = useId();
   const field = useStarField();
   const { isReduced } = useStarMotion();
   const inputRef = useRef<HTMLInputElement>(null);
+  const slotsRowRef = useRef<HTMLDivElement>(null);
 
   const slotCount = Math.max(1, length);
   const isControlled = value !== undefined;
@@ -65,6 +72,7 @@ export function LaunchCodeInput({
   const [activeIndex, setActiveIndex] = useState(-1);
   const [scanRunId, setScanRunId] = useState(0);
   const [shakeRunId, setShakeRunId] = useState(0);
+  const [chainGeom, setChainGeom] = useState<{ width: number; centers: number[] } | null>(null);
 
   const inputId = id ?? field?.id ?? autoId;
   const ownDescId = error ? `${inputId}-error` : helperText ? `${inputId}-helper` : undefined;
@@ -137,6 +145,80 @@ export function LaunchCodeInput({
   const hasSeparator =
     separatorAt !== undefined && separatorAt > 0 && separatorAt < slotCount;
 
+  // Timeout cleanup fallbacks so scanRunId/shakeRunId always clear cleanly in reduced/jsdom
+  useEffect(() => {
+    if (scanRunId === 0 || typeof window === "undefined") return;
+    const timer = window.setTimeout(() => setScanRunId(0), 760);
+    return () => window.clearTimeout(timer);
+  }, [scanRunId]);
+
+  useEffect(() => {
+    if (shakeRunId === 0 || typeof window === "undefined") return;
+    const timer = window.setTimeout(() => setShakeRunId(0), 420);
+    return () => window.clearTimeout(timer);
+  }, [shakeRunId]);
+
+  const fallbackGeom = useMemo(() => {
+    const slotW = 44;
+    const gap = 8;
+    const sepExtra = 10 + gap;
+    const centers: number[] = [];
+    let cursor = 0;
+    for (let i = 0; i < slotCount; i += 1) {
+      centers.push(cursor + slotW / 2);
+      cursor += slotW + gap;
+      if (hasSeparator && i === separatorAt! - 1) {
+        cursor += sepExtra;
+      }
+    }
+    return { width: Math.max(slotW, cursor - gap), centers };
+  }, [hasSeparator, separatorAt, slotCount]);
+
+  useIsomorphicLayoutEffect(() => {
+    if (!showConstellationChain || typeof window === "undefined") return;
+    const row = slotsRowRef.current;
+    if (!row) return;
+
+    const measure = () => {
+      const rowRect = row.getBoundingClientRect();
+      if (rowRect.width === 0) return;
+      const nodes = row.querySelectorAll<HTMLElement>("[data-slot-index]");
+      if (nodes.length === 0) return;
+      const centers: number[] = [];
+      nodes.forEach((node) => {
+        const nr = node.getBoundingClientRect();
+        centers.push(nr.left - rowRect.left + nr.width / 2);
+      });
+      setChainGeom((prev) => {
+        if (
+          prev &&
+          Math.abs(prev.width - rowRect.width) < 0.5 &&
+          prev.centers.length === centers.length &&
+          prev.centers.every((c, idx) => Math.abs(c - centers[idx]) < 0.5)
+        ) {
+          return prev;
+        }
+        return { width: rowRect.width, centers };
+      });
+    };
+
+    measure();
+
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(measure);
+      ro.observe(row);
+    }
+    window.addEventListener("resize", measure, { passive: true });
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [hasSeparator, separatorAt, showConstellationChain, slotCount]);
+
+  const resolvedChain = chainGeom ?? fallbackGeom;
+  const isChainPulsing = scanRunId > 0 && !isReduced;
+
   return (
     <div className={cn("flex w-full flex-col gap-2", className)}>
       {label ? (
@@ -145,18 +227,108 @@ export function LaunchCodeInput({
         </label>
       ) : null}
 
-      <div
-        className={cn(
-          "relative inline-flex w-fit max-w-full items-center gap-2 rounded-[var(--star-radius-control)]",
-          isFocused && "forced-colors:outline-2 forced-colors:outline-offset-2 forced-colors:outline-[Highlight]",
-          shakeRunId > 0 && !isReduced && "star-otp-shake",
-        )}
-        onAnimationEnd={(event) => {
-          if (event.currentTarget === event.target && shakeRunId > 0) {
-            setShakeRunId(0);
-          }
-        }}
-      >
+      <div className="inline-flex w-fit max-w-full flex-col gap-1">
+        {showConstellationChain ? (
+          <svg
+            aria-hidden="true"
+            data-constellation-chain="true"
+            width={resolvedChain.width}
+            height={14}
+            viewBox={`0 0 ${resolvedChain.width} 14`}
+            className="block h-[14px] max-w-full overflow-visible forced-colors:hidden"
+          >
+            {/* Connecting edges between consecutive slot star nodes */}
+            {resolvedChain.centers.slice(0, -1).map((cx, idx) => {
+              const nextCx = resolvedChain.centers[idx + 1];
+              const bothFilled =
+                (currentValue[idx]?.length ?? 0) > 0 &&
+                (currentValue[idx + 1]?.length ?? 0) > 0;
+              return (
+                <line
+                  key={`edge-${idx}`}
+                  x1={cx}
+                  y1={7}
+                  x2={nextCx}
+                  y2={7}
+                  stroke={
+                    bothFilled
+                      ? isInvalid
+                        ? "var(--star-danger)"
+                        : isChainPulsing
+                          ? "var(--star-spark)"
+                          : "var(--star-accent)"
+                      : "var(--star-hairline-strong)"
+                  }
+                  strokeWidth={bothFilled ? (isChainPulsing ? 1.5 : 1.15) : 1}
+                  strokeDasharray={bothFilled ? undefined : "2.5 2.5"}
+                  opacity={bothFilled ? (isChainPulsing ? 1 : 0.85) : 0.55}
+                />
+              );
+            })}
+
+            {/* Star nodes centered above each slot */}
+            {resolvedChain.centers.map((cx, idx) => {
+              const isFilled = (currentValue[idx]?.length ?? 0) > 0;
+              const isSlotActive = isFocused && activeIndex === idx;
+              const nodeColor = isInvalid
+                ? "var(--star-danger)"
+                : isChainPulsing
+                  ? "var(--star-spark)"
+                  : "var(--star-accent)";
+
+              return (
+                <g key={`node-${idx}`} transform={`translate(${cx} 7)`}>
+                  {isFilled ? (
+                    <motion.g
+                      key={`star-${idx}-${isChainPulsing ? scanRunId : "idle"}`}
+                      initial={isChainPulsing ? { scale: 1, opacity: 0.9 } : false}
+                      animate={
+                        isChainPulsing
+                          ? { scale: [1, 1.4, 1], opacity: [0.9, 1, 0.9] }
+                          : { scale: 1, opacity: 1 }
+                      }
+                      transition={{ duration: 0.58, ease: [0.22, 1, 0.36, 1] }}
+                    >
+                      <circle
+                        r={isChainPulsing ? 5.5 : 4}
+                        fill={isInvalid ? "var(--star-danger)" : "var(--star-accent)"}
+                        opacity={isChainPulsing ? 0.42 : 0.22}
+                      />
+                      <path
+                        d="M0 -4.2 L1.1 -1.1 L4.2 0 L1.1 1.1 L0 4.2 L-1.1 1.1 L-4.2 0 L-1.1 -1.1 Z"
+                        fill={nodeColor}
+                      />
+                    </motion.g>
+                  ) : (
+                    <circle
+                      r="2.4"
+                      fill="var(--star-bg)"
+                      stroke={
+                        isSlotActive
+                          ? "var(--star-accent)"
+                          : "var(--star-border-strong)"
+                      }
+                      strokeWidth="1"
+                    />
+                  )}
+                </g>
+              );
+            })}
+          </svg>
+        ) : null}
+
+        <div
+          className={cn(
+            "relative inline-flex w-fit max-w-full items-center gap-2 rounded-[var(--star-radius-control)]",
+            isFocused && "forced-colors:outline-2 forced-colors:outline-offset-2 forced-colors:outline-[Highlight]",
+            shakeRunId > 0 && !isReduced && "star-otp-shake",
+          )}
+          onAnimationEnd={(event) => {
+            if (event.currentTarget === event.target && shakeRunId > 0) {
+              setShakeRunId(0);
+            }
+          }}
+        >
         {/* Single real <input> transparently overlaid over visual slots */}
         <input
           ref={inputRef}
@@ -193,6 +365,7 @@ export function LaunchCodeInput({
 
         {/* Visual slot boxes */}
         <div
+          ref={slotsRowRef}
           aria-hidden="true"
           className="relative flex items-center gap-2"
         >
@@ -270,6 +443,7 @@ export function LaunchCodeInput({
               />
             </div>
           ) : null}
+          </div>
         </div>
       </div>
 

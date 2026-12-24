@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Clock, GripVertical, Plus, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { OrbitSelect, type OrbitSelectOption } from "./orbit-select";
 import { StarBadge, type StarBadgeTone } from "./star-badge";
-import { useStarMotion } from "./star-provider";
+import { type StarSurfaceStyle, useStarMotion, useStarSurface } from "./star-provider";
 
 export type MissionKanbanPriority = "low" | "normal" | "high" | "critical";
 
@@ -32,6 +33,7 @@ export interface MissionKanbanProps {
   onAddCard?: (columnId: string, title: string) => void;
   allowQuickAdd?: boolean;
   showWipLimit?: boolean;
+  surface?: StarSurfaceStyle;
   ariaLabel?: string;
   className?: string;
 }
@@ -190,10 +192,14 @@ export function MissionKanban({
   onAddCard,
   allowQuickAdd = true,
   showWipLimit = true,
+  surface,
   ariaLabel = "任务看板",
   className,
 }: MissionKanbanProps) {
   const { isReduced } = useStarMotion();
+  const { surface: globalSurface } = useStarSurface();
+  const effectiveSurface = surface ?? globalSurface;
+  const isPlateSurface = effectiveSurface === "plate";
 
   const boardRef = useRef<HTMLDivElement | null>(null);
   const scrollTrackRef = useRef<HTMLDivElement | null>(null);
@@ -224,6 +230,24 @@ export function MissionKanban({
 
   const keyboardGrabRef = useRef<KanbanKeyboardGrab | null>(null);
   keyboardGrabRef.current = keyboardGrab;
+
+  const columnOptions = useMemo<OrbitSelectOption[]>(
+    () =>
+      columns.map((dest) => ({
+        value: dest.id,
+        label: dest.title,
+        icon: (
+          <span
+            aria-hidden="true"
+            className={cn(
+              "inline-block h-1.5 w-1.5 rounded-full",
+              COLUMN_TONE_DOT[dest.tone ?? "neutral"],
+            )}
+          />
+        ),
+      })),
+    [columns],
+  );
 
   const cardsByColumn = useMemo(() => {
     const map = new Map<string, MissionKanbanCard[]>();
@@ -683,6 +707,7 @@ export function MissionKanban({
       role="region"
       aria-label={ariaLabel}
       data-mission-kanban=""
+      data-surface={surface}
       className={cn("min-w-0 w-full", className)}
     >
       {/* Polite live region for screen reader announcements */}
@@ -713,7 +738,12 @@ export function MissionKanban({
 
       {/* Contained horizontal scroll track so mobile 390px has 0px page overflow */}
       <div ref={scrollTrackRef} className="min-w-0 w-full overflow-x-auto pb-2">
-        <div className="flex min-w-0 items-stretch gap-3.5">
+        <div
+          className={cn(
+            "flex min-w-0 items-stretch",
+            isPlateSurface ? "gap-3.5" : "gap-3.5 lg:gap-0",
+          )}
+        >
           {columns.map((column, columnIdx) => {
             const colCards = cardsByColumn.get(column.id) ?? [];
             const tone = column.tone ?? "neutral";
@@ -723,11 +753,13 @@ export function MissionKanban({
             const isOverLimit = hasLimit && count > column.wipLimit!;
             const isDropTarget = dragState?.targetColumnId === column.id;
             const isAdding = addingColumnId === column.id;
+            const isLastColumn = columnIdx === columns.length - 1;
 
             return (
               <section
                 key={column.id}
                 data-kanban-column-id={column.id}
+                data-surface={surface}
                 data-drop-target={isDropTarget ? "true" : undefined}
                 aria-label={`${column.title} 列，${count} 项任务${hasLimit ? `，WIP 上限 ${column.wipLimit}` : ""}`}
                 ref={(node) => {
@@ -735,20 +767,68 @@ export function MissionKanban({
                   else columnRefs.current.delete(column.id);
                 }}
                 className={cn(
-                  "flex min-h-[260px] w-[272px] shrink-0 flex-col rounded-[calc(var(--star-radius)+2px)] border p-3 sm:w-[292px] lg:flex-1 lg:min-w-[260px]",
-                  "border-[var(--star-border)] bg-[color-mix(in_oklab,var(--star-bg-elevated)_86%,var(--star-surface))]",
+                  "relative flex min-h-[260px] w-[272px] shrink-0 flex-col sm:w-[292px] lg:flex-1 lg:min-w-[260px]",
                   !isReduced && "transition-[border-color,box-shadow,background-color] duration-180 ease-[var(--star-ease)]",
-                  isOverLimit && "border-[color-mix(in_oklab,var(--star-danger)_52%,var(--star-border))]",
-                  isAtLimit && !isDropTarget && "border-[color-mix(in_oklab,var(--star-warning)_44%,var(--star-border))]",
-                  isDropTarget && [
-                    "border-[var(--star-accent)] bg-[color-mix(in_oklab,var(--star-accent)_6%,var(--star-bg-elevated))]",
-                    "shadow-[0_0_0_1px_color-mix(in_oklab,var(--star-accent)_40%,transparent),0_0_28px_-12px_var(--star-accent)]",
-                    "forced-colors:border-[Highlight]",
-                  ],
+                  isPlateSurface
+                    ? [
+                        "rounded-[calc(var(--star-radius)+2px)] border p-3",
+                        "border-[var(--star-border)] bg-[color-mix(in_oklab,var(--star-bg-elevated)_86%,var(--star-surface))]",
+                        isOverLimit && "border-[color-mix(in_oklab,var(--star-danger)_52%,var(--star-border))]",
+                        isAtLimit && !isDropTarget && "border-[color-mix(in_oklab,var(--star-warning)_44%,var(--star-border))]",
+                        isDropTarget && [
+                          "border-[var(--star-accent)] bg-[color-mix(in_oklab,var(--star-accent)_6%,var(--star-bg-elevated))]",
+                          "shadow-[0_0_0_1px_color-mix(in_oklab,var(--star-accent)_40%,transparent),0_0_28px_-12px_var(--star-accent)]",
+                          "forced-colors:border-[Highlight]",
+                        ],
+                      ]
+                    : [
+                        "p-3 lg:px-3.5",
+                        !isLastColumn && "lg:border-r lg:border-dashed lg:border-[var(--star-hairline)]",
+                        isDropTarget && [
+                          "bg-[color-mix(in_oklab,var(--star-accent)_6%,transparent)]",
+                          "forced-colors:outline forced-colors:outline-1 forced-colors:outline-[Highlight]",
+                        ],
+                      ],
                 )}
               >
+                {/* Open star-atlas top fading hairline (void / glass modes) */}
+                {!isPlateSurface ? (
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "pointer-events-none absolute inset-x-0 top-0 h-px forced-colors:bg-[CanvasText]",
+                      !isDropTarget && !isOverLimit && !isAtLimit && "star-fading-hairline",
+                    )}
+                    style={
+                      isDropTarget
+                        ? {
+                            background:
+                              "linear-gradient(90deg, transparent, var(--star-accent) 20%, var(--star-spark) 50%, var(--star-accent) 80%, transparent)",
+                            boxShadow: "0 0 12px color-mix(in oklab, var(--star-accent) 55%, transparent)",
+                          }
+                        : isOverLimit
+                          ? {
+                              background:
+                                "linear-gradient(90deg, transparent, color-mix(in oklab, var(--star-danger) 75%, transparent) 22%, var(--star-danger) 50%, color-mix(in oklab, var(--star-danger) 75%, transparent) 78%, transparent)",
+                            }
+                          : isAtLimit
+                            ? {
+                                background:
+                                  "linear-gradient(90deg, transparent, color-mix(in oklab, var(--star-warning) 68%, transparent) 22%, var(--star-warning) 50%, color-mix(in oklab, var(--star-warning) 68%, transparent) 78%, transparent)",
+                              }
+                            : undefined
+                    }
+                  />
+                ) : null}
+
                 {/* Column header */}
-                <header className="mb-3 flex items-start justify-between gap-2 border-b border-[var(--star-hairline)] pb-2.5">
+                <header
+                  className={cn(
+                    "relative flex items-start justify-between gap-2 pb-2.5",
+                    isPlateSurface && "border-b border-[var(--star-hairline)]",
+                    hasLimit ? "mb-1.5" : "mb-3",
+                  )}
+                >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <span
@@ -789,7 +869,66 @@ export function MissionKanban({
                   >
                     {hasLimit ? `${count}/${column.wipLimit}` : `${count}`}
                   </span>
+                  {!isPlateSurface ? (
+                    <span
+                      aria-hidden="true"
+                      className="star-fading-hairline pointer-events-none absolute inset-x-0 bottom-0"
+                    />
+                  ) : null}
                 </header>
+
+                {/* Kessler Orbital Congestion Gauge */}
+                {hasLimit ? (() => {
+                  const limit = column.wipLimit!;
+                  const nominalSlots = Math.min(limit, 12);
+                  const filledNominal =
+                    limit <= 12
+                      ? Math.min(count, nominalSlots)
+                      : Math.min(nominalSlots, Math.round((count / limit) * nominalSlots));
+                  const overflowTicks = isOverLimit ? Math.min(count - limit, 4) : 0;
+                  const gaugeStatus = isOverLimit ? "exceeded" : isAtLimit ? "limit" : "ok";
+
+                  return (
+                    <div
+                      aria-hidden="true"
+                      data-kessler-gauge={gaugeStatus}
+                      className="mb-2.5 flex items-center gap-[3px] px-0.5 forced-colors:hidden"
+                    >
+                      {Array.from({ length: nominalSlots }).map((_, idx) => {
+                        const filled = idx < filledNominal;
+                        return (
+                          <span
+                            key={idx}
+                            className={cn(
+                              "h-[3px] flex-1 rounded-full",
+                              !isReduced && "transition-[background-color,opacity,box-shadow] duration-200",
+                              filled
+                                ? isOverLimit
+                                  ? "bg-[var(--star-danger)] shadow-[0_0_6px_color-mix(in_oklab,var(--star-danger)_65%,transparent)]"
+                                  : isAtLimit
+                                    ? "bg-[var(--star-warning)] shadow-[0_0_6px_color-mix(in_oklab,var(--star-warning)_55%,transparent)]"
+                                    : "bg-[var(--star-accent)] shadow-[0_0_5px_color-mix(in_oklab,var(--star-accent)_45%,transparent)]"
+                                : "bg-[var(--star-hairline-strong)] opacity-55",
+                            )}
+                          />
+                        );
+                      })}
+                      {overflowTicks > 0 ? (
+                        <span className="ml-0.5 flex shrink-0 items-center gap-[2px]">
+                          {Array.from({ length: overflowTicks }).map((_, idx) => (
+                            <span
+                              key={`ov-${idx}`}
+                              className={cn(
+                                "h-[5px] w-[3px] -skew-x-[20deg] rounded-[1px] bg-[var(--star-danger)] shadow-[0_0_6px_var(--star-danger)]",
+                                !isReduced && "animate-pulse",
+                              )}
+                            />
+                          ))}
+                        </span>
+                      ) : null}
+                    </div>
+                  );
+                })() : null}
 
                 {/* Cards list */}
                 <ul
@@ -828,16 +967,27 @@ export function MissionKanban({
                           if (node) cardRefs.current.set(card.id, node);
                           else cardRefs.current.delete(card.id);
                         }}
+                        style={
+                          isDragging
+                            ? {
+                                borderStyle: "dashed",
+                                borderColor: "var(--star-accent)",
+                              }
+                            : isGrabbed
+                              ? {
+                                  borderColor: "var(--star-accent)",
+                                  backgroundColor:
+                                    "color-mix(in oklab, var(--star-accent) 10%, var(--star-surface-elevated))",
+                                  boxShadow:
+                                    "0 0 0 1px var(--star-accent), 0 0 22px -8px var(--star-accent)",
+                                }
+                              : undefined
+                        }
                         className={cn(
-                          "group relative rounded-[var(--star-radius)] border p-3",
-                          "border-[var(--star-border)] bg-[var(--star-surface)] text-[var(--star-text)]",
+                          "star-surface-card group relative rounded-[var(--star-radius)] p-3 text-[var(--star-text)]",
                           !isReduced && "transition-[border-color,background-color,box-shadow,opacity] duration-150 ease-[var(--star-ease)]",
-                          isDragging && "opacity-35 border-dashed border-[var(--star-accent)]",
-                          isGrabbed && [
-                            "border-[var(--star-accent)] bg-[color-mix(in_oklab,var(--star-accent)_10%,var(--star-surface-elevated))]",
-                            "shadow-[0_0_0_1px_var(--star-accent),0_0_22px_-8px_var(--star-accent)]",
-                            "forced-colors:border-[Highlight]",
-                          ],
+                          isDragging && "opacity-35",
+                          isGrabbed && "forced-colors:border-[Highlight]",
                         )}
                       >
                         {/* Card top row: drag handle + title + priority */}
@@ -943,30 +1093,21 @@ export function MissionKanban({
                           </div>
 
                           {columns.length > 1 ? (
-                            <select
+                            <OrbitSelect
+                              size="xs"
                               aria-label={`移动「${card.title}」到列`}
                               value={card.columnId}
-                              onChange={(e) => handleSelectMoveColumn(card, e.target.value)}
-                              className={cn(
-                                "h-6 max-w-[110px] cursor-pointer rounded-md border px-1.5 text-[11px]",
-                                "border-[var(--star-border)] bg-[var(--star-bg-elevated)] text-[var(--star-text-muted)]",
-                                "hover:border-[var(--star-border-strong)] hover:text-[var(--star-text)]",
-                                "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--star-accent)]",
-                              )}
-                            >
-                              {columns.map((dest) => (
-                                <option key={dest.id} value={dest.id}>
-                                  {dest.title}
-                                </option>
-                              ))}
-                            </select>
+                              options={columnOptions}
+                              onValueChange={(nextColId) => handleSelectMoveColumn(card, nextColId)}
+                              className="w-auto max-w-[132px] min-w-[88px] shrink-0"
+                            />
                           ) : null}
                         </div>
                       </li>
                     );
                   })}
 
-                  {/* Drop indicator line inside target column */}
+                  {/* Drop indicator line with Lagrangian Gravitational Capture Brackets */}
                   {isDropTarget ? (
                     <li
                       aria-hidden="true"
@@ -979,8 +1120,67 @@ export function MissionKanban({
                           "0 0 10px var(--star-drop-marker, var(--star-accent)), 0 0 2px var(--star-spark)",
                       }}
                     >
-                      <span className="absolute -left-1 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full bg-[var(--star-spark)] shadow-[0_0_8px_var(--star-drop-marker,var(--star-accent))] forced-colors:bg-[Highlight]" />
-                      <span className="absolute -right-1 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full bg-[var(--star-spark)] shadow-[0_0_8px_var(--star-drop-marker,var(--star-accent))] forced-colors:bg-[Highlight]" />
+                      {/* Left inward-curving capture bracket */}
+                      <svg
+                        viewBox="0 0 12 24"
+                        className="absolute -left-1.5 top-1/2 h-6 w-3 -translate-y-1/2 overflow-visible"
+                      >
+                        <path
+                          d="M 9 1 Q 1 12 9 23"
+                          fill="none"
+                          stroke="var(--star-drop-marker, var(--star-accent))"
+                          strokeWidth="1.6"
+                          strokeLinecap="round"
+                          className="forced-colors:stroke-[Highlight]"
+                        />
+                        <circle
+                          cx="5"
+                          cy="12"
+                          r="2.2"
+                          fill="var(--star-spark)"
+                          className="forced-colors:fill-[Highlight]"
+                        />
+                      </svg>
+                      {/* Center L0 star spark */}
+                      <svg
+                        viewBox="0 0 16 16"
+                        className="absolute left-1/2 top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 overflow-visible"
+                        style={
+                          isReduced
+                            ? undefined
+                            : {
+                                filter:
+                                  "drop-shadow(0 0 6px var(--star-drop-marker, var(--star-accent)))",
+                              }
+                        }
+                      >
+                        <path
+                          d="M8 1 L9.6 6.4 L15 8 L9.6 9.6 L8 15 L6.4 9.6 L1 8 L6.4 6.4 Z"
+                          fill="var(--star-spark)"
+                          className="forced-colors:fill-[Highlight]"
+                        />
+                      </svg>
+                      {/* Right inward-curving capture bracket */}
+                      <svg
+                        viewBox="0 0 12 24"
+                        className="absolute -right-1.5 top-1/2 h-6 w-3 -translate-y-1/2 overflow-visible"
+                      >
+                        <path
+                          d="M 3 1 Q 11 12 3 23"
+                          fill="none"
+                          stroke="var(--star-drop-marker, var(--star-accent))"
+                          strokeWidth="1.6"
+                          strokeLinecap="round"
+                          className="forced-colors:stroke-[Highlight]"
+                        />
+                        <circle
+                          cx="7"
+                          cy="12"
+                          r="2.2"
+                          fill="var(--star-spark)"
+                          className="forced-colors:fill-[Highlight]"
+                        />
+                      </svg>
                     </li>
                   ) : null}
                 </ul>

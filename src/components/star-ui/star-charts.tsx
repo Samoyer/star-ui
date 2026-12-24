@@ -4,7 +4,7 @@ import { Table2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { OrbitalLayer, useOrbitalFloating } from "@/lib/orbital-floating";
 import { DeepVoidEmpty } from "./deep-void-empty";
-import { useStarMotion } from "./star-provider";
+import { useStarMotion, type StarSurfaceStyle } from "./star-provider";
 
 /* -------------------------------------------------------------------------- */
 /*                                Public Types                                */
@@ -44,7 +44,14 @@ export interface StarBarChartProps {
   showLegend?: boolean;
   showValues?: boolean;
   showDataTableToggle?: boolean;
+  surface?: StarSurfaceStyle;
   className?: string;
+}
+
+export interface StarChartTransitMarker {
+  categoryIndex: number;
+  label: string;
+  tone?: "accent" | "warning" | "danger";
 }
 
 export interface StarLineChartProps {
@@ -53,6 +60,7 @@ export interface StarLineChartProps {
   smooth?: boolean;
   area?: boolean;
   showDots?: boolean;
+  transitMarkers?: StarChartTransitMarker[];
   height?: number;
   title?: string;
   subtitle?: string;
@@ -62,6 +70,7 @@ export interface StarLineChartProps {
   showGrid?: boolean;
   showLegend?: boolean;
   showDataTableToggle?: boolean;
+  surface?: StarSurfaceStyle;
   className?: string;
 }
 
@@ -76,7 +85,9 @@ export interface StarDonutChartProps {
   ariaLabel?: string;
   valueFormatter?: (value: number) => string;
   showLegend?: boolean;
+  showCoronaTicks?: boolean;
   showDataTableToggle?: boolean;
+  surface?: StarSurfaceStyle;
   className?: string;
 }
 
@@ -92,7 +103,9 @@ export interface StarRadarChartProps {
   ariaLabel?: string;
   valueFormatter?: (value: number) => string;
   showLegend?: boolean;
+  showDegreeBezel?: boolean;
   showDataTableToggle?: boolean;
+  surface?: StarSurfaceStyle;
   className?: string;
 }
 
@@ -406,6 +419,28 @@ function ChartTooltipLayer({
 /*                          Header, Legend & DataTable                        */
 /* -------------------------------------------------------------------------- */
 
+function ChartFrame({
+  surface,
+  className,
+  children,
+}: {
+  surface?: StarSurfaceStyle;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <figure
+      data-surface={surface}
+      className={cn(
+        "star-surface-panel flex min-w-0 w-full flex-col gap-3 rounded-[var(--star-radius)] p-4 sm:p-5",
+        className,
+      )}
+    >
+      {children}
+    </figure>
+  );
+}
+
 function ChartHeader({
   title,
   subtitle,
@@ -657,6 +692,7 @@ export function StarBarChart({
   showLegend = true,
   showValues = false,
   showDataTableToggle = false,
+  surface,
   className,
 }: StarBarChartProps) {
   const { isReduced } = useStarMotion();
@@ -771,12 +807,7 @@ export function StarBarChart({
   const allHidden = !noData && visibleSeries.length === 0;
 
   return (
-    <figure
-      className={cn(
-        "flex min-w-0 w-full flex-col gap-3 rounded-[var(--star-radius)] border border-[var(--star-border)] bg-[var(--star-surface)] p-4 sm:p-5",
-        className,
-      )}
-    >
+    <ChartFrame surface={surface} className={className}>
       <ChartHeader
         title={title}
         subtitle={subtitle}
@@ -980,20 +1011,60 @@ export function StarBarChart({
                             }}
                           />
                           {isTopCap ? (
-                            <line
-                              x1={barX + radius * 0.5}
-                              y1={rectY + 0.75}
-                              x2={barX + barW - radius * 0.5}
-                              y2={rectY + 0.75}
-                              stroke="var(--star-spark)"
-                              strokeWidth={2}
-                              strokeLinecap="round"
-                              opacity={isActive ? 1 : 0.82}
-                              className="pointer-events-none forced-colors:stroke-[CanvasText]"
-                              style={{
-                                filter: `drop-shadow(0 0 4px ${s.color})`,
-                              }}
-                            />
+                            <g className="pointer-events-none">
+                              <line
+                                x1={barX + radius * 0.5}
+                                y1={rectY + 0.75}
+                                x2={barX + barW - radius * 0.5}
+                                y2={rectY + 0.75}
+                                stroke="var(--star-spark)"
+                                strokeWidth={isActive ? 2.6 : 2}
+                                strokeLinecap="round"
+                                opacity={isActive ? 1 : 0.82}
+                                className="forced-colors:stroke-[CanvasText]"
+                                style={{
+                                  filter: `drop-shadow(0 0 ${isActive ? 7 : 4}px ${s.color})`,
+                                }}
+                              />
+                              {isActive ? (
+                                <g className="forced-colors:hidden">
+                                  <rect
+                                    x={barX}
+                                    y={rectY}
+                                    width={barW}
+                                    height={Math.min(10, rectH)}
+                                    rx={radius}
+                                    fill="var(--star-spark)"
+                                    opacity={0.28}
+                                  />
+                                  <circle
+                                    cx={anchorX}
+                                    cy={rectY}
+                                    r={2.8}
+                                    fill="var(--star-spark)"
+                                    style={{ filter: `drop-shadow(0 0 6px ${s.color})` }}
+                                  />
+                                  <line
+                                    x1={anchorX - 6}
+                                    y1={rectY}
+                                    x2={anchorX + 6}
+                                    y2={rectY}
+                                    stroke="var(--star-spark)"
+                                    strokeWidth={0.9}
+                                    opacity={0.8}
+                                  />
+                                  <line
+                                    x1={anchorX}
+                                    y1={rectY - 5}
+                                    x2={anchorX}
+                                    y2={rectY + 4}
+                                    stroke="var(--star-spark)"
+                                    strokeWidth={0.9}
+                                    opacity={0.8}
+                                  />
+                                </g>
+                              ) : null}
+                            </g>
                           ) : null}
                           {showValues && rectH >= 18 ? (
                             <text
@@ -1102,22 +1173,62 @@ export function StarBarChart({
                             filter: isActive ? `drop-shadow(0 0 8px ${s.color})` : undefined,
                           }}
                         />
-                        {/* Subtle star-corona top edge glow */}
+                        {/* Spectral emission crown highlight + zenith spark */}
                         {val >= 0 && barW >= 5 ? (
-                          <line
-                            x1={barX + radius * 0.45}
-                            y1={rectY + 0.75}
-                            x2={barX + barW - radius * 0.45}
-                            y2={rectY + 0.75}
-                            stroke="var(--star-spark)"
-                            strokeWidth={isActive ? 2.4 : 1.8}
-                            strokeLinecap="round"
-                            opacity={isActive ? 1 : 0.85}
-                            className="pointer-events-none forced-colors:stroke-[CanvasText]"
-                            style={{
-                              filter: `drop-shadow(0 0 ${isActive ? 6 : 3}px ${s.color})`,
-                            }}
-                          />
+                          <g className="pointer-events-none">
+                            <line
+                              x1={barX + radius * 0.45}
+                              y1={rectY + 0.75}
+                              x2={barX + barW - radius * 0.45}
+                              y2={rectY + 0.75}
+                              stroke="var(--star-spark)"
+                              strokeWidth={isActive ? 2.5 : 1.8}
+                              strokeLinecap="round"
+                              opacity={isActive ? 1 : 0.85}
+                              className="forced-colors:stroke-[CanvasText]"
+                              style={{
+                                filter: `drop-shadow(0 0 ${isActive ? 7 : 3}px ${s.color})`,
+                              }}
+                            />
+                            {isActive ? (
+                              <g className="forced-colors:hidden">
+                                <rect
+                                  x={barX}
+                                  y={rectY}
+                                  width={barW}
+                                  height={Math.min(12, rectH)}
+                                  rx={radius}
+                                  fill="var(--star-spark)"
+                                  opacity={0.26}
+                                />
+                                <circle
+                                  cx={anchorX}
+                                  cy={rectY}
+                                  r={2.8}
+                                  fill="var(--star-spark)"
+                                  style={{ filter: `drop-shadow(0 0 6px ${s.color})` }}
+                                />
+                                <line
+                                  x1={anchorX - 6}
+                                  y1={rectY}
+                                  x2={anchorX + 6}
+                                  y2={rectY}
+                                  stroke="var(--star-spark)"
+                                  strokeWidth={0.9}
+                                  opacity={0.82}
+                                />
+                                <line
+                                  x1={anchorX}
+                                  y1={rectY - 5}
+                                  x2={anchorX}
+                                  y2={rectY + 4}
+                                  stroke="var(--star-spark)"
+                                  strokeWidth={0.9}
+                                  opacity={0.82}
+                                />
+                              </g>
+                            ) : null}
+                          </g>
                         ) : null}
                         {showValues ? (
                           <text
@@ -1169,7 +1280,7 @@ export function StarBarChart({
         rows={tableRows}
         visible={tableOpen}
       />
-    </figure>
+    </ChartFrame>
   );
 }
 
@@ -1259,6 +1370,7 @@ export function StarLineChart({
   smooth = true,
   area = false,
   showDots = true,
+  transitMarkers,
   height = 260,
   title,
   subtitle,
@@ -1268,6 +1380,7 @@ export function StarLineChart({
   showGrid = true,
   showLegend = true,
   showDataTableToggle = false,
+  surface,
   className,
 }: StarLineChartProps) {
   const { isReduced } = useStarMotion();
@@ -1422,12 +1535,7 @@ export function StarLineChart({
   const allHidden = !noData && visibleSeries.length === 0;
 
   return (
-    <figure
-      className={cn(
-        "flex min-w-0 w-full flex-col gap-3 rounded-[var(--star-radius)] border border-[var(--star-border)] bg-[var(--star-surface)] p-4 sm:p-5",
-        className,
-      )}
-    >
+    <ChartFrame surface={surface} className={className}>
       <ChartHeader
         title={title}
         subtitle={subtitle}
@@ -1545,6 +1653,59 @@ export function StarLineChart({
                 ))
               : null}
 
+            {/* Ephemeris transit markers */}
+            {transitMarkers?.map((marker, mIdx) => {
+              if (
+                marker.categoryIndex < 0 ||
+                marker.categoryIndex >= categories.length
+              ) {
+                return null;
+              }
+              const mx = xScale(marker.categoryIndex);
+              const toneColor =
+                marker.tone === "danger"
+                  ? "var(--star-danger)"
+                  : marker.tone === "warning"
+                    ? "var(--star-warning)"
+                    : "var(--star-accent)";
+              const nearRight = mx > chartW - padRight - 56;
+              return (
+                <g
+                  key={`transit-${marker.categoryIndex}-${mIdx}`}
+                  data-transit-marker="true"
+                  aria-hidden="true"
+                  className="pointer-events-none forced-colors:hidden"
+                >
+                  <line
+                    x1={mx}
+                    y1={padTop}
+                    x2={mx}
+                    y2={padTop + innerH}
+                    stroke={toneColor}
+                    strokeWidth={1.15}
+                    strokeDasharray="4 3"
+                    opacity={0.72}
+                  />
+                  <polygon
+                    points={`${mx},${padTop - 3.5} ${mx + 3.5},${padTop} ${mx},${padTop + 3.5} ${mx - 3.5},${padTop}`}
+                    fill={toneColor}
+                  />
+                  <text
+                    x={nearRight ? mx - 6 : mx + 6}
+                    y={padTop + 4}
+                    textAnchor={nearRight ? "end" : "start"}
+                    dominantBaseline="hanging"
+                    fill={toneColor}
+                    fontSize={9.5}
+                    className="font-star-mono"
+                    opacity={0.92}
+                  >
+                    {marker.label}
+                  </text>
+                </g>
+              );
+            })}
+
             {/* Interactive crosshair line */}
             {activeIndex !== null ? (
               <line
@@ -1580,7 +1741,7 @@ export function StarLineChart({
               />
             ))}
 
-            {/* Persistent dots & glowing focus nodes */}
+            {/* Persistent dots & finder-scope focus reticles */}
             {seriesGeometry.map((s) =>
               s.pts.map((pt, idx) => {
                 const isActive = activeIndex === idx;
@@ -1588,14 +1749,31 @@ export function StarLineChart({
                 return (
                   <g key={`${s.id}-dot-${idx}`} className="pointer-events-none">
                     {isActive ? (
-                      <circle
-                        cx={pt.x}
-                        cy={pt.y}
-                        r={8}
-                        fill={s.color}
-                        opacity={0.22}
-                        className="forced-colors:hidden"
-                      />
+                      <g className="forced-colors:hidden" aria-hidden="true">
+                        <circle
+                          cx={pt.x}
+                          cy={pt.y}
+                          r={9}
+                          fill={s.color}
+                          opacity={0.18}
+                        />
+                        <circle
+                          cx={pt.x}
+                          cy={pt.y}
+                          r={10.5}
+                          fill="none"
+                          stroke={s.color}
+                          strokeWidth={1}
+                          strokeDasharray="3 2.5"
+                          opacity={0.85}
+                        />
+                        <g stroke={s.color} strokeWidth={1} strokeLinecap="round" opacity={0.9}>
+                          <line x1={pt.x} y1={pt.y - 13} x2={pt.x} y2={pt.y - 7} />
+                          <line x1={pt.x} y1={pt.y + 7} x2={pt.x} y2={pt.y + 13} />
+                          <line x1={pt.x - 13} y1={pt.y} x2={pt.x - 7} y2={pt.y} />
+                          <line x1={pt.x + 7} y1={pt.y} x2={pt.x + 13} y2={pt.y} />
+                        </g>
+                      </g>
                     ) : null}
                     <circle
                       cx={pt.x}
@@ -1693,7 +1871,7 @@ export function StarLineChart({
         rows={tableRows}
         visible={tableOpen}
       />
-    </figure>
+    </ChartFrame>
   );
 }
 
@@ -1779,7 +1957,9 @@ export function StarDonutChart({
   ariaLabel,
   valueFormatter = defaultValueFormatter,
   showLegend = true,
+  showCoronaTicks = true,
   showDataTableToggle = false,
+  surface,
   className,
 }: StarDonutChartProps) {
   const { isReduced } = useStarMotion();
@@ -1902,12 +2082,7 @@ export function StarDonutChart({
   const allHidden = !noData && visibleItems.length === 0;
 
   return (
-    <figure
-      className={cn(
-        "flex min-w-0 w-full flex-col gap-3 rounded-[var(--star-radius)] border border-[var(--star-border)] bg-[var(--star-surface)] p-4 sm:p-5",
-        className,
-      )}
-    >
+    <ChartFrame surface={surface} className={className}>
       <ChartHeader
         title={title}
         subtitle={subtitle}
@@ -1971,6 +2146,39 @@ export function StarDonutChart({
                     opacity={0.35}
                     className="forced-colors:hidden"
                   />
+                ) : null}
+
+                {/* 36 delicate inner solar-corona micro-ticks framing center readout */}
+                {showCoronaTicks && innerR >= 24 ? (
+                  <g
+                    data-corona-ticks="true"
+                    aria-hidden="true"
+                    className="pointer-events-none forced-colors:hidden"
+                  >
+                    {Array.from({ length: 36 }, (_, idx) => {
+                      const angle = -Math.PI / 2 + (idx * Math.PI * 2) / 36;
+                      const isMajor = idx % 9 === 0;
+                      const isMedium = idx % 3 === 0;
+                      const rOut = innerR - 3;
+                      const tickLen = isMajor ? 7 : isMedium ? 4.5 : 2.8;
+                      const rIn = Math.max(8, rOut - tickLen);
+                      const p1 = polarToCartesian(cx, cy, rIn, angle);
+                      const p2 = polarToCartesian(cx, cy, rOut, angle);
+                      return (
+                        <line
+                          key={idx}
+                          x1={p1.x}
+                          y1={p1.y}
+                          x2={p2.x}
+                          y2={p2.y}
+                          stroke={isMajor ? "var(--star-accent)" : "var(--star-hairline-strong)"}
+                          strokeWidth={isMajor ? 1.15 : 0.75}
+                          strokeLinecap="round"
+                          opacity={isMajor ? 0.65 : isMedium ? 0.42 : 0.24}
+                        />
+                      );
+                    })}
+                  </g>
                 ) : null}
 
                 {slices.map((slice) => {
@@ -2097,7 +2305,7 @@ export function StarDonutChart({
         rows={tableRows}
         visible={tableOpen}
       />
-    </figure>
+    </ChartFrame>
   );
 }
 
@@ -2117,7 +2325,9 @@ export function StarRadarChart({
   ariaLabel,
   valueFormatter = defaultValueFormatter,
   showLegend = true,
+  showDegreeBezel = true,
   showDataTableToggle = false,
+  surface,
   className,
 }: StarRadarChartProps) {
   const { isReduced } = useStarMotion();
@@ -2183,7 +2393,13 @@ export function StarRadarChart({
   const chartSize = clamp(Math.min(size, width - 8), 220, 420);
   const cx = chartSize / 2;
   const cy = chartSize / 2;
-  const labelPadding = width < 380 ? 44 : 54;
+  const labelPadding = showDegreeBezel
+    ? width < 380
+      ? 52
+      : 64
+    : width < 380
+      ? 44
+      : 54;
   const radius = Math.max(46, chartSize / 2 - labelPadding);
   const axisCount = axes.length;
   const ringCount = Math.max(2, levels);
@@ -2240,12 +2456,7 @@ export function StarRadarChart({
   const allHidden = !noData && visibleSeries.length === 0;
 
   return (
-    <figure
-      className={cn(
-        "flex min-w-0 w-full flex-col gap-3 rounded-[var(--star-radius)] border border-[var(--star-border)] bg-[var(--star-surface)] p-4 sm:p-5",
-        className,
-      )}
-    >
+    <ChartFrame surface={surface} className={className}>
       <ChartHeader
         title={title}
         subtitle={subtitle}
@@ -2333,12 +2544,88 @@ export function StarRadarChart({
               );
             })}
 
+            {/* Astrolabe 0°–330° vernier degree bezel ring */}
+            {showDegreeBezel ? (
+              <g
+                data-degree-bezel="true"
+                aria-hidden="true"
+                className="pointer-events-none forced-colors:hidden"
+              >
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={radius + 8}
+                  fill="none"
+                  stroke="var(--star-hairline-strong)"
+                  strokeWidth={0.9}
+                  opacity={0.55}
+                />
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={radius + 10.5}
+                  fill="none"
+                  stroke="var(--star-hairline)"
+                  strokeWidth={0.6}
+                  strokeDasharray="2 3"
+                  opacity={0.45}
+                />
+                {Array.from({ length: 36 }, (_, idx) => {
+                  const deg = idx * 10;
+                  const rad = ((deg - 90) * Math.PI) / 180;
+                  const isMajor = deg % 90 === 0;
+                  const isMedium = deg % 30 === 0;
+                  const r1 = isMajor ? radius + 3 : isMedium ? radius + 5 : radius + 6.5;
+                  const r2 = radius + 8;
+                  const p1 = polarToCartesian(cx, cy, r1, rad);
+                  const p2 = polarToCartesian(cx, cy, r2, rad);
+                  return (
+                    <g key={deg}>
+                      <line
+                        x1={p1.x}
+                        y1={p1.y}
+                        x2={p2.x}
+                        y2={p2.y}
+                        stroke={isMajor ? "var(--star-accent)" : "var(--star-hairline-strong)"}
+                        strokeWidth={isMajor ? 1.2 : 0.75}
+                        opacity={isMajor ? 0.7 : isMedium ? 0.52 : 0.3}
+                      />
+                      {isMedium ? (
+                        (() => {
+                          const lp = polarToCartesian(cx, cy, radius + 16, rad);
+                          return (
+                            <text
+                              x={lp.x}
+                              y={lp.y}
+                              textAnchor="middle"
+                              dominantBaseline="central"
+                              fill="var(--star-text-faint)"
+                              fontSize={7.5}
+                              opacity={isMajor ? 0.72 : 0.48}
+                              className="font-star-mono"
+                            >
+                              {`${deg}°`}
+                            </text>
+                          );
+                        })()
+                      ) : null}
+                    </g>
+                  );
+                })}
+              </g>
+            ) : null}
+
             {/* Astrolabe radial spokes & outer tick marks */}
             {axes.map((axis, idx) => {
               const angle = angleForAxis(idx);
               const outerPt = polarToCartesian(cx, cy, radius, angle);
               const tickEnd = polarToCartesian(cx, cy, radius + 5, angle);
-              const labelPt = polarToCartesian(cx, cy, radius + 16, angle);
+              const labelPt = polarToCartesian(
+                cx,
+                cy,
+                radius + (showDegreeBezel ? 27 : 16),
+                angle,
+              );
               const cos = Math.cos(angle);
               const sin = Math.sin(angle);
               const textAnchor = cos > 0.25 ? "start" : cos < -0.25 ? "end" : "middle";
@@ -2493,6 +2780,6 @@ export function StarRadarChart({
         rows={tableRows}
         visible={tableOpen}
       />
-    </figure>
+    </ChartFrame>
   );
 }

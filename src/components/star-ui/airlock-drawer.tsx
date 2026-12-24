@@ -1,6 +1,7 @@
-import React, { useEffect, useId, useRef } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useStarMotion } from "./star-provider";
 
 export interface AirlockDrawerProps {
   open: boolean;
@@ -41,7 +42,10 @@ export function AirlockDrawer({
   children,
   className,
 }: AirlockDrawerProps) {
+  const { isReduced } = useStarMotion();
   const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const prevOpenRef = useRef(false);
+  const [sealing, setSealing] = useState(false);
   const titleId = useId();
   const descId = useId();
 
@@ -57,6 +61,25 @@ export function AirlockDrawer({
       dialog.close();
     }
   }, [open]);
+
+  // Trigger a single converging dual-hatch interlock pulse on false -> true transition
+  useEffect(() => {
+    const wasOpen = prevOpenRef.current;
+    prevOpenRef.current = open;
+
+    if (!open) {
+      setSealing(false);
+      return;
+    }
+
+    if (!wasOpen && open && !isReduced) {
+      setSealing(true);
+      const timer = window.setTimeout(() => {
+        setSealing(false);
+      }, 850);
+      return () => window.clearTimeout(timer);
+    }
+  }, [open, isReduced]);
 
   // Native close event sync + stale returnValue reset
   useEffect(() => {
@@ -142,6 +165,48 @@ export function AirlockDrawer({
         }}
       />
 
+      {/* Converging Dual-Hatch Laser Interlock seam pulse */}
+      {open && sealing && !isReduced ? (
+        <>
+          <span
+            aria-hidden="true"
+            className={cn(
+              "star-airlock-seal-top pointer-events-none absolute z-20 forced-colors:hidden",
+              side === "bottom"
+                ? "inset-x-0 top-0 h-[2px]"
+                : side === "left"
+                  ? "top-0 right-0 h-1/2 w-[2px]"
+                  : "top-0 left-0 h-1/2 w-[2px]",
+            )}
+            style={{
+              background:
+                side === "bottom"
+                  ? "linear-gradient(90deg, transparent 0%, var(--star-accent) 28%, var(--star-spark) 50%, var(--star-accent-2) 72%, transparent 100%)"
+                  : "linear-gradient(180deg, transparent 0%, var(--star-accent) 55%, var(--star-spark) 100%)",
+              boxShadow: "0 0 18px color-mix(in oklab, var(--star-spark) 70%, transparent)",
+            }}
+          />
+          <span
+            aria-hidden="true"
+            className={cn(
+              "star-airlock-seal-bottom pointer-events-none absolute z-20 forced-colors:hidden",
+              side === "bottom"
+                ? "inset-x-0 bottom-0 h-[2px]"
+                : side === "left"
+                  ? "right-0 bottom-0 h-1/2 w-[2px]"
+                  : "bottom-0 left-0 h-1/2 w-[2px]",
+            )}
+            style={{
+              background:
+                side === "bottom"
+                  ? "linear-gradient(90deg, transparent 0%, var(--star-accent-2) 28%, var(--star-spark) 50%, var(--star-accent) 72%, transparent 100%)"
+                  : "linear-gradient(0deg, transparent 0%, var(--star-accent-2) 55%, var(--star-spark) 100%)",
+              boxShadow: "0 0 18px color-mix(in oklab, var(--star-spark) 70%, transparent)",
+            }}
+          />
+        </>
+      ) : null}
+
       {side === "bottom" ? (
         <div
           aria-hidden="true"
@@ -151,6 +216,13 @@ export function AirlockDrawer({
 
       <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[var(--star-border)] px-6 py-5">
         <div className="min-w-0 space-y-1">
+          <div
+            aria-hidden="true"
+            className="font-star-mono inline-flex items-center gap-1.5 text-[10px] font-medium tracking-[0.16em] text-[var(--star-accent)] uppercase opacity-85"
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--star-spark)]" />
+            <span>AIRLOCK · SEALED</span>
+          </div>
           <h2
             id={titleId}
             className="font-star-display text-xl font-semibold tracking-tight text-[var(--star-text)]"

@@ -219,7 +219,7 @@ export function ComponentPlayground({ jumpRequest }: ComponentPlaygroundProps = 
 
         {/* Main stage + props inspector + source code */}
         <div className="flex flex-col gap-5 lg:col-span-9">
-          <div className="overflow-hidden rounded-[var(--star-radius)] border border-[var(--star-hairline)] bg-[var(--star-plate)]">
+          <div className="star-surface-panel overflow-hidden rounded-[var(--star-radius)]">
             {/* Component header */}
             <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-[var(--star-hairline)] px-6 py-5">
               <div className="space-y-1.5">
@@ -241,7 +241,7 @@ export function ComponentPlayground({ jumpRequest }: ComponentPlaygroundProps = 
               <div className="relative flex min-h-[280px] items-center justify-center p-6 sm:p-10 xl:col-span-8">
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 opacity-[0.22]"
+                  className="pointer-events-none absolute inset-0 opacity-[0.14]"
                   style={{
                     backgroundImage:
                       "radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--star-border-strong) 70%, transparent) 1px, transparent 0)",

@@ -417,10 +417,16 @@ function MagnitudeRatingDemo({
   allowHalf,
   showValue,
   size,
+  spectralScale,
+  showDiffractionSpikes,
+  showApparentMagnitude,
 }: {
   allowHalf: boolean;
   showValue: boolean;
   size: "sm" | "md" | "lg";
+  spectralScale: boolean;
+  showDiffractionSpikes: boolean;
+  showApparentMagnitude: boolean;
 }) {
   const [val, setVal] = useState(3.5);
   return (
@@ -430,12 +436,19 @@ function MagnitudeRatingDemo({
       allowHalf={allowHalf}
       showValue={showValue}
       size={size}
+      spectralScale={spectralScale}
+      showDiffractionSpikes={showDiffractionSpikes}
+      showApparentMagnitude={showApparentMagnitude}
       labels={["暗弱", "可见", "清晰", "明亮", "极亮"]}
     />
   );
 }
 
-function ConstellationTourDemo() {
+function ConstellationTourDemo({
+  showConstellationTrail,
+}: {
+  showConstellationTrail: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const badge1 = useRef<HTMLDivElement | null>(null);
   const badge2 = useRef<HTMLDivElement | null>(null);
@@ -491,6 +504,7 @@ function ConstellationTourDemo() {
         steps={steps}
         open={open}
         onOpenChange={setOpen}
+        showConstellationTrail={showConstellationTrail}
       />
     </div>
   );
@@ -994,6 +1008,9 @@ export function SeeingScore({ value, setValue }) {
     controls: [
       { key: "allowHalf", label: "允许半星", type: "boolean", defaultValue: true },
       { key: "showValue", label: "显示数值标签", type: "boolean", defaultValue: true },
+      { key: "spectralScale", label: "哈佛光谱色阶", type: "boolean", defaultValue: true },
+      { key: "showDiffractionSpikes", label: "十字衍射芒", type: "boolean", defaultValue: true },
+      { key: "showApparentMagnitude", label: "视星等读数", type: "boolean", defaultValue: true },
       {
         key: "size",
         label: "星标尺寸",
@@ -1010,6 +1027,9 @@ export function SeeingScore({ value, setValue }) {
       <MagnitudeRatingDemo
         allowHalf={Boolean(p.allowHalf)}
         showValue={Boolean(p.showValue)}
+        spectralScale={Boolean(p.spectralScale)}
+        showDiffractionSpikes={Boolean(p.showDiffractionSpikes)}
+        showApparentMagnitude={Boolean(p.showApparentMagnitude)}
         size={p.size as "sm" | "md" | "lg"}
       />
     ),
@@ -1096,8 +1116,14 @@ export function PreviewActions() {
 export function Guide({ open, setOpen, steps }) {
   return <ConstellationTour open={open} onOpenChange={setOpen} steps={steps} />;
 }`,
-    controls: [],
-    renderPreview: () => <ConstellationTourDemo />,
+    controls: [
+      { key: "showConstellationTrail", label: "星座连线轨迹", type: "boolean", defaultValue: true },
+    ],
+    renderPreview: (p) => (
+      <ConstellationTourDemo
+        showConstellationTrail={Boolean(p.showConstellationTrail)}
+      />
+    ),
   },
 
   // Core (1)

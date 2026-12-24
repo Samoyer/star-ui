@@ -26,7 +26,6 @@
   --star-bg-elevated: #0a0d17;
   --star-surface: rgba(255, 255, 255, 0.028);
   --star-surface-elevated: rgba(16, 20, 34, 0.96);
-  --star-plate: #080b14;
   --star-border: rgba(226, 232, 255, 0.09);
   --star-border-strong: rgba(226, 232, 255, 0.18);
   --star-hairline: rgba(226, 232, 255, 0.08);
@@ -57,6 +56,24 @@
   --star-diff-del-bg: color-mix(in oklab, var(--star-danger) 13%, transparent);
   --star-diff-del-strong: color-mix(in oklab, var(--star-danger) 28%, transparent);
   --star-drop-marker: var(--star-accent);
+
+  /* P4 Doppler blueshift / redshift spectral tokens */
+  --star-doppler-blue: #38bdf8;
+  --star-doppler-blue-bg: color-mix(in oklab, #38bdf8 14%, transparent);
+  --star-doppler-blue-strong: color-mix(in oklab, #38bdf8 30%, transparent);
+  --star-doppler-red: #fb7185;
+  --star-doppler-red-bg: color-mix(in oklab, #fb7185 14%, transparent);
+  --star-doppler-red-strong: color-mix(in oklab, #fb7185 30%, transparent);
+
+  /* P5 surface material tokens (default: glass) */
+  --star-plate: color-mix(in oklab, var(--star-bg-elevated) 54%, transparent);
+  --star-panel-bg: color-mix(in oklab, var(--star-bg-elevated) 46%, transparent);
+  --star-panel-border: color-mix(in oklab, var(--star-border) 78%, transparent);
+  --star-panel-blur: 14px;
+  --star-panel-shadow: 0 18px 46px -28px rgba(0, 0, 0, 0.72), inset 0 1px 0 color-mix(in oklab, var(--star-spark) 12%, transparent);
+  --star-card-inset-bg: color-mix(in oklab, var(--star-bg-elevated) 46%, transparent);
+  --star-card-inset-border: color-mix(in oklab, var(--star-hairline-strong) 80%, transparent);
+  --star-corner-opacity: 0.75;
 }
 
 :root[data-star-theme="deep-space"] {
@@ -64,7 +81,6 @@
   --star-bg-elevated: #0a0d17;
   --star-surface: rgba(255, 255, 255, 0.028);
   --star-surface-elevated: rgba(16, 20, 34, 0.96);
-  --star-plate: #080b14;
   --star-border: rgba(226, 232, 255, 0.09);
   --star-border-strong: rgba(226, 232, 255, 0.18);
   --star-hairline: rgba(226, 232, 255, 0.08);
@@ -94,7 +110,6 @@
   --star-bg-elevated: #0e1016;
   --star-surface: rgba(246, 239, 226, 0.03);
   --star-surface-elevated: rgba(20, 21, 27, 0.96);
-  --star-plate: #0b0c11;
   --star-border: rgba(230, 200, 140, 0.11);
   --star-border-strong: rgba(230, 200, 140, 0.24);
   --star-hairline: rgba(230, 200, 140, 0.1);
@@ -124,7 +139,6 @@
   --star-bg-elevated: #110b1a;
   --star-surface: rgba(245, 240, 255, 0.03);
   --star-surface-elevated: rgba(22, 15, 32, 0.96);
-  --star-plate: #0d0915;
   --star-border: rgba(220, 200, 255, 0.1);
   --star-border-strong: rgba(220, 200, 255, 0.2);
   --star-hairline: rgba(220, 200, 255, 0.09);
@@ -154,7 +168,6 @@
   --star-bg-elevated: #08101a;
   --star-surface: rgba(230, 244, 255, 0.028);
   --star-surface-elevated: rgba(10, 20, 32, 0.96);
-  --star-plate: #070d15;
   --star-border: rgba(186, 230, 253, 0.1);
   --star-border-strong: rgba(186, 230, 253, 0.2);
   --star-hairline: rgba(186, 230, 253, 0.09);
@@ -181,6 +194,43 @@
 
 :root[data-star-motion="vivid"] {
   --star-glow-strength: 1.1;
+}
+
+/* P5 surface material modes (root + local element overrides) */
+:root[data-star-surface="glass"],
+[data-surface="glass"] {
+  --star-plate: color-mix(in oklab, var(--star-bg-elevated) 54%, transparent);
+  --star-panel-bg: color-mix(in oklab, var(--star-bg-elevated) 46%, transparent);
+  --star-panel-border: color-mix(in oklab, var(--star-border) 78%, transparent);
+  --star-panel-blur: 14px;
+  --star-panel-shadow: 0 18px 46px -28px rgba(0, 0, 0, 0.72), inset 0 1px 0 color-mix(in oklab, var(--star-spark) 12%, transparent);
+  --star-card-inset-bg: color-mix(in oklab, var(--star-bg-elevated) 46%, transparent);
+  --star-card-inset-border: color-mix(in oklab, var(--star-hairline-strong) 80%, transparent);
+  --star-corner-opacity: 0.75;
+}
+
+:root[data-star-surface="void"],
+[data-surface="void"] {
+  --star-plate: color-mix(in oklab, var(--star-bg) 18%, transparent);
+  --star-panel-bg: transparent;
+  --star-panel-border: transparent;
+  --star-panel-blur: 0px;
+  --star-panel-shadow: none;
+  --star-card-inset-bg: color-mix(in oklab, var(--star-bg) 48%, transparent);
+  --star-card-inset-border: color-mix(in oklab, var(--star-hairline) 75%, transparent);
+  --star-corner-opacity: 0.95;
+}
+
+:root[data-star-surface="plate"],
+[data-surface="plate"] {
+  --star-plate: color-mix(in oklab, var(--star-bg-elevated) 92%, black 8%);
+  --star-panel-bg: color-mix(in oklab, var(--star-bg-elevated) 90%, black 10%);
+  --star-panel-border: var(--star-hairline);
+  --star-panel-blur: 0px;
+  --star-panel-shadow: none;
+  --star-card-inset-bg: var(--star-surface);
+  --star-card-inset-border: var(--star-border);
+  --star-corner-opacity: 0.55;
 }
 
 @layer base {
@@ -1306,15 +1356,43 @@ details.star-accordion-details[open]::details-content {
 }
 
 .star-stream-cursor {
+  position: relative;
   display: inline-block;
   inline-size: 0.48em;
   block-size: 1.05em;
   margin-inline-start: 0.16em;
   vertical-align: -0.14em;
   border-radius: 1.5px;
-  background: linear-gradient(180deg, var(--star-spark) 0%, var(--star-accent) 100%);
-  box-shadow: 0 0 8px color-mix(in oklab, var(--star-accent) 68%, transparent);
+  background: linear-gradient(
+    180deg,
+    #ffffff 0%,
+    var(--star-spark) 26%,
+    var(--star-accent) 66%,
+    var(--star-accent-2) 100%
+  );
+  box-shadow:
+    0 0 6px color-mix(in oklab, var(--star-spark) 52%, transparent),
+    0 0 12px color-mix(in oklab, var(--star-accent) 56%, transparent);
   animation: star-cursor-blink 1.05s steps(1, end) infinite;
+}
+
+.star-stream-cursor::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-start: -0.06em;
+  inline-size: 0.36em;
+  block-size: 0.36em;
+  border-radius: 9999px;
+  transform: translate(-50%, 0) rotate(45deg);
+  background: radial-gradient(
+    circle,
+    #ffffff 0%,
+    color-mix(in oklab, var(--star-spark) 88%, var(--star-accent-2)) 55%,
+    transparent 100%
+  );
+  opacity: 0.85;
+  pointer-events: none;
 }
 
 /* Concentric Lagrange orbital rotation */
@@ -1514,6 +1592,261 @@ details.star-accordion-details[open]::details-content {
   cursor: grabbing !important;
 }
 
+/* P4 compositor-only micro-physics keyframes (transform & opacity only, WCAG < 3 flashes/s) */
+@keyframes star-diamond-ring-glint {
+  0% {
+    opacity: 0;
+    transform: scale(0.35) rotate(-18deg);
+  }
+  32% {
+    opacity: 1;
+    transform: scale(1.18) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.55) rotate(16deg);
+  }
+}
+
+.star-diamond-ring-glint {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: star-diamond-ring-glint 240ms var(--star-ease) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes star-protostar-glint {
+  0%, 100% {
+    opacity: 0.16;
+    transform: scale(0.72);
+  }
+  50% {
+    opacity: 0.88;
+    transform: scale(1.18);
+  }
+}
+
+.star-protostar-glint {
+  transform-origin: center;
+  animation: star-protostar-glint 3.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes star-waveguide-sweep {
+  0% {
+    opacity: 0;
+    transform: translateY(-100%) scaleY(0.6);
+  }
+  18% {
+    opacity: 0.95;
+    transform: translateY(-30%) scaleY(1);
+  }
+  80% {
+    opacity: 0.65;
+    transform: translateY(140%) scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(220%) scaleY(0.7);
+  }
+}
+
+.star-waveguide-sweep {
+  transform-origin: center top;
+  animation: star-waveguide-sweep 900ms var(--star-ease) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes star-airlock-seal-top {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -100%, 0) scaleY(0.8);
+  }
+  22% {
+    opacity: 1;
+    transform: translate3d(0, -35%, 0) scaleY(1);
+  }
+  62% {
+    opacity: 0.95;
+    transform: translate3d(0, 0, 0) scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scaleY(0.92);
+  }
+}
+
+@keyframes star-airlock-seal-bottom {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 100%, 0) scaleY(0.8);
+  }
+  22% {
+    opacity: 1;
+    transform: translate3d(0, 35%, 0) scaleY(1);
+  }
+  62% {
+    opacity: 0.95;
+    transform: translate3d(0, 0, 0) scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scaleY(0.92);
+  }
+}
+
+.star-airlock-seal-top {
+  transform-origin: center bottom;
+  animation: star-airlock-seal-top 760ms var(--star-ease) forwards;
+  will-change: transform, opacity;
+}
+
+.star-airlock-seal-bottom {
+  transform-origin: center top;
+  animation: star-airlock-seal-bottom 760ms var(--star-ease) forwards;
+  will-change: transform, opacity;
+}
+
+/* P5 Surface material utilities & zero-WebGL ambient starfield */
+@keyframes star-ambient-breath {
+  0%, 100% {
+    opacity: 0.78;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes star-ambient-stars-breath {
+  0%, 100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.star-surface-panel {
+  position: relative;
+  background-color: var(--star-panel-bg);
+  border: 1px solid var(--star-panel-border);
+  -webkit-backdrop-filter: blur(var(--star-panel-blur));
+  backdrop-filter: blur(var(--star-panel-blur));
+  box-shadow: var(--star-panel-shadow);
+  transition:
+    background-color 220ms var(--star-ease),
+    border-color 220ms var(--star-ease),
+    box-shadow 220ms var(--star-ease);
+}
+
+.star-surface-panel::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 1px;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--star-hairline-strong) 18%,
+    color-mix(in oklab, var(--star-spark) 28%, var(--star-hairline-strong)) 50%,
+    var(--star-hairline-strong) 82%,
+    transparent
+  );
+  opacity: 0.9;
+}
+
+:root[data-star-surface="void"] .star-surface-panel:not([data-surface="glass"]):not([data-surface="plate"])::after,
+.star-surface-panel[data-surface="void"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 1px;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--star-hairline) 85%, transparent) 22%,
+    color-mix(in oklab, var(--star-accent) 26%, var(--star-hairline)) 50%,
+    color-mix(in oklab, var(--star-hairline) 85%, transparent) 78%,
+    transparent
+  );
+}
+
+.star-surface-card {
+  background-color: var(--star-card-inset-bg);
+  border: 1px solid var(--star-card-inset-border);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  transition:
+    background-color 180ms var(--star-ease),
+    border-color 180ms var(--star-ease);
+}
+
+.star-surface-card:hover {
+  border-color: var(--star-border-strong);
+}
+
+.star-fading-hairline {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--star-hairline-strong) 18%,
+    color-mix(in oklab, var(--star-accent) 36%, var(--star-hairline-strong)) 50%,
+    var(--star-hairline-strong) 82%,
+    transparent
+  );
+}
+
+.star-ambient-cosmos {
+  pointer-events: none;
+  background-image:
+    radial-gradient(64% 48% at 14% 12%, color-mix(in oklab, var(--star-nebula-1) 88%, transparent) 0%, transparent 68%),
+    radial-gradient(56% 44% at 86% 18%, color-mix(in oklab, var(--star-nebula-2) 82%, transparent) 0%, transparent 70%),
+    radial-gradient(62% 52% at 68% 82%, color-mix(in oklab, var(--star-nebula-3) 90%, transparent) 0%, transparent 72%),
+    radial-gradient(48% 40% at 24% 78%, color-mix(in oklab, var(--star-nebula-2) 55%, transparent) 0%, transparent 74%);
+  animation: star-ambient-breath 18s ease-in-out infinite;
+  will-change: opacity;
+}
+
+.star-ambient-stars {
+  pointer-events: none;
+  background-image:
+    radial-gradient(1.1px 1.1px at 18px 26px, color-mix(in oklab, var(--star-spark) 90%, white 10%) 0%, transparent 100%),
+    radial-gradient(1px 1px at 94px 138px, color-mix(in oklab, var(--star-text) 72%, transparent) 0%, transparent 100%),
+    radial-gradient(1.4px 1.4px at 172px 62px, color-mix(in oklab, var(--star-accent) 68%, white 32%) 0%, transparent 100%),
+    radial-gradient(1px 1px at 212px 194px, color-mix(in oklab, var(--star-text-muted) 65%, transparent) 0%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 46px 176px, color-mix(in oklab, var(--star-accent-2) 60%, white 40%) 0%, transparent 100%),
+    radial-gradient(1.6px 1.6px at 138px 24px, color-mix(in oklab, var(--star-spark) 88%, white 12%) 0%, transparent 100%),
+    radial-gradient(1px 1px at 268px 118px, color-mix(in oklab, var(--star-text) 62%, transparent) 0%, transparent 100%),
+    radial-gradient(1.3px 1.3px at 314px 236px, color-mix(in oklab, var(--star-accent) 55%, white 45%) 0%, transparent 100%),
+    radial-gradient(1px 1px at 78px 282px, color-mix(in oklab, var(--star-text-muted) 58%, transparent) 0%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 388px 84px, color-mix(in oklab, var(--star-spark) 80%, white 20%) 0%, transparent 100%),
+    radial-gradient(1px 1px at 242px 322px, color-mix(in oklab, var(--star-text) 66%, transparent) 0%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 442px 264px, color-mix(in oklab, var(--star-accent-2) 56%, white 44%) 0%, transparent 100%);
+  background-repeat: repeat;
+  background-size:
+    233px 227px,
+    233px 227px,
+    233px 227px,
+    233px 227px,
+    311px 293px,
+    311px 293px,
+    311px 293px,
+    373px 349px,
+    373px 349px,
+    461px 419px,
+    461px 419px,
+    461px 419px;
+  animation: star-ambient-stars-breath 14s ease-in-out infinite;
+  will-change: opacity;
+}
+
 /* Reduced motion: both user toggle and OS setting */
 [data-star-motion="reduced"] .star-spectral-progress {
   --star-spectral-duration: 10s;
@@ -1612,6 +1945,30 @@ details.star-accordion-details[open]::details-content {
 [data-star-motion="reduced"] .star-diff-line,
 [data-star-motion="reduced"] .star-diff-line-add,
 [data-star-motion="reduced"] .star-diff-line-del {
+  transition: none;
+}
+
+[data-star-motion="reduced"] .star-diamond-ring-glint,
+[data-star-motion="reduced"] .star-waveguide-sweep,
+[data-star-motion="reduced"] .star-airlock-seal-top,
+[data-star-motion="reduced"] .star-airlock-seal-bottom {
+  animation: none;
+  opacity: 0;
+}
+
+[data-star-motion="reduced"] .star-protostar-glint {
+  animation: none;
+  opacity: 0.35;
+}
+
+[data-star-motion="reduced"] .star-ambient-cosmos,
+[data-star-motion="reduced"] .star-ambient-stars {
+  animation: none;
+  opacity: 1;
+}
+
+[data-star-motion="reduced"] .star-surface-panel,
+[data-star-motion="reduced"] .star-surface-card {
   transition: none;
 }
 
@@ -1716,6 +2073,30 @@ details.star-accordion-details[open]::details-content {
   .star-diff-line-del {
     transition: none;
   }
+
+  .star-diamond-ring-glint,
+  .star-waveguide-sweep,
+  .star-airlock-seal-top,
+  .star-airlock-seal-bottom {
+    animation: none;
+    opacity: 0;
+  }
+
+  .star-protostar-glint {
+    animation: none;
+    opacity: 0.35;
+  }
+
+  .star-ambient-cosmos,
+  .star-ambient-stars {
+    animation: none;
+    opacity: 1;
+  }
+
+  .star-surface-panel,
+  .star-surface-card {
+    transition: none;
+  }
 }
 
 /* Forced Colors / High Contrast Mode support */
@@ -1804,6 +2185,10 @@ details.star-accordion-details[open]::details-content {
     box-shadow: none;
   }
 
+  .star-stream-cursor::after {
+    display: none;
+  }
+
   .star-beam-dash {
     animation: none;
     stroke: CanvasText;
@@ -1862,5 +2247,50 @@ details.star-accordion-details[open]::details-content {
   .star-diff-line-del {
     outline: 1px dashed CanvasText;
     outline-offset: -1px;
+  }
+
+  .star-diff-line[data-palette="doppler"][data-diff="add"] {
+    outline: 1.5px solid Highlight;
+    outline-offset: -1.5px;
+    border-inline-start: 3px solid Highlight;
+  }
+
+  .star-diff-line[data-palette="doppler"][data-diff="del"] {
+    outline: 1.5px dashed CanvasText;
+    outline-offset: -1.5px;
+    border-inline-start: 3px dashed CanvasText;
+  }
+
+  .star-diamond-ring-glint,
+  .star-protostar-glint,
+  .star-waveguide-sweep,
+  .star-airlock-seal-top,
+  .star-airlock-seal-bottom {
+    animation: none;
+    display: none;
+  }
+
+  .star-surface-panel,
+  .star-surface-card {
+    border-color: CanvasText;
+    background: Canvas;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  .star-surface-panel::before,
+  .star-surface-panel::after {
+    display: none;
+  }
+
+  .star-fading-hairline {
+    background: CanvasText;
+  }
+
+  .star-ambient-cosmos,
+  .star-ambient-stars {
+    display: none;
+    animation: none;
   }
 }

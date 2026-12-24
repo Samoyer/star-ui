@@ -575,9 +575,11 @@ function PhaseSegmentedDemo({ size }: { size: "sm" | "md" | "lg" }) {
 function LaunchCodeInputDemo({
   mask,
   showError,
+  showConstellationChain,
 }: {
   mask: boolean;
   showError: boolean;
+  showConstellationChain: boolean;
 }) {
   const { notify } = useStarToast();
   const [code, setCode] = useState("482");
@@ -588,6 +590,7 @@ function LaunchCodeInputDemo({
         helperText="支持直接粘贴 6 位数字，完成后触发扫描光带"
         separatorAt={3}
         mask={mask}
+        showConstellationChain={showConstellationChain}
         value={code}
         onChange={setCode}
         error={showError ? "口令校验未通过，请重新输入。" : undefined}
@@ -1449,9 +1452,14 @@ export function VerifyCode() {
     controls: [
       { key: "mask", label: "掩码隐藏输入", type: "boolean", defaultValue: false },
       { key: "showError", label: "触发错误震动态", type: "boolean", defaultValue: false },
+      { key: "showConstellationChain", label: "星座锁链轨迹", type: "boolean", defaultValue: true },
     ],
     renderPreview: (p) => (
-      <LaunchCodeInputDemo mask={Boolean(p.mask)} showError={Boolean(p.showError)} />
+      <LaunchCodeInputDemo
+        mask={Boolean(p.mask)}
+        showError={Boolean(p.showError)}
+        showConstellationChain={Boolean(p.showConstellationChain)}
+      />
     ),
   },
   {

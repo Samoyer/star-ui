@@ -4,9 +4,10 @@ import { cn } from "@/lib/cn";
 import { StarButton } from "./star-button";
 import { StarCopyButton } from "./star-button-group";
 import { tokenizeCode, TOKEN_CLASSES } from "./star-chart-code";
-import { useStarMotion } from "./star-provider";
+import { useStarMotion, type StarSurfaceStyle } from "./star-provider";
 
 export type SpectrumDiffViewMode = "split" | "unified";
+export type SpectrumDiffPalette = "doppler" | "classic";
 
 export interface SpectrumDiffLine {
   type: "context" | "add" | "del";
@@ -31,11 +32,16 @@ export interface SpectrumDiffViewerProps {
   viewMode?: SpectrumDiffViewMode;
   defaultViewMode?: SpectrumDiffViewMode;
   onViewModeChange?: (mode: SpectrumDiffViewMode) => void;
+  palette?: SpectrumDiffPalette;
+  defaultPalette?: SpectrumDiffPalette;
+  onPaletteChange?: (palette: SpectrumDiffPalette) => void;
+  showMinimap?: boolean;
   contextLines?: number;
   copyable?: boolean;
   maxHeight?: number | string;
   showLineNumbers?: boolean;
   showHeader?: boolean;
+  surface?: StarSurfaceStyle;
   className?: string;
 }
 
@@ -477,6 +483,7 @@ function renderHighlightedLine(
   content: string,
   language: string,
   lineType: SpectrumDiffLine["type"],
+  palette: SpectrumDiffPalette,
   mask?: Uint8Array,
 ): React.ReactNode {
   if (content.length === 0) {
@@ -484,11 +491,18 @@ function renderHighlightedLine(
   }
 
   const tokens = tokenizeCode(content, language, "code");
+  const isDoppler = palette === "doppler";
   const strongClass =
     lineType === "add"
-      ? "rounded-[2px] bg-[var(--star-diff-add-strong)] forced-colors:outline forced-colors:outline-1 forced-colors:outline-[Highlight]"
+      ? cn(
+          "rounded-[2px] forced-colors:outline forced-colors:outline-1 forced-colors:outline-[Highlight]",
+          isDoppler ? "bg-[var(--star-doppler-blue-strong)]" : "bg-[var(--star-diff-add-strong)]",
+        )
       : lineType === "del"
-        ? "rounded-[2px] bg-[var(--star-diff-del-strong)] forced-colors:outline forced-colors:outline-1 forced-colors:outline-[CanvasText]"
+        ? cn(
+            "rounded-[2px] forced-colors:outline forced-colors:outline-1 forced-colors:outline-[CanvasText]",
+            isDoppler ? "bg-[var(--star-doppler-red-strong)]" : "bg-[var(--star-diff-del-strong)]",
+          )
         : "";
 
   const nodes: React.ReactNode[] = [];
@@ -536,19 +550,40 @@ export function SpectrumDiffViewer({
   viewMode: controlledViewMode,
   defaultViewMode = "unified",
   onViewModeChange,
+  palette: controlledPalette,
+  defaultPalette = "doppler",
+  onPaletteChange,
+  showMinimap = true,
   contextLines = 3,
   copyable = true,
   maxHeight = 460,
   showLineNumbers = true,
   showHeader = true,
+  surface,
   className,
 }: SpectrumDiffViewerProps) {
   const { isReduced } = useStarMotion();
   const [internalViewMode, setInternalViewMode] = useState<SpectrumDiffViewMode>(defaultViewMode);
+  const [internalPalette, setInternalPalette] = useState<SpectrumDiffPalette>(defaultPalette);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
+  const viewportRef = React.useRef<HTMLDivElement | null>(null);
+  const hunkRefs = React.useRef<Map<string, HTMLElement>>(new Map());
+  const scrollTimerRef = React.useRef<number | null>(null);
+
+  React.useEffect(() => {
+    return () => {
+      if (scrollTimerRef.current !== null) {
+        window.clearTimeout(scrollTimerRef.current);
+      }
+    };
+  }, []);
 
   const isControlledMode = controlledViewMode !== undefined;
   const viewMode = isControlledMode ? controlledViewMode : internalViewMode;
+
+  const isControlledPalette = controlledPalette !== undefined;
+  const activePalette = isControlledPalette ? controlledPalette : internalPalette;
+  const isDoppler = activePalette === "doppler";
 
   const setViewMode = (next: SpectrumDiffViewMode) => {
     if (!isControlledMode) {
@@ -557,9 +592,65 @@ export function SpectrumDiffViewer({
     onViewModeChange?.(next);
   };
 
+  const togglePalette = () => {
+    const next: SpectrumDiffPalette = activePalette === "doppler" ? "classic" : "doppler";
+    if (!isControlledPalette) {
+      setInternalPalette(next);
+    }
+    onPaletteChange?.(next);
+  };
+
+  const setHunkRef = React.useCallback((id: string, node: HTMLElement | null) => {
+    if (node) {
+      hunkRefs.current.set(id, node);
+    } else {
+      hunkRefs.current.delete(id);
+    }
+  }, []);
+
   const diffLines = useMemo(() => computeLineDiff(original, modified), [original, modified]);
   const masksMap = useMemo(() => buildInlineMasksMap(diffLines), [diffLines]);
   const hunks = useMemo(() => buildHunks(diffLines, contextLines), [diffLines, contextLines]);
+
+  const minimapBands = useMemo(() => {
+    const total = diffLines.length;
+    if (total === 0) return [];
+    const bands: Array<{
+      hunkId: string;
+      kind: SpectrumDiffHunk["kind"];
+      topPct: number;
+      heightPct: number;
+      added: number;
+      deleted: number;
+      dominant: "add" | "del" | "mixed";
+    }> = [];
+    let offset = 0;
+    for (const hunk of hunks) {
+      let added = 0;
+      let deleted = 0;
+      for (const line of hunk.lines) {
+        if (line.type === "add") added += 1;
+        else if (line.type === "del") deleted += 1;
+      }
+      if (added > 0 || deleted > 0) {
+        const topPct = (offset / total) * 100;
+        const rawHeightPct = (hunk.lines.length / total) * 100;
+        const heightPct = Math.max(4, Math.min(100 - topPct, rawHeightPct));
+        const dominant = added > 0 && deleted > 0 ? "mixed" : added > 0 ? "add" : "del";
+        bands.push({
+          hunkId: hunk.id,
+          kind: hunk.kind,
+          topPct,
+          heightPct,
+          added,
+          deleted,
+          dominant,
+        });
+      }
+      offset += hunk.lines.length;
+    }
+    return bands;
+  }, [diffLines.length, hunks]);
 
   const stats = useMemo(() => {
     let added = 0;
@@ -579,23 +670,51 @@ export function SpectrumDiffViewer({
     });
   };
 
+  const jumpToHunk = (hunkId: string, kind: SpectrumDiffHunk["kind"]) => {
+    const shouldExpand = kind === "collapse" && !expandedIds.has(hunkId);
+    if (shouldExpand) {
+      expandHunk(hunkId);
+    }
+
+    const performScroll = () => {
+      const target = hunkRefs.current.get(hunkId);
+      const viewport = viewportRef.current;
+      const behavior: ScrollBehavior = isReduced ? "auto" : "smooth";
+      if (target && typeof target.scrollIntoView === "function") {
+        target.scrollIntoView({ behavior, block: "nearest" });
+      } else if (target && viewport && typeof viewport.scrollTo === "function") {
+        viewport.scrollTo({ top: target.offsetTop, behavior });
+      } else if (target && viewport) {
+        viewport.scrollTop = target.offsetTop;
+      }
+    };
+
+    if (shouldExpand) {
+      if (scrollTimerRef.current !== null) {
+        window.clearTimeout(scrollTimerRef.current);
+      }
+      scrollTimerRef.current = window.setTimeout(() => {
+        scrollTimerRef.current = null;
+        performScroll();
+      }, 0);
+    } else {
+      performScroll();
+    }
+  };
+
   const maxHeightValue = typeof maxHeight === "number" ? `${maxHeight}px` : maxHeight;
   const trimmedModified = useMemo(() => modified.replace(/\n$/, ""), [modified]);
 
   return (
     <div
       data-view-mode={viewMode}
+      data-palette={activePalette}
+      data-surface={surface}
       className={cn(
-        "relative w-full min-w-0 max-w-full overflow-hidden rounded-[var(--star-radius)] border border-[var(--star-hairline)] bg-[color-mix(in_oklab,var(--star-bg)_76%,black)] forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]",
+        "star-surface-panel w-full min-w-0 max-w-full overflow-hidden rounded-[var(--star-radius)] forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]",
         className,
       )}
     >
-      {/* Top corona hairline */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-4 top-0 z-10 h-px bg-gradient-to-r from-transparent via-[color-mix(in_oklab,var(--star-accent)_42%,transparent)] to-transparent forced-colors:hidden"
-      />
-
       {showHeader ? (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--star-hairline)] bg-[var(--star-surface)] px-3.5 py-2 forced-colors:border-[CanvasText]">
           <div className="flex min-w-0 items-center gap-2">
@@ -621,10 +740,24 @@ export function SpectrumDiffViewer({
                 </span>
               ) : (
                 <>
-                  <span className="rounded-md border border-[color-mix(in_oklab,var(--star-success)_35%,transparent)] bg-[var(--star-diff-add-bg)] px-1.5 py-0.5 text-[var(--star-success)] forced-colors:border-[CanvasText] forced-colors:text-[CanvasText]">
+                  <span
+                    className={cn(
+                      "rounded-md border px-1.5 py-0.5 forced-colors:border-[CanvasText] forced-colors:text-[CanvasText]",
+                      isDoppler
+                        ? "border-[color-mix(in_oklab,var(--star-doppler-blue)_38%,transparent)] bg-[var(--star-doppler-blue-bg)] text-[var(--star-doppler-blue)]"
+                        : "border-[color-mix(in_oklab,var(--star-success)_35%,transparent)] bg-[var(--star-diff-add-bg)] text-[var(--star-success)]",
+                    )}
+                  >
                     +{stats.added}
                   </span>
-                  <span className="rounded-md border border-[color-mix(in_oklab,var(--star-danger)_35%,transparent)] bg-[var(--star-diff-del-bg)] px-1.5 py-0.5 text-[var(--star-danger)] forced-colors:border-[CanvasText] forced-colors:text-[CanvasText]">
+                  <span
+                    className={cn(
+                      "rounded-md border px-1.5 py-0.5 forced-colors:border-[CanvasText] forced-colors:text-[CanvasText]",
+                      isDoppler
+                        ? "border-[color-mix(in_oklab,var(--star-doppler-red)_38%,transparent)] bg-[var(--star-doppler-red-bg)] text-[var(--star-doppler-red)]"
+                        : "border-[color-mix(in_oklab,var(--star-danger)_35%,transparent)] bg-[var(--star-diff-del-bg)] text-[var(--star-danger)]",
+                    )}
+                  >
                     -{stats.deleted}
                   </span>
                 </>
@@ -632,7 +765,39 @@ export function SpectrumDiffViewer({
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex flex-wrap shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              aria-pressed={isDoppler}
+              aria-label={isDoppler ? "切换为经典谱配色（当前：多普勒谱）" : "切换为多普勒谱配色（当前：经典谱）"}
+              onClick={togglePalette}
+              className={cn(
+                "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[var(--star-radius-control)] border border-[var(--star-hairline)] bg-[color-mix(in_oklab,var(--star-bg-elevated)_85%,transparent)] px-2 text-[11px] font-medium whitespace-nowrap",
+                !isReduced && "transition-colors duration-150",
+                "hover:border-[var(--star-border-strong)] hover:text-[var(--star-text)]",
+                isDoppler
+                  ? "text-[var(--star-doppler-blue)]"
+                  : "text-[var(--star-text-muted)]",
+                "forced-colors:border-[ButtonText] forced-colors:text-[ButtonText]",
+              )}
+            >
+              <span aria-hidden="true" className="inline-flex items-center gap-0.5">
+                <span
+                  className={cn(
+                    "h-1.5 w-1.5 rounded-full",
+                    isDoppler ? "bg-[var(--star-doppler-blue)]" : "bg-[var(--star-success)]",
+                  )}
+                />
+                <span
+                  className={cn(
+                    "h-1.5 w-1.5 rounded-full",
+                    isDoppler ? "bg-[var(--star-doppler-red)]" : "bg-[var(--star-danger)]",
+                  )}
+                />
+              </span>
+              <span>{isDoppler ? "多普勒谱" : "经典谱"}</span>
+            </button>
+
             <div
               role="group"
               aria-label="差异视图模式"
@@ -684,234 +849,312 @@ export function SpectrumDiffViewer({
         </div>
       ) : null}
 
-      {/* Scrollable diff viewport */}
-      <div
-        style={{
-          maxHeight: maxHeightValue,
-          scrollbarWidth: "thin",
-          scrollbarColor: "var(--star-border-strong) transparent",
-        }}
-        className="star-scroll-area w-full min-w-0 overflow-x-auto overflow-y-auto font-star-mono text-[12.5px] leading-[1.65]"
-      >
-        {diffLines.length === 0 ? (
-          <div className="px-4 py-6 text-center font-sans text-xs text-[var(--star-text-muted)]">
-            暂无代码内容可比对
-          </div>
-        ) : viewMode === "unified" ? (
-          <div className="min-w-max py-1.5">
-            {hunks.map((hunk) => {
-              const isCollapsed = hunk.kind === "collapse" && !expandedIds.has(hunk.id);
-              if (isCollapsed) {
-                return (
-                  <div
-                    key={hunk.id}
-                    className="my-1 border-y border-[var(--star-hairline)] bg-[color-mix(in_oklab,var(--star-accent)_6%,transparent)] px-3 py-1"
-                  >
-                    <StarButton
-                      variant="celestial"
-                      size="sm"
-                      onClick={() => expandHunk(hunk.id)}
-                      leftIcon={<ChevronRight className="h-3.5 w-3.5 text-[var(--star-accent)]" aria-hidden="true" />}
-                      className="h-6 px-2 font-star-mono text-[11.5px] text-[var(--star-text-muted)] hover:text-[var(--star-text)]"
-                    >
-                      展开 {hunk.lines.length} 行未变更
-                    </StarButton>
-                  </div>
-                );
-              }
-
-              return (
-                <React.Fragment key={hunk.id}>
-                  {hunk.kind === "collapse" ? (
-                    <div className="border-y border-[var(--star-hairline)] bg-[color-mix(in_oklab,var(--star-accent)_4%,transparent)] px-4 py-0.5 text-[11px] text-[var(--star-text-faint)]">
-                      <ChevronDown className="mr-1 inline h-3 w-3 align-text-bottom" aria-hidden="true" />
-                      已展开 {hunk.lines.length} 行未变更上下文
-                    </div>
-                  ) : null}
-                  {hunk.lines.map((line, lineIdx) => {
-                    const isAdd = line.type === "add";
-                    const isDel = line.type === "del";
-                    const mask = masksMap.get(line);
-                    return (
-                      <div
-                        key={`${hunk.id}-${lineIdx}`}
-                        data-diff-type={line.type}
-                        data-diff={line.type}
-                        className={cn(
-                          "star-diff-line flex items-stretch px-2",
-                          isAdd &&
-                            "star-diff-line-add bg-[var(--star-diff-add-bg)] shadow-[inset_2px_0_0_var(--star-success)]",
-                          isDel &&
-                            "star-diff-line-del bg-[var(--star-diff-del-bg)] shadow-[inset_2px_0_0_var(--star-danger)]",
-                        )}
-                      >
-                        {showLineNumbers ? (
-                          <>
-                            <span
-                              aria-hidden="true"
-                              className="w-9 shrink-0 pr-2 text-right text-[var(--star-text-faint)] select-none"
-                            >
-                              {line.oldLineNumber ?? ""}
-                            </span>
-                            <span
-                              aria-hidden="true"
-                              className="w-9 shrink-0 pr-2 text-right text-[var(--star-text-faint)] select-none"
-                            >
-                              {line.newLineNumber ?? ""}
-                            </span>
-                          </>
-                        ) : null}
-                        <span
-                          aria-hidden="true"
-                          className={cn(
-                            "w-5 shrink-0 text-center font-semibold select-none",
-                            isAdd && "text-[var(--star-success)] forced-colors:text-[CanvasText]",
-                            isDel && "text-[var(--star-danger)] forced-colors:text-[CanvasText]",
-                            !isAdd && !isDel && "text-transparent",
-                          )}
-                        >
-                          {isAdd ? "+" : isDel ? "-" : " "}
-                        </span>
-                        <span className="sr-only">
-                          {isAdd ? "新增：" : isDel ? "删除：" : ""}
-                        </span>
-                        <span className="flex-1 pr-4 whitespace-pre">
-                          {renderHighlightedLine(line.content, language, line.type, mask)}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </React.Fragment>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="min-w-[640px] py-1.5">
-            {hunks.map((hunk) => {
-              const isCollapsed = hunk.kind === "collapse" && !expandedIds.has(hunk.id);
-              if (isCollapsed) {
-                return (
-                  <div
-                    key={hunk.id}
-                    className="my-1 border-y border-[var(--star-hairline)] bg-[color-mix(in_oklab,var(--star-accent)_6%,transparent)] px-3 py-1"
-                  >
-                    <StarButton
-                      variant="celestial"
-                      size="sm"
-                      onClick={() => expandHunk(hunk.id)}
-                      leftIcon={<ChevronRight className="h-3.5 w-3.5 text-[var(--star-accent)]" aria-hidden="true" />}
-                      className="h-6 px-2 font-star-mono text-[11.5px] text-[var(--star-text-muted)] hover:text-[var(--star-text)]"
-                    >
-                      展开 {hunk.lines.length} 行未变更
-                    </StarButton>
-                  </div>
-                );
-              }
-
-              const splitRows = buildSplitRows(hunk.lines, masksMap);
-              return (
-                <React.Fragment key={hunk.id}>
-                  {hunk.kind === "collapse" ? (
-                    <div className="border-y border-[var(--star-hairline)] bg-[color-mix(in_oklab,var(--star-accent)_4%,transparent)] px-4 py-0.5 text-[11px] text-[var(--star-text-faint)]">
-                      <ChevronDown className="mr-1 inline h-3 w-3 align-text-bottom" aria-hidden="true" />
-                      已展开 {hunk.lines.length} 行未变更上下文
-                    </div>
-                  ) : null}
-                  {splitRows.map((row, rowIdx) => (
+      {/* Scrollable diff viewport + Spectral Barcode Minimap */}
+      <div className="relative flex min-w-0 items-stretch">
+        <div
+          ref={viewportRef}
+          style={{
+            maxHeight: maxHeightValue,
+            scrollbarWidth: "thin",
+            scrollbarColor: "var(--star-border-strong) transparent",
+          }}
+          className="star-scroll-area min-w-0 flex-1 overflow-x-auto overflow-y-auto bg-[color-mix(in_oklab,var(--star-bg)_68%,transparent)] font-star-mono text-[12.5px] leading-[1.65] forced-colors:bg-[Canvas]"
+        >
+          {diffLines.length === 0 ? (
+            <div className="px-4 py-6 text-center font-sans text-xs text-[var(--star-text-muted)]">
+              暂无代码内容可比对
+            </div>
+          ) : viewMode === "unified" ? (
+            <div className="min-w-max py-1.5">
+              {hunks.map((hunk) => {
+                const isCollapsed = hunk.kind === "collapse" && !expandedIds.has(hunk.id);
+                if (isCollapsed) {
+                  return (
                     <div
-                      key={`${hunk.id}-split-${rowIdx}`}
-                      className="grid grid-cols-2 divide-x divide-[var(--star-hairline)]"
+                      key={hunk.id}
+                      ref={(node) => setHunkRef(hunk.id, node)}
+                      className="my-1 border-y border-[var(--star-hairline)] bg-[color-mix(in_oklab,var(--star-accent)_6%,transparent)] px-3 py-1"
                     >
-                      {/* Left (Original) */}
-                      <div
-                        data-diff-type={row.oldLine?.type}
-                        data-diff={row.oldLine?.type}
-                        className={cn(
-                          "star-diff-line flex min-w-0 items-stretch px-2",
-                          row.oldLine?.type === "del" &&
-                            "star-diff-line-del bg-[var(--star-diff-del-bg)] shadow-[inset_2px_0_0_var(--star-danger)]",
-                          !row.oldLine && "bg-[color-mix(in_oklab,var(--star-text)_2%,transparent)]",
-                        )}
+                      <StarButton
+                        variant="celestial"
+                        size="sm"
+                        onClick={() => expandHunk(hunk.id)}
+                        leftIcon={<ChevronRight className="h-3.5 w-3.5 text-[var(--star-accent)]" aria-hidden="true" />}
+                        className="h-6 px-2 font-star-mono text-[11.5px] text-[var(--star-text-muted)] hover:text-[var(--star-text)]"
                       >
-                        {showLineNumbers ? (
-                          <span
-                            aria-hidden="true"
-                            className="w-8 shrink-0 pr-2 text-right text-[var(--star-text-faint)] select-none"
-                          >
-                            {row.oldLine?.oldLineNumber ?? ""}
-                          </span>
-                        ) : null}
-                        <span
-                          aria-hidden="true"
-                          className={cn(
-                            "w-4 shrink-0 text-center font-semibold select-none",
-                            row.oldLine?.type === "del"
-                              ? "text-[var(--star-danger)] forced-colors:text-[CanvasText]"
-                              : "text-transparent",
-                          )}
-                        >
-                          {row.oldLine?.type === "del" ? "-" : " "}
-                        </span>
-                        <span className="min-w-0 flex-1 pr-2 break-words whitespace-pre-wrap">
-                          {row.oldLine
-                            ? renderHighlightedLine(
-                                row.oldLine.content,
-                                language,
-                                row.oldLine.type,
-                                row.oldMask,
-                              )
-                            : "\u00A0"}
-                        </span>
-                      </div>
-
-                      {/* Right (Modified) */}
-                      <div
-                        data-diff-type={row.newLine?.type}
-                        data-diff={row.newLine?.type}
-                        className={cn(
-                          "star-diff-line flex min-w-0 items-stretch px-2",
-                          row.newLine?.type === "add" &&
-                            "star-diff-line-add bg-[var(--star-diff-add-bg)] shadow-[inset_2px_0_0_var(--star-success)]",
-                          !row.newLine && "bg-[color-mix(in_oklab,var(--star-text)_2%,transparent)]",
-                        )}
-                      >
-                        {showLineNumbers ? (
-                          <span
-                            aria-hidden="true"
-                            className="w-8 shrink-0 pr-2 text-right text-[var(--star-text-faint)] select-none"
-                          >
-                            {row.newLine?.newLineNumber ?? ""}
-                          </span>
-                        ) : null}
-                        <span
-                          aria-hidden="true"
-                          className={cn(
-                            "w-4 shrink-0 text-center font-semibold select-none",
-                            row.newLine?.type === "add"
-                              ? "text-[var(--star-success)] forced-colors:text-[CanvasText]"
-                              : "text-transparent",
-                          )}
-                        >
-                          {row.newLine?.type === "add" ? "+" : " "}
-                        </span>
-                        <span className="min-w-0 flex-1 pr-2 break-words whitespace-pre-wrap">
-                          {row.newLine
-                            ? renderHighlightedLine(
-                                row.newLine.content,
-                                language,
-                                row.newLine.type,
-                                row.newMask,
-                              )
-                            : "\u00A0"}
-                        </span>
-                      </div>
+                        展开 {hunk.lines.length} 行未变更
+                      </StarButton>
                     </div>
-                  ))}
-                </React.Fragment>
+                  );
+                }
+
+                return (
+                  <div key={hunk.id} ref={(node) => setHunkRef(hunk.id, node)} data-hunk-id={hunk.id}>
+                    {hunk.kind === "collapse" ? (
+                      <div className="border-y border-[var(--star-hairline)] bg-[color-mix(in_oklab,var(--star-accent)_4%,transparent)] px-4 py-0.5 text-[11px] text-[var(--star-text-faint)]">
+                        <ChevronDown className="mr-1 inline h-3 w-3 align-text-bottom" aria-hidden="true" />
+                        已展开 {hunk.lines.length} 行未变更上下文
+                      </div>
+                    ) : null}
+                    {hunk.lines.map((line, lineIdx) => {
+                      const isAdd = line.type === "add";
+                      const isDel = line.type === "del";
+                      const mask = masksMap.get(line);
+                      return (
+                        <div
+                          key={`${hunk.id}-${lineIdx}`}
+                          data-diff-type={line.type}
+                          data-diff={line.type}
+                          data-palette={activePalette}
+                          className={cn(
+                            "star-diff-line flex items-stretch px-2",
+                            isAdd &&
+                              (isDoppler
+                                ? "star-diff-line-add bg-[var(--star-doppler-blue-bg)] shadow-[inset_2px_0_0_var(--star-doppler-blue)]"
+                                : "star-diff-line-add bg-[var(--star-diff-add-bg)] shadow-[inset_2px_0_0_var(--star-success)]"),
+                            isDel &&
+                              (isDoppler
+                                ? "star-diff-line-del bg-[var(--star-doppler-red-bg)] shadow-[inset_2px_0_0_var(--star-doppler-red)]"
+                                : "star-diff-line-del bg-[var(--star-diff-del-bg)] shadow-[inset_2px_0_0_var(--star-danger)]"),
+                          )}
+                        >
+                          {showLineNumbers ? (
+                            <>
+                              <span
+                                aria-hidden="true"
+                                className="w-9 shrink-0 pr-2 text-right text-[var(--star-text-faint)] select-none"
+                              >
+                                {line.oldLineNumber ?? ""}
+                              </span>
+                              <span
+                                aria-hidden="true"
+                                className="w-9 shrink-0 pr-2 text-right text-[var(--star-text-faint)] select-none"
+                              >
+                                {line.newLineNumber ?? ""}
+                              </span>
+                            </>
+                          ) : null}
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              "w-5 shrink-0 text-center font-semibold select-none",
+                              isAdd &&
+                                cn(
+                                  isDoppler ? "text-[var(--star-doppler-blue)]" : "text-[var(--star-success)]",
+                                  "forced-colors:text-[CanvasText]",
+                                ),
+                              isDel &&
+                                cn(
+                                  isDoppler ? "text-[var(--star-doppler-red)]" : "text-[var(--star-danger)]",
+                                  "forced-colors:text-[CanvasText]",
+                                ),
+                              !isAdd && !isDel && "text-transparent",
+                            )}
+                          >
+                            {isAdd ? "+" : isDel ? "-" : " "}
+                          </span>
+                          <span className="sr-only">
+                            {isAdd ? "新增：" : isDel ? "删除：" : ""}
+                          </span>
+                          <span className="flex-1 pr-4 whitespace-pre">
+                            {renderHighlightedLine(line.content, language, line.type, activePalette, mask)}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="min-w-[640px] py-1.5">
+              {hunks.map((hunk) => {
+                const isCollapsed = hunk.kind === "collapse" && !expandedIds.has(hunk.id);
+                if (isCollapsed) {
+                  return (
+                    <div
+                      key={hunk.id}
+                      ref={(node) => setHunkRef(hunk.id, node)}
+                      className="my-1 border-y border-[var(--star-hairline)] bg-[color-mix(in_oklab,var(--star-accent)_6%,transparent)] px-3 py-1"
+                    >
+                      <StarButton
+                        variant="celestial"
+                        size="sm"
+                        onClick={() => expandHunk(hunk.id)}
+                        leftIcon={<ChevronRight className="h-3.5 w-3.5 text-[var(--star-accent)]" aria-hidden="true" />}
+                        className="h-6 px-2 font-star-mono text-[11.5px] text-[var(--star-text-muted)] hover:text-[var(--star-text)]"
+                      >
+                        展开 {hunk.lines.length} 行未变更
+                      </StarButton>
+                    </div>
+                  );
+                }
+
+                const splitRows = buildSplitRows(hunk.lines, masksMap);
+                return (
+                  <div key={hunk.id} ref={(node) => setHunkRef(hunk.id, node)} data-hunk-id={hunk.id}>
+                    {hunk.kind === "collapse" ? (
+                      <div className="border-y border-[var(--star-hairline)] bg-[color-mix(in_oklab,var(--star-accent)_4%,transparent)] px-4 py-0.5 text-[11px] text-[var(--star-text-faint)]">
+                        <ChevronDown className="mr-1 inline h-3 w-3 align-text-bottom" aria-hidden="true" />
+                        已展开 {hunk.lines.length} 行未变更上下文
+                      </div>
+                    ) : null}
+                    {splitRows.map((row, rowIdx) => (
+                      <div
+                        key={`${hunk.id}-split-${rowIdx}`}
+                        className="grid grid-cols-2 divide-x divide-[var(--star-hairline)]"
+                      >
+                        {/* Left (Original) */}
+                        <div
+                          data-diff-type={row.oldLine?.type}
+                          data-diff={row.oldLine?.type}
+                          data-palette={activePalette}
+                          className={cn(
+                            "star-diff-line flex min-w-0 items-stretch px-2",
+                            row.oldLine?.type === "del" &&
+                              (isDoppler
+                                ? "star-diff-line-del bg-[var(--star-doppler-red-bg)] shadow-[inset_2px_0_0_var(--star-doppler-red)]"
+                                : "star-diff-line-del bg-[var(--star-diff-del-bg)] shadow-[inset_2px_0_0_var(--star-danger)]"),
+                            !row.oldLine && "bg-[color-mix(in_oklab,var(--star-text)_2%,transparent)]",
+                          )}
+                        >
+                          {showLineNumbers ? (
+                            <span
+                              aria-hidden="true"
+                              className="w-8 shrink-0 pr-2 text-right text-[var(--star-text-faint)] select-none"
+                            >
+                              {row.oldLine?.oldLineNumber ?? ""}
+                            </span>
+                          ) : null}
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              "w-4 shrink-0 text-center font-semibold select-none",
+                              row.oldLine?.type === "del"
+                                ? cn(
+                                    isDoppler ? "text-[var(--star-doppler-red)]" : "text-[var(--star-danger)]",
+                                    "forced-colors:text-[CanvasText]",
+                                  )
+                                : "text-transparent",
+                            )}
+                          >
+                            {row.oldLine?.type === "del" ? "-" : " "}
+                          </span>
+                          <span className="min-w-0 flex-1 pr-2 break-words whitespace-pre-wrap">
+                            {row.oldLine
+                              ? renderHighlightedLine(
+                                  row.oldLine.content,
+                                  language,
+                                  row.oldLine.type,
+                                  activePalette,
+                                  row.oldMask,
+                                )
+                              : "\u00A0"}
+                          </span>
+                        </div>
+
+                        {/* Right (Modified) */}
+                        <div
+                          data-diff-type={row.newLine?.type}
+                          data-diff={row.newLine?.type}
+                          data-palette={activePalette}
+                          className={cn(
+                            "star-diff-line flex min-w-0 items-stretch px-2",
+                            row.newLine?.type === "add" &&
+                              (isDoppler
+                                ? "star-diff-line-add bg-[var(--star-doppler-blue-bg)] shadow-[inset_2px_0_0_var(--star-doppler-blue)]"
+                                : "star-diff-line-add bg-[var(--star-diff-add-bg)] shadow-[inset_2px_0_0_var(--star-success)]"),
+                            !row.newLine && "bg-[color-mix(in_oklab,var(--star-text)_2%,transparent)]",
+                          )}
+                        >
+                          {showLineNumbers ? (
+                            <span
+                              aria-hidden="true"
+                              className="w-8 shrink-0 pr-2 text-right text-[var(--star-text-faint)] select-none"
+                            >
+                              {row.newLine?.newLineNumber ?? ""}
+                            </span>
+                          ) : null}
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              "w-4 shrink-0 text-center font-semibold select-none",
+                              row.newLine?.type === "add"
+                                ? cn(
+                                    isDoppler ? "text-[var(--star-doppler-blue)]" : "text-[var(--star-success)]",
+                                    "forced-colors:text-[CanvasText]",
+                                  )
+                                : "text-transparent",
+                            )}
+                          >
+                            {row.newLine?.type === "add" ? "+" : " "}
+                          </span>
+                          <span className="min-w-0 flex-1 pr-2 break-words whitespace-pre-wrap">
+                            {row.newLine
+                              ? renderHighlightedLine(
+                                  row.newLine.content,
+                                  language,
+                                  row.newLine.type,
+                                  activePalette,
+                                  row.newMask,
+                                )
+                              : "\u00A0"}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {showMinimap && diffLines.length > 0 ? (
+          <nav
+            aria-label="光谱差异导航条"
+            style={{ maxHeight: maxHeightValue }}
+            className="relative w-2.5 shrink-0 border-l border-[var(--star-hairline)] bg-[color-mix(in_oklab,var(--star-bg)_68%,transparent)] select-none forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]"
+          >
+            {minimapBands.map((band) => {
+              const addColor = isDoppler ? "var(--star-doppler-blue)" : "var(--star-success)";
+              const delColor = isDoppler ? "var(--star-doppler-red)" : "var(--star-danger)";
+              const bgStyle =
+                band.dominant === "mixed"
+                  ? `linear-gradient(to bottom, ${delColor} 0%, ${delColor} 48%, ${addColor} 52%, ${addColor} 100%)`
+                  : band.dominant === "add"
+                    ? addColor
+                    : delColor;
+              return (
+                <button
+                  key={band.hunkId}
+                  type="button"
+                  aria-label={`跳转到差异区块（新增 ${band.added} 行，删除 ${band.deleted} 行）`}
+                  onClick={() => jumpToHunk(band.hunkId, band.kind)}
+                  style={{
+                    top: `${band.topPct}%`,
+                    height: `${band.heightPct}%`,
+                  }}
+                  className={cn(
+                    "absolute inset-x-px cursor-pointer rounded-[1px] border-0 p-0 opacity-80",
+                    !isReduced && "transition-opacity duration-150",
+                    "hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-1 focus-visible:outline-[var(--star-accent)]",
+                    "forced-colors:border forced-colors:border-[CanvasText]",
+                  )}
+                >
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      background: bgStyle,
+                      boxShadow: `0 0 6px color-mix(in oklab, ${band.dominant === "del" ? delColor : addColor} 55%, transparent)`,
+                    }}
+                    className="block h-full w-full rounded-[1px] forced-colors:bg-[Highlight]"
+                  />
+                </button>
               );
             })}
-          </div>
-        )}
+          </nav>
+        ) : null}
       </div>
     </div>
   );

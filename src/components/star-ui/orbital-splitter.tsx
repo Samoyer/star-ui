@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
-import { useStarMotion } from "./star-provider";
+import { type StarSurfaceStyle, useStarMotion } from "./star-provider";
 
 export interface OrbitalSplitterProps {
   orientation?: "horizontal" | "vertical";
@@ -13,6 +13,7 @@ export interface OrbitalSplitterProps {
   collapsible?: boolean;
   first: React.ReactNode;
   second: React.ReactNode;
+  surface?: StarSurfaceStyle;
   ariaLabel?: string;
   className?: string;
 }
@@ -32,6 +33,7 @@ export function OrbitalSplitter({
   collapsible = false,
   first,
   second,
+  surface,
   ariaLabel = "调整面板比例",
   className,
 }: OrbitalSplitterProps) {
@@ -40,6 +42,7 @@ export function OrbitalSplitter({
   const safeDefault = clamp(defaultSize, minSize, maxSize);
   const [uncontrolledSize, setUncontrolledSize] = useState(safeDefault);
   const [isDragging, setIsDragging] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const handleRef = useRef<HTMLDivElement | null>(null);
@@ -195,8 +198,9 @@ export function OrbitalSplitter({
     <div
       ref={containerRef}
       data-orientation={orientation}
+      data-surface={surface}
       className={cn(
-        "flex h-full w-full min-h-0 min-w-0 overflow-hidden rounded-[var(--star-radius)] border border-[var(--star-border)] bg-[var(--star-surface)]",
+        "star-surface-panel flex h-full w-full min-h-0 min-w-0 overflow-hidden rounded-[var(--star-radius)]",
         isHorizontal ? "flex-row" : "flex-col",
         isDragging && "select-none",
         "forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]",
@@ -235,6 +239,8 @@ export function OrbitalSplitter({
         onPointerCancel={handlePointerUp}
         onDoubleClick={handleDoubleClick}
         onKeyDown={handleKeyDown}
+        onFocus={() => setIsFocused(true)}
+        onBlur={() => setIsFocused(false)}
         className={cn(
           "group relative z-10 flex shrink-0 touch-none items-center justify-center outline-none",
           isHorizontal ? "w-3 cursor-col-resize" : "h-3 cursor-row-resize",
@@ -257,23 +263,101 @@ export function OrbitalSplitter({
           )}
         />
 
-        {/* Grip capsule */}
+        {/* Spectrograph entrance slit micro-graduation ticks */}
         <span
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute flex items-center justify-center gap-0.5 rounded-full border border-[var(--star-border-strong)] bg-[var(--star-bg-elevated)] transition-colors",
+            "pointer-events-none absolute flex items-center justify-center opacity-55 transition-opacity group-hover:opacity-90 group-focus-visible:opacity-95",
             isReduced && "transition-none",
-            isHorizontal ? "h-8 w-1.5 flex-col" : "h-1.5 w-8 flex-row",
+            isDragging && "opacity-100",
+            isHorizontal ? "flex-col gap-[3px]" : "flex-row gap-[3px]",
+            "forced-colors:hidden",
+          )}
+        >
+          {[-2, -1, 0, 1, 2].map((tick) => {
+            const isMajor = tick === 0;
+            const isOuter = Math.abs(tick) === 2;
+            const tickSizeClass = isHorizontal
+              ? isMajor
+                ? "h-px w-2.5"
+                : isOuter
+                  ? "h-px w-1.5"
+                  : "h-px w-2"
+              : isMajor
+                ? "h-2.5 w-px"
+                : isOuter
+                  ? "h-1.5 w-px"
+                  : "h-2 w-px";
+            return (
+              <span
+                key={tick}
+                className={cn(
+                  "rounded-full bg-[var(--star-border-strong)]",
+                  tickSizeClass,
+                  isMajor && "bg-[var(--star-accent)]/70",
+                  (isDragging || isFocused) && "bg-[var(--star-accent)]",
+                )}
+              />
+            );
+          })}
+        </span>
+
+        {/* Spectrograph entrance slit capsule */}
+        <span
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute flex items-center justify-center rounded-full border border-[var(--star-border-strong)] bg-[var(--star-bg-elevated)] transition-colors",
+            isReduced && "transition-none",
+            isHorizontal ? "h-10 w-2 flex-col gap-[3px]" : "h-2 w-10 flex-row gap-[3px]",
             "group-hover:border-[var(--star-accent)] group-focus-visible:border-[var(--star-accent)]",
             isDragging &&
               "border-[var(--star-accent)] bg-[color-mix(in_oklab,var(--star-accent)_26%,var(--star-bg-elevated))]",
             "forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]",
           )}
         >
-          <span className="h-[2px] w-[2px] rounded-full bg-[var(--star-text-muted)] group-hover:bg-[var(--star-accent)]" />
-          <span className="h-[2px] w-[2px] rounded-full bg-[var(--star-text-muted)] group-hover:bg-[var(--star-accent)]" />
-          <span className="h-[2px] w-[2px] rounded-full bg-[var(--star-text-muted)] group-hover:bg-[var(--star-accent)]" />
+          <span
+            className={cn(
+              "rounded-full bg-[var(--star-text-muted)] group-hover:bg-[var(--star-accent)]",
+              isHorizontal ? "h-[5px] w-px" : "h-px w-[5px]",
+              (isDragging || isFocused) && "bg-[var(--star-spark)]",
+            )}
+          />
+          <span
+            className={cn(
+              "rounded-full bg-[var(--star-accent)]/80",
+              isHorizontal ? "h-2.5 w-[1.5px]" : "h-[1.5px] w-2.5",
+              (isDragging || isFocused) && "bg-[var(--star-spark)]",
+            )}
+          />
+          <span
+            className={cn(
+              "rounded-full bg-[var(--star-text-muted)] group-hover:bg-[var(--star-accent)]",
+              isHorizontal ? "h-[5px] w-px" : "h-px w-[5px]",
+              (isDragging || isFocused) && "bg-[var(--star-spark)]",
+            )}
+          />
         </span>
+
+        {/* Vernier Ratio Pill (visible while dragging or keyboard-focused) */}
+        {isDragging || isFocused ? (
+          <span
+            data-vernier-pill="true"
+            aria-hidden="true"
+            className={cn(
+              "font-star-mono pointer-events-none absolute z-20 rounded-full border border-[color-mix(in_oklab,var(--star-accent)_60%,transparent)] bg-[color-mix(in_oklab,var(--star-bg-elevated)_92%,transparent)] px-2 py-0.5 text-[10px] font-medium whitespace-nowrap text-[var(--star-text)] tabular-nums shadow-[0_6px_18px_rgba(0,0,0,0.45)] backdrop-blur-md",
+              isHorizontal
+                ? pct > 76
+                  ? "top-1/2 right-4 -translate-y-1/2"
+                  : "top-1/2 left-4 -translate-y-1/2"
+                : pct > 76
+                  ? "bottom-4 left-1/2 -translate-x-1/2"
+                  : "top-4 left-1/2 -translate-x-1/2",
+              "forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:text-[CanvasText]",
+            )}
+          >
+            {`${Math.round(pct)}% │ ${100 - Math.round(pct)}%`}
+          </span>
+        ) : null}
       </div>
 
       <div className="min-h-0 min-w-0 flex-1 overflow-hidden">{second}</div>

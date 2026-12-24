@@ -55,6 +55,7 @@ export interface DeepSpaceInboxProps {
   align?: "start" | "center" | "end";
   drawerSize?: "sm" | "md" | "lg";
   emptyTitle?: string;
+  telemetryStamp?: string | boolean;
   className?: string;
 }
 
@@ -119,8 +120,15 @@ export function DeepSpaceInbox({
   align = "end",
   drawerSize = "md",
   emptyTitle,
+  telemetryStamp = true,
   className,
 }: DeepSpaceInboxProps) {
+  const resolvedTelemetryStamp =
+    telemetryStamp === true
+      ? "DSN · SNR 99.4%"
+      : typeof telemetryStamp === "string" && telemetryStamp.length > 0
+        ? telemetryStamp
+        : null;
   const { isReduced } = useStarMotion();
   const baseId = useId();
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -300,19 +308,35 @@ export function DeepSpaceInbox({
       {/* Header (popover shows title + mark all read; drawer already has title) */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         {mode === "popover" ? (
-          <div className="flex min-w-0 items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <h3 className="m-0 truncate text-sm font-semibold text-[var(--star-text)]">{title}</h3>
             {counts.unread > 0 ? (
               <StarBadge variant="coordinate" tone={counts.unreadAlerts > 0 ? "rose" : "accent"} size="sm">
                 {counts.unread} 未读
               </StarBadge>
             ) : null}
+            {resolvedTelemetryStamp ? (
+              <span
+                aria-hidden="true"
+                className="font-star-mono truncate text-[10px] tracking-wider uppercase text-[var(--star-text-faint)] tabular-nums"
+              >
+                {resolvedTelemetryStamp}
+              </span>
+            ) : null}
           </div>
         ) : (
-          <div className="flex min-w-0 items-center gap-2 text-xs text-[var(--star-text-muted)]">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-[var(--star-text-muted)]">
             <span className="font-star-mono tabular-nums">
               共 {counts.all} 条 · 未读 {counts.unread} 条
             </span>
+            {resolvedTelemetryStamp ? (
+              <span
+                aria-hidden="true"
+                className="font-star-mono truncate text-[10px] tracking-wider uppercase text-[var(--star-text-faint)] tabular-nums"
+              >
+                {resolvedTelemetryStamp}
+              </span>
+            ) : null}
           </div>
         )}
 
@@ -442,12 +466,41 @@ export function DeepSpaceInbox({
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                            {isUnread ? (
+                            <span
+                              aria-label={isUnread ? "未读" : undefined}
+                              aria-hidden={isUnread ? undefined : true}
+                              className={cn(
+                                "relative inline-flex h-2.5 w-2.5 shrink-0 items-center justify-center",
+                                !isReduced && "transition-[transform,opacity] duration-200 ease-[var(--star-ease)]",
+                                isUnread ? "scale-100 opacity-100" : "scale-75 opacity-45",
+                              )}
+                            >
                               <span
-                                aria-label="未读"
-                                className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--star-accent)] shadow-[0_0_6px_var(--star-accent)]"
+                                aria-hidden="true"
+                                className={cn(
+                                  "absolute inset-0 rounded-full border forced-colors:border-[CanvasText]",
+                                  isUnread
+                                    ? cn(
+                                        "border-[color-mix(in_oklab,var(--star-accent)_62%,transparent)]",
+                                        !isReduced && "star-pulsar-wave",
+                                      )
+                                    : "border-[var(--star-hairline-strong)]",
+                                )}
                               />
-                            ) : null}
+                              <span
+                                aria-hidden="true"
+                                className={cn(
+                                  "rounded-full forced-colors:bg-[Highlight]",
+                                  !isReduced && "transition-[transform,opacity] duration-200 ease-[var(--star-ease)]",
+                                  isUnread
+                                    ? cn(
+                                        "h-1.5 w-1.5 scale-100 bg-[var(--star-accent)] shadow-[0_0_6px_var(--star-accent)]",
+                                        !isReduced && "star-pulsar-dot",
+                                      )
+                                    : "h-1.5 w-1.5 scale-0 opacity-0",
+                                )}
+                              />
+                            </span>
                             <p
                               className={cn(
                                 "m-0 truncate text-[13px] leading-snug",

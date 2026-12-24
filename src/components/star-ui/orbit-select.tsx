@@ -26,7 +26,7 @@ export interface OrbitSelectProps {
   error?: string;
   disabled?: boolean;
   required?: boolean;
-  size?: "sm" | "md" | "lg";
+  size?: "xs" | "sm" | "md" | "lg";
   clearable?: boolean;
   name?: string;
   id?: string;
@@ -36,7 +36,8 @@ export interface OrbitSelectProps {
   "aria-describedby"?: string;
 }
 
-const TRIGGER_SIZE_CLASSES: Record<"sm" | "md" | "lg", string> = {
+const TRIGGER_SIZE_CLASSES: Record<"xs" | "sm" | "md" | "lg", string> = {
+  xs: "h-7 px-2 text-[11.5px]",
   sm: "h-9 px-3 text-[13px]",
   md: "h-11 px-3.5 text-sm",
   lg: "h-12 px-4 text-[15px]",
@@ -334,12 +335,12 @@ export function OrbitSelect({
           open={open}
           onOpenChange={handleOpenChange}
           side="bottom"
-          align="start"
+          align={size === "xs" ? "end" : "start"}
           offset={6}
-          matchTriggerWidth
+          matchTriggerWidth={size !== "xs"}
           role="listbox"
           ariaLabel={resolvedAriaLabel}
-          contentClassName="max-h-72 overflow-y-auto p-1.5"
+          contentClassName={cn("max-h-72 overflow-y-auto p-1.5", size === "xs" && "min-w-[136px]")}
           trigger={
             <button
               ref={triggerRef}
@@ -360,7 +361,13 @@ export function OrbitSelect({
                 "transition-[border-color,box-shadow,background-color] duration-200 ease-[var(--star-ease)]",
                 "focus:outline-none disabled:cursor-not-allowed disabled:opacity-55",
                 TRIGGER_SIZE_CLASSES[size],
-                showClear ? "pr-14" : "pr-9",
+                size === "xs"
+                  ? showClear
+                    ? "pr-11"
+                    : "pr-6"
+                  : showClear
+                    ? "pr-14"
+                    : "pr-9",
                 isInvalid
                   ? "border-[color-mix(in_oklab,var(--star-danger)_78%,transparent)] focus-visible:border-[var(--star-danger)] focus-visible:shadow-[0_0_0_3px_color-mix(in_oklab,var(--star-danger)_22%,transparent)]"
                   : open
@@ -417,7 +424,8 @@ export function OrbitSelect({
                     }}
                     onClick={() => selectOptionAt(flatIndex)}
                     className={cn(
-                      "relative flex items-center justify-between gap-2.5 rounded-[calc(var(--star-radius-control)-2px)] px-2.5 py-2 text-sm select-none",
+                      "relative flex items-center justify-between gap-2.5 rounded-[calc(var(--star-radius-control)-2px)] select-none",
+                      size === "xs" ? "px-2 py-1.5 text-[12.5px]" : "px-2.5 py-2 text-sm",
                       "transition-colors duration-150",
                       option.disabled
                         ? "cursor-not-allowed opacity-45"
@@ -508,7 +516,10 @@ export function OrbitSelect({
               commitValue("");
               triggerRef.current?.focus();
             }}
-            className="absolute right-8 inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-[var(--star-text-muted)] transition-colors hover:bg-[color-mix(in_oklab,var(--star-text)_10%,transparent)] hover:text-[var(--star-text)]"
+            className={cn(
+              "absolute inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-[var(--star-text-muted)] transition-colors hover:bg-[color-mix(in_oklab,var(--star-text)_10%,transparent)] hover:text-[var(--star-text)]",
+              size === "xs" ? "right-6" : "right-8",
+            )}
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -517,7 +528,8 @@ export function OrbitSelect({
         <ChevronDown
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute right-3 h-4 w-4 text-[var(--star-text-muted)] transition-transform duration-200 ease-[var(--star-ease)]",
+            "pointer-events-none absolute text-[var(--star-text-muted)] transition-transform duration-200 ease-[var(--star-ease)]",
+            size === "xs" ? "right-2 h-3.5 w-3.5" : "right-3 h-4 w-4",
             open && "rotate-180 text-[var(--star-accent)]",
           )}
         />
@@ -547,12 +559,13 @@ export interface OrbitNativeSelectProps
   label?: string;
   helperText?: string;
   error?: string;
-  size?: "sm" | "md" | "lg";
+  size?: "xs" | "sm" | "md" | "lg";
   options?: OrbitSelectOption[];
   placeholder?: string;
 }
 
-const NATIVE_SIZE_CLASSES: Record<"sm" | "md" | "lg", string> = {
+const NATIVE_SIZE_CLASSES: Record<"xs" | "sm" | "md" | "lg", string> = {
+  xs: "h-7 text-[11.5px] leading-7",
   sm: "h-9 text-[13px] leading-9",
   md: "h-11 text-sm leading-[2.75rem]",
   lg: "h-12 text-[15px] leading-[3rem]",

@@ -64,6 +64,17 @@ import {
   type StarChartRadarAxis,
   type StarChartSeries,
 } from "@/components/star-ui/star-charts";
+import { MagnitudeRating } from "@/components/star-ui/magnitude-rating";
+import { LaunchCodeInput } from "@/components/star-ui/launch-code-input";
+import { TelescopeImage } from "@/components/star-ui/telescope-image";
+import {
+  FleetAssigner,
+  type FleetAssignerItem,
+} from "@/components/star-ui/fleet-assigner";
+import {
+  StarAlmanacCalendar,
+  type AlmanacEvent,
+} from "@/components/star-ui/star-almanac-calendar";
 import { COMPONENT_REGISTRY } from "./registry";
 import { MESSIER_CATALOG, MESSIER_COLUMNS } from "./registry-p0";
 import { SectionHeading } from "./section-heading";
@@ -181,6 +192,47 @@ const COLLAB_RADAR_SERIES: StarChartSeries[] = [
   { id: "relay", label: "备用中继", data: [74, 82, 80, 91, 79] },
 ];
 
+const OPTICS_PLATE_DATA_URI = `data:image/svg+xml;utf8,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+    <defs>
+      <radialGradient id="p4g1" cx="44%" cy="46%" r="50%">
+        <stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.88"/>
+        <stop offset="28%" stop-color="#38bdf8" stop-opacity="0.5"/>
+        <stop offset="66%" stop-color="#1e1b4b" stop-opacity="0.38"/>
+        <stop offset="100%" stop-color="#05070e" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="p4g2" cx="64%" cy="56%" r="42%">
+        <stop offset="0%" stop-color="#fb7185" stop-opacity="0.62"/>
+        <stop offset="44%" stop-color="#a78bfa" stop-opacity="0.28"/>
+        <stop offset="100%" stop-color="#05070e" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <rect width="800" height="500" fill="#05070e"/>
+    <ellipse cx="350" cy="238" rx="310" ry="185" fill="url(#p4g1)"/>
+    <ellipse cx="520" cy="285" rx="260" ry="170" fill="url(#p4g2)"/>
+    <circle cx="352" cy="238" r="18" fill="#ffffff" fill-opacity="0.9"/>
+    <path d="M352 178v120M292 238h120" stroke="#bae6fd" stroke-opacity="0.55" stroke-width="1.4"/>
+    <circle cx="154" cy="96" r="1.6" fill="#dbe7ff"/>
+    <circle cx="642" cy="118" r="2" fill="#e0f2fe"/>
+    <circle cx="576" cy="396" r="1.6" fill="#fde68a"/>
+    <circle cx="204" cy="378" r="1.4" fill="#c4b5fd"/>
+    <text x="26" y="470" fill="#9aa1b5" font-family="ui-monospace,monospace" font-size="13" letter-spacing="2">M42 · JWST/HST SYNTHETIC · Ha/OIII PLATE</text>
+  </svg>`,
+)}`;
+
+const OPTICS_FLEET_ITEMS: FleetAssignerItem[] = [
+  { id: "jwst", label: "韦伯空间望远镜", description: "近红外深场", meta: "L2" },
+  { id: "hst", label: "哈勃光学主镜", description: "紫外与可见光", meta: "LEO" },
+  { id: "gaia", label: "盖亚天体测量仪", description: "视差星表编目", meta: "L2" },
+  { id: "chandra", label: "钱德拉 X 射线", description: "高能吸积盘监测", meta: "HEO" },
+  { id: "alma", label: "ALMA 毫米波阵", description: "原恒星尘埃盘", meta: "地面" },
+];
+
+const OPTICS_ALMANAC_EVENTS: AlmanacEvent[] = [
+  { id: "oe1", date: new Date(2026, 11, 14), title: "流星雨极大值观测", tone: "accent", time: "22:00" },
+  { id: "oe2", date: new Date(2026, 11, 21), title: "冬至赤纬校准", tone: "warning", time: "04:50" },
+];
+
 export function BentoShowcase() {
   const { theme, setTheme } = useStarTheme();
   const { motionLevel } = useStarMotion();
@@ -215,6 +267,11 @@ export function BentoShowcase() {
   const [collabNote, setCollabNote] = useState("已通知 @linxingyao 锁定 #M42 夜间窗口，请保持导星监控。");
   const [collabCards, setCollabCards] = useState<MissionKanbanCard[]>(COLLAB_KANBAN_CARDS);
   const [collabChartMode, setCollabChartMode] = useState<"line" | "radar">("line");
+  const [opticsMag, setOpticsMag] = useState(4.5);
+  const [opticsEclipseOn, setOpticsEclipseOn] = useState(true);
+  const [opticsPasscode, setOpticsPasscode] = useState("202");
+  const [opticsFleetKeys, setOpticsFleetKeys] = useState<string[]>(["jwst", "hst"]);
+  const [opticsDate, setOpticsDate] = useState<Date | null>(() => new Date(2026, 11, 21));
   const [isDesktop, setIsDesktop] = useState(() =>
     typeof window === "undefined" ? true : window.matchMedia("(min-width: 768px)").matches,
   );
@@ -315,13 +372,14 @@ export function BentoShowcase() {
       ]}
       className="h-full"
     >
-      <div className="flex h-full flex-col overflow-hidden rounded-[var(--star-radius)] border border-[var(--star-border)] bg-[var(--star-bg-elevated)]">
-        <div className="flex h-11 shrink-0 items-center justify-between border-b border-[var(--star-hairline)] px-3.5 pr-12">
+      <div className="flex h-full min-w-0 flex-col overflow-hidden">
+        <div className="flex h-11 shrink-0 items-center justify-between px-1 pr-12">
           <span className="font-star-mono text-[11px] uppercase tracking-[0.14em] text-[var(--star-text-faint)]">
             Sector Map · 右键或点右上操作
           </span>
         </div>
-        <div className="min-w-0 flex-1 p-2">
+        <div aria-hidden="true" className="star-fading-hairline" />
+        <div className="min-w-0 flex-1 pt-2">
           <GeodesicMap
             animated={deckPulse}
             selectedNodeId={deckNode?.id}
@@ -336,7 +394,7 @@ export function BentoShowcase() {
   );
 
   const missionReadoutPane = (
-    <div className="flex h-full min-w-0 flex-col justify-between gap-4 rounded-[var(--star-radius)] border border-[var(--star-border)] bg-[var(--star-surface)] p-5">
+    <div className="flex h-full min-w-0 flex-col justify-between gap-4 p-4 sm:p-5">
       <div className="space-y-2">
         <p className="font-star-mono text-[11px] uppercase tracking-[0.14em] text-[var(--star-text-faint)]">
           Active Beacon Readout
@@ -349,13 +407,16 @@ export function BentoShowcase() {
             "太阳系母港中继枢纽。点击航标节点、右键呼出菜单，或在桌面端拖拽中线自由调整工作台比例。"}
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-2 border-t border-[var(--star-hairline)] pt-3">
-        <StarBadge variant="coordinate" tone="accent">
-          {deckNode?.sector ?? "CORE-01"}
-        </StarBadge>
-        <StarBadge variant="pulsar" tone={deckPulse ? "emerald" : "neutral"}>
-          {deckPulse ? "链路脉冲运行中" : "脉冲已静默"}
-        </StarBadge>
+      <div className="space-y-3">
+        <div aria-hidden="true" className="star-fading-hairline" />
+        <div className="flex flex-wrap items-center gap-2">
+          <StarBadge variant="coordinate" tone="accent">
+            {deckNode?.sector ?? "CORE-01"}
+          </StarBadge>
+          <StarBadge variant="pulsar" tone={deckPulse ? "emerald" : "neutral"}>
+            {deckPulse ? "链路脉冲运行中" : "脉冲已静默"}
+          </StarBadge>
+        </div>
       </div>
     </div>
   );
@@ -369,7 +430,7 @@ export function BentoShowcase() {
         description="组件不是孤立的按钮，而是同一片夜空里的天体。下面每一件都在真实场景中运行，共享同一套星域令牌与动效节律。"
         aside={
           <span className="font-star-mono text-[12px] text-[var(--star-text-faint)]">
-            19 件陈列 · {COMPONENT_REGISTRY.length} 件馆藏
+            20 件陈列 · {COMPONENT_REGISTRY.length} 件馆藏
           </span>
         }
       />
@@ -846,7 +907,7 @@ export function BentoShowcase() {
           className="lg:col-span-7"
           stageClassName="flex flex-col gap-5"
         >
-          <div className="flex flex-col items-center gap-4 rounded-[var(--star-radius)] border border-[var(--star-hairline)] bg-[var(--star-surface)] p-4 sm:flex-row sm:items-center sm:gap-5">
+          <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center sm:gap-5">
             <SolarOrb status={aiOrbStatus} size={96} interactive={false} />
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               <div className="flex items-center justify-between gap-2">
@@ -860,6 +921,8 @@ export function BentoShowcase() {
               <PulsarWaveform status={aiOrbStatus} variant="mirror" bars={26} height={42} />
             </div>
           </div>
+
+          <div aria-hidden="true" className="star-fading-hairline" />
 
           <ThoughtNebula
             status={thoughtStatus}
@@ -876,7 +939,7 @@ export function BentoShowcase() {
             ]}
           />
 
-          <div className="rounded-[var(--star-radius-control)] border border-[var(--star-hairline)] bg-[var(--star-bg-elevated)] px-4 py-3 text-[13.5px] leading-relaxed text-[var(--star-text)]">
+          <div className="border-l border-[var(--star-hairline-strong)] py-1 pl-4 text-[13.5px] leading-relaxed text-[var(--star-text)]">
             <StreamingTransmitter
               key={aiNonce}
               text={aiReply}
@@ -952,7 +1015,7 @@ export function BentoShowcase() {
 
           <div
             ref={beamBoxRef}
-            className="relative flex items-center justify-between rounded-[var(--star-radius-control)] border border-[var(--star-hairline)] bg-[var(--star-surface)] px-6 py-7"
+            className="relative flex items-center justify-between px-4 py-5"
           >
             <div
               ref={beamFromRef}
@@ -974,22 +1037,25 @@ export function BentoShowcase() {
             />
           </div>
 
-          <div className="flex items-center justify-between gap-3 border-t border-[var(--star-hairline)] pt-4">
-            <span className="text-[12px] text-[var(--star-text-muted)]">
-              按住按钮 1.2s 触发模拟点火
-            </span>
-            <IgnitionHoldButton
-              holdDurationMs={1200}
-              onIgnite={() =>
-                notify({
-                  title: "矢量引擎点火成功",
-                  description: "轨道微调脉冲已执行完毕。",
-                  tone: "success",
-                })
-              }
-            >
-              长按点火
-            </IgnitionHoldButton>
+          <div className="flex flex-col gap-4">
+            <div aria-hidden="true" className="star-fading-hairline" />
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-[12px] text-[var(--star-text-muted)]">
+                按住按钮 1.2s 触发模拟点火
+              </span>
+              <IgnitionHoldButton
+                holdDurationMs={1200}
+                onIgnite={() =>
+                  notify({
+                    title: "矢量引擎点火成功",
+                    description: "轨道微调脉冲已执行完毕。",
+                    tone: "success",
+                  })
+                }
+              >
+                长按点火
+              </IgnitionHoldButton>
+            </div>
           </div>
         </Plate>
 
@@ -1042,8 +1108,9 @@ export function BentoShowcase() {
               second={missionReadoutPane}
             />
           ) : (
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-4">
               {missionMapPane}
+              <div aria-hidden="true" className="star-fading-hairline" />
               {missionReadoutPane}
             </div>
           )}
@@ -1084,8 +1151,10 @@ export function BentoShowcase() {
             </span>
           </div>
 
-          <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-12">
-            <div className="flex min-w-0 flex-col justify-between gap-4 rounded-[var(--star-radius)] border border-[var(--star-hairline)] bg-[var(--star-surface)] p-4 lg:col-span-5">
+          <div aria-hidden="true" className="star-fading-hairline" />
+
+          <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-12">
+            <div className="flex min-w-0 flex-col justify-between gap-4 lg:col-span-5">
               <OrbitalMention
                 triggers={COLLAB_MENTION_TRIGGERS}
                 value={collabNote}
@@ -1118,8 +1187,8 @@ export function BentoShowcase() {
               />
             </div>
 
-            <div className="flex min-w-0 flex-col gap-3 rounded-[var(--star-radius)] border border-[var(--star-hairline)] bg-[var(--star-surface)] p-4 lg:col-span-7">
-              <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--star-hairline)] pb-3">
+            <div className="flex min-w-0 flex-col gap-3 lg:col-span-7">
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <span className="font-star-mono text-[11px] uppercase tracking-[0.14em] text-[var(--star-text-faint)]">
                   Telemetry Charts
                 </span>
@@ -1133,6 +1202,7 @@ export function BentoShowcase() {
                   ]}
                 />
               </div>
+              <div aria-hidden="true" className="star-fading-hairline" />
               <div className="min-w-0">
                 {collabChartMode === "line" ? (
                   <StarLineChart
@@ -1157,6 +1227,8 @@ export function BentoShowcase() {
             </div>
           </div>
 
+          <div aria-hidden="true" className="star-fading-hairline" />
+
           <div className="min-w-0 w-full">
             <MissionKanban
               columns={COLLAB_KANBAN_COLUMNS}
@@ -1178,6 +1250,140 @@ export function BentoShowcase() {
                 ])
               }
             />
+          </div>
+        </Plate>
+
+        <Plate
+          fig="20"
+          title="天文光学与轨道力学深潜舱"
+          name="Magnitude · Eclipse · LaunchCode · Telescope · Fleet · Almanac"
+          meta="P4 · Observatory"
+          className="lg:col-span-12"
+          stageClassName="flex min-w-0 flex-col gap-6"
+        >
+          <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-12">
+            <div className="flex min-w-0 flex-col justify-between gap-5 lg:col-span-7">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="min-w-0 space-y-1.5">
+                  <p className="font-star-mono text-[11px] uppercase tracking-[0.14em] text-[var(--star-text-faint)]">
+                    Harvard Spectral Scale · M → O
+                  </p>
+                  <MagnitudeRating
+                    value={opticsMag}
+                    onValueChange={setOpticsMag}
+                    allowHalf
+                    showValue
+                    spectralScale
+                    showDiffractionSpikes
+                    showApparentMagnitude
+                    size="lg"
+                    labels={["M 暗红", "K 橙黄", "G 太阳", "A 织女", "O 天狼"]}
+                  />
+                </div>
+                <EclipseSwitch
+                  checked={opticsEclipseOn}
+                  onChange={setOpticsEclipseOn}
+                  label={opticsEclipseOn ? "光球面 · 贝利珠" : "全食期 · 内日冕"}
+                  description="切换触发单次钻石环耀斑"
+                />
+              </div>
+
+              <div aria-hidden="true" className="star-fading-hairline" />
+
+              <div className="flex min-w-0 flex-col items-start gap-2">
+                <p className="font-star-mono text-[11px] uppercase tracking-[0.14em] text-[var(--star-text-faint)]">
+                  Constellation Lock Chain
+                </p>
+                <LaunchCodeInput
+                  value={opticsPasscode}
+                  onChange={setOpticsPasscode}
+                  separatorAt={3}
+                  showConstellationChain
+                  helperText="填满 6 位数字激活星座锁链与扫描光带"
+                  onComplete={(code) =>
+                    notify({
+                      title: "观测舱口令已锁定",
+                      description: `星座链路已校验：${code}`,
+                      tone: "success",
+                    })
+                  }
+                />
+              </div>
+            </div>
+
+            <div className="flex min-w-0 flex-col justify-between gap-3 lg:col-span-5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-star-mono text-[11px] uppercase tracking-[0.14em] text-[var(--star-text-faint)]">
+                  Eyepiece Reticle · Ha/OIII
+                </span>
+                <StarBadge variant="coordinate" tone="accent" size="sm">
+                  FOV 45′
+                </StarBadge>
+              </div>
+              <TelescopeImage
+                src={OPTICS_PLATE_DATA_URI}
+                alt="猎户座大星云光学巡天合成图"
+                caption="点击打开灯箱：切换目镜分划尺与 VIS / INV / H-α 波段"
+                zoomable
+                defaultReticle
+                baseFovArcmin={45}
+                aspectRatio="16/10"
+                className="w-full"
+              />
+            </div>
+          </div>
+
+          <div aria-hidden="true" className="star-fading-hairline" />
+
+          <div className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-12">
+            <div className="flex min-w-0 flex-col gap-3 xl:col-span-6">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-star-mono text-[11px] uppercase tracking-[0.14em] text-[var(--star-text-faint)]">
+                  Hohmann Transfer Bridge
+                </span>
+                <span className="font-star-mono text-[11px] text-[var(--star-text-muted)]">
+                  已调度 {opticsFleetKeys.length} 台望远镜
+                </span>
+              </div>
+              <div aria-hidden="true" className="star-fading-hairline" />
+              <FleetAssigner
+                items={OPTICS_FLEET_ITEMS}
+                targetKeys={opticsFleetKeys}
+                onChange={setOpticsFleetKeys}
+                searchable={false}
+                showMoveAll
+                height={220}
+              />
+            </div>
+
+            <div className="flex min-w-0 flex-col gap-3 xl:col-span-6">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-star-mono text-[11px] uppercase tracking-[0.14em] text-[var(--star-text-faint)]">
+                  Meeus Ephemeris · Dec 2026
+                </span>
+                <span className="font-star-mono text-[11px] text-[var(--star-text-muted)]">
+                  双子座流星雨 · 冬至 · 儒略日
+                </span>
+              </div>
+              <div aria-hidden="true" className="star-fading-hairline" />
+              <StarAlmanacCalendar
+                defaultMonth={new Date(2026, 11, 1)}
+                selectedDate={opticsDate}
+                onSelectDate={setOpticsDate}
+                events={OPTICS_ALMANAC_EVENTS}
+                showLunarPhase
+                showCelestialEvents
+                showJulianFooter
+                onSelectEvent={(ev) =>
+                  notify({
+                    title: ev.title,
+                    description: ev.time ? `预报时刻 ${ev.time}` : undefined,
+                    tone: "info",
+                  })
+                }
+                className="w-full"
+              />
+            </div>
           </div>
         </Plate>
       </div>

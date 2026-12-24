@@ -10,6 +10,7 @@ export interface StreamingTransmitterProps {
   speedMs?: number;
   chunkSize?: number;
   showCursor?: boolean;
+  photonGlow?: boolean;
   onComplete?: () => void;
   className?: string;
 }
@@ -20,6 +21,7 @@ export function StreamingTransmitter({
   speedMs = 18,
   chunkSize = 2,
   showCursor = true,
+  photonGlow = true,
   onComplete,
   className,
 }: StreamingTransmitterProps) {
@@ -66,10 +68,26 @@ export function StreamingTransmitter({
   }, [revealedCount, safeChunk, shouldAnimate, speedMs, text.length]);
 
   const displayed = shouldAnimate ? text.slice(0, revealedCount) : text;
+  const showWavefront =
+    shouldAnimate && streaming && revealedCount < text.length && photonGlow && displayed.length > 0;
+  const settled = showWavefront ? displayed.slice(0, -6) : displayed;
+  const wavefront = showWavefront ? displayed.slice(-6) : "";
 
   return (
     <span className={cn("whitespace-pre-wrap break-words", className)}>
-      {displayed}
+      {showWavefront ? (
+        <>
+          <span>{settled}</span>
+          <span
+            data-photon-wavefront="true"
+            className="text-[var(--star-spark)] [text-shadow:0_0_10px_color-mix(in_oklab,var(--star-spark)_72%,transparent),0_0_4px_color-mix(in_oklab,var(--star-accent)_65%,transparent)] forced-colors:text-[CanvasText] forced-colors:[text-shadow:none]"
+          >
+            {wavefront}
+          </span>
+        </>
+      ) : (
+        displayed
+      )}
       {streaming && showCursor ? (
         <span aria-hidden="true" className="star-stream-cursor" />
       ) : null}

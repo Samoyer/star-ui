@@ -2,11 +2,20 @@ import { useEffect, useState } from "react";
 import { Menu, Search, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import {
+  STAR_SURFACES,
   STAR_THEMES,
   useStarMotion,
+  useStarSurface,
   useStarTheme,
   type StarMotionLevel,
+  type StarSurfaceStyle,
 } from "@/components/star-ui/star-provider";
+
+const SURFACE_SHORT_LABELS: Record<StarSurfaceStyle, string> = {
+  void: "无界",
+  glass: "玻璃",
+  plate: "实底",
+};
 
 const MOTION_OPTIONS: Array<{ id: StarMotionLevel; label: string }> = [
   { id: "standard", label: "标准" },
@@ -26,6 +35,7 @@ export interface ShowcaseHeaderProps {
 
 export function ShowcaseHeader({ onOpenCommand }: ShowcaseHeaderProps) {
   const { theme, setTheme } = useStarTheme();
+  const { surface, setSurface } = useStarSurface();
   const { motionLevel, setMotionLevel } = useStarMotion();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -66,7 +76,7 @@ export function ShowcaseHeader({ onOpenCommand }: ShowcaseHeaderProps) {
         </a>
 
         {/* Desktop nav */}
-        <nav aria-label="主导航" className="hidden items-center gap-7 lg:flex">
+        <nav aria-label="主导航" className="hidden items-center gap-5 lg:flex">
           {NAV_LINKS.map((link) => (
             <a
               key={link.href}
@@ -81,8 +91,8 @@ export function ShowcaseHeader({ onOpenCommand }: ShowcaseHeaderProps) {
           ))}
         </nav>
 
-        {/* Desktop theme + motion + command controls */}
-        <div className="hidden items-center gap-3 md:flex">
+        {/* Desktop theme + motion + surface + command controls */}
+        <div className="hidden items-center gap-2 md:flex">
           {onOpenCommand ? (
             <button
               type="button"
@@ -153,6 +163,36 @@ export function ShowcaseHeader({ onOpenCommand }: ShowcaseHeaderProps) {
                   )}
                 >
                   {opt.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Three-mode surface material toggle */}
+          <div
+            role="radiogroup"
+            aria-label="表面材质"
+            className="inline-flex items-center gap-0.5 rounded-[var(--star-radius-control)] border border-[var(--star-hairline)] p-0.5"
+          >
+            {STAR_SURFACES.map((item) => {
+              const active = surface === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  title={`${item.zhName} (${item.name})`}
+                  aria-label={`${item.zhName} 材质`}
+                  onClick={() => setSurface(item.id)}
+                  className={cn(
+                    "cursor-pointer rounded-[4px] px-2 py-0.5 text-[12px] whitespace-nowrap transition-[background-color,color] duration-150",
+                    active
+                      ? "bg-[color-mix(in_oklab,var(--star-text)_10%,transparent)] text-[var(--star-text)]"
+                      : "text-[var(--star-text-muted)] hover:text-[var(--star-text)]",
+                  )}
+                >
+                  {SURFACE_SHORT_LABELS[item.id]}
                 </button>
               );
             })}
@@ -250,6 +290,35 @@ export function ShowcaseHeader({ onOpenCommand }: ShowcaseHeaderProps) {
                     <span>{opt.label}</span>
                   </button>
                 ))}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <p className="font-star-mono text-[11px] uppercase tracking-[0.16em] text-[var(--star-text-faint)]">
+                表面材质
+              </p>
+              <div role="radiogroup" aria-label="表面材质" className="grid grid-cols-3 gap-2">
+                {STAR_SURFACES.map((item) => {
+                  const active = surface === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      aria-label={`${item.zhName} 材质`}
+                      onClick={() => setSurface(item.id)}
+                      className={cn(
+                        "inline-flex cursor-pointer items-center justify-center rounded-[var(--star-radius-control)] border px-2 py-2 text-[13px] whitespace-nowrap",
+                        active
+                          ? "border-[var(--star-hairline-strong)] bg-[color-mix(in_oklab,var(--star-text)_8%,transparent)] text-[var(--star-text)]"
+                          : "border-[var(--star-hairline)] text-[var(--star-text-muted)]",
+                      )}
+                    >
+                      <span>{SURFACE_SHORT_LABELS[item.id]}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>

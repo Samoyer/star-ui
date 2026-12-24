@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { useStarMotion } from "./star-provider";
+import { useStarMotion, type StarSurfaceStyle } from "./star-provider";
 
 export type AlmanacEventTone = "accent" | "success" | "warning" | "danger" | "info" | "neutral";
 
@@ -24,13 +24,81 @@ export interface StarAlmanacCalendarProps {
   events?: AlmanacEvent[];
   onSelectEvent?: (event: AlmanacEvent) => void;
   showLunarPhase?: boolean;
+  showCelestialEvents?: boolean;
+  showJulianFooter?: boolean;
   locale?: string;
+  surface?: StarSurfaceStyle;
   className?: string;
 }
 
 const SYNODIC_MONTH = 29.530588;
 const J2000_NEW_MOON_MS = Date.UTC(2000, 0, 6, 18, 14, 0);
 const MS_PER_DAY = 86_400_000;
+const UNIX_EPOCH_JD = 2_440_587.5;
+const J2000_JD = 2_451_545.0;
+
+function normalizeDegrees(deg: number): number {
+  return ((deg % 360) + 360) % 360;
+}
+
+/**
+ * Computes exact astronomical Julian Date (JD) from a JavaScript Date timestamp.
+ * At J2000.0 (2000-01-01T12:00:00Z), returns 2451545.0 exactly.
+ */
+export function getJulianDate(date: Date): number {
+  return date.getTime() / MS_PER_DAY + UNIX_EPOCH_JD;
+}
+
+/**
+ * Computes Meeus low-accuracy solar ecliptic longitude λ☉ in [0, 360) degrees
+ * (accurate to better than ~0.05° across modern epochs).
+ */
+export function getSolarLongitude(date: Date): number {
+  const n = getJulianDate(date) - J2000_JD;
+  const meanLongitude = normalizeDegrees(280.46 + 0.9856474 * n);
+  const meanAnomalyRad = (normalizeDegrees(357.528 + 0.9856003 * n) * Math.PI) / 180;
+  const eclipticLongitude =
+    meanLongitude +
+    1.915 * Math.sin(meanAnomalyRad) +
+    0.02 * Math.sin(2 * meanAnomalyRad);
+  return normalizeDegrees(eclipticLongitude);
+}
+
+interface CelestialMarker {
+  label: string;
+  glyph: string;
+  kind: "solstice" | "meteor";
+}
+
+function getCelestialMarkersForDay(date: Date): CelestialMarker[] {
+  const markers: CelestialMarker[] = [];
+  const y = date.getFullYear();
+  const m = date.getMonth();
+  const d = date.getDate();
+
+  const lonStart = getSolarLongitude(new Date(Date.UTC(y, m, d, 0, 0, 0)));
+  const lonEnd = getSolarLongitude(new Date(Date.UTC(y, m, d + 1, 0, 0, 0)));
+
+  if (lonStart > 350 && lonEnd < 10) {
+    markers.push({ label: "春分", glyph: "♈", kind: "solstice" });
+  } else if (lonStart < 90 && lonEnd >= 90) {
+    markers.push({ label: "夏至", glyph: "♋", kind: "solstice" });
+  } else if (lonStart < 180 && lonEnd >= 180) {
+    markers.push({ label: "秋分", glyph: "♎", kind: "solstice" });
+  } else if (lonStart < 270 && lonEnd >= 270) {
+    markers.push({ label: "冬至", glyph: "♑", kind: "solstice" });
+  }
+
+  if (m === 0 && d === 4) {
+    markers.push({ label: "象限仪座", glyph: "☄", kind: "meteor" });
+  } else if (m === 7 && d === 12) {
+    markers.push({ label: "英仙座", glyph: "☄", kind: "meteor" });
+  } else if (m === 11 && d === 14) {
+    markers.push({ label: "双子座", glyph: "☄", kind: "meteor" });
+  }
+
+  return markers;
+}
 
 function toLocalDay(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -179,7 +247,10 @@ export function StarAlmanacCalendar({
   events = [],
   onSelectEvent,
   showLunarPhase = true,
+  showCelestialEvents = true,
+  showJulianFooter = true,
   locale = "zh-CN",
+  surface,
   className,
 }: StarAlmanacCalendarProps) {
   const { isReduced } = useStarMotion();
@@ -364,16 +435,28 @@ export function StarAlmanacCalendar({
 
   const lunarRef = selected ?? focusedDate ?? today;
 
+  const ephemeris = useMemo(() => {
+    const utcNoon = new Date(
+      Date.UTC(lunarRef.getFullYear(), lunarRef.getMonth(), lunarRef.getDate(), 12, 0, 0),
+    );
+    const jd = getJulianDate(utcNoon);
+    const solarLon = getSolarLongitude(utcNoon);
+    const lunarInfo = getLunarPhaseInfo(lunarRef);
+    const illuminationPct = Math.round(((1 - Math.cos(lunarInfo.phase * Math.PI * 2)) / 2) * 100);
+    return { jd, solarLon, lunarLabel: lunarInfo.label, illuminationPct };
+  }, [lunarRef]);
+
   return (
     <div
+      data-surface={surface}
       className={cn(
-        "flex w-full flex-col overflow-hidden rounded-[var(--star-radius)] border border-[var(--star-border)] bg-[var(--star-surface)] backdrop-blur-md",
+        "star-surface-panel flex w-full min-w-0 flex-col overflow-hidden rounded-[var(--star-radius)]",
         "forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]",
         className,
       )}
     >
       {/* Header Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--star-hairline)] bg-[var(--star-bg-elevated)] px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--star-hairline)] bg-[color-mix(in_oklab,var(--star-bg-elevated)_42%,transparent)] px-4 py-3">
         <div className="flex items-center gap-3">
           <h3 className="m-0 text-base font-semibold text-[var(--star-text)]">
             {monthTitle}
@@ -412,7 +495,7 @@ export function StarAlmanacCalendar({
       <div role="grid" aria-label={monthTitle} className="w-full">
         <div
           role="row"
-          className="grid grid-cols-7 border-b border-[var(--star-hairline)] bg-[color-mix(in_oklab,var(--star-bg-elevated)_60%,transparent)]"
+          className="grid grid-cols-7 border-b border-[color-mix(in_oklab,var(--star-hairline)_75%,transparent)] bg-[color-mix(in_oklab,var(--star-bg-elevated)_32%,transparent)]"
         >
           {weekdayLabels.map((wd, idx) => (
             <div
@@ -425,9 +508,9 @@ export function StarAlmanacCalendar({
           ))}
         </div>
 
-        <div className="flex flex-col divide-y divide-[var(--star-hairline)]">
+        <div className="flex flex-col divide-y divide-[color-mix(in_oklab,var(--star-hairline)_62%,transparent)]">
           {weeks.map((week, wi) => (
-            <div key={wi} role="row" className="grid grid-cols-7 divide-x divide-[var(--star-hairline)]">
+            <div key={wi} role="row" className="grid grid-cols-7 divide-x divide-[color-mix(in_oklab,var(--star-hairline)_62%,transparent)]">
               {week.map((date) => {
                 const key = dayKey(date);
                 const inCurrentMonth = date.getMonth() === viewMonth;
@@ -439,6 +522,9 @@ export function StarAlmanacCalendar({
                 const showCellLunar =
                   showLunarPhase &&
                   (date.getDate() === 1 || isToday || isSelected);
+                const celestialMarkers = showCelestialEvents
+                  ? getCelestialMarkersForDay(date)
+                  : [];
 
                 return (
                   <div
@@ -464,7 +550,7 @@ export function StarAlmanacCalendar({
                       "focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--star-accent)]",
                       inCurrentMonth
                         ? "bg-transparent hover:bg-[color-mix(in_oklab,var(--star-accent)_6%,transparent)]"
-                        : "bg-[color-mix(in_oklab,var(--star-bg)_55%,transparent)] opacity-55 hover:opacity-80",
+                        : "bg-[color-mix(in_oklab,var(--star-bg)_32%,transparent)] opacity-55 hover:opacity-80",
                       isSelected &&
                         "bg-[color-mix(in_oklab,var(--star-accent)_12%,transparent)] ring-1 ring-[var(--star-accent)] ring-inset forced-colors:bg-[Highlight]/20 forced-colors:ring-[Highlight]",
                     )}
@@ -486,6 +572,27 @@ export function StarAlmanacCalendar({
                       </span>
                       {showCellLunar ? <LunarMicroIcon date={date} compact /> : null}
                     </div>
+
+                    {celestialMarkers.length > 0 ? (
+                      <div aria-hidden="true" className="pointer-events-none flex flex-wrap gap-1">
+                        {celestialMarkers.map((marker) => (
+                          <span
+                            key={marker.label}
+                            title={marker.label}
+                            className={cn(
+                              "inline-flex items-center gap-0.5 rounded-full border px-1.5 py-px text-[10px] leading-tight",
+                              marker.kind === "solstice"
+                                ? "border-[color-mix(in_oklab,var(--star-accent-2)_42%,transparent)] bg-[color-mix(in_oklab,var(--star-accent-2)_14%,transparent)] text-[var(--star-accent-2)]"
+                                : "border-[color-mix(in_oklab,var(--star-warning)_42%,transparent)] bg-[color-mix(in_oklab,var(--star-warning)_12%,transparent)] text-[var(--star-warning)]",
+                              "forced-colors:border-[CanvasText] forced-colors:text-[CanvasText]",
+                            )}
+                          >
+                            <span>{marker.glyph}</span>
+                            <span className="hidden sm:inline">{marker.label}</span>
+                          </span>
+                        ))}
+                      </div>
+                    ) : null}
 
                     {dayEvents.length > 0 ? (
                       <div className="flex flex-col gap-1">
@@ -528,6 +635,38 @@ export function StarAlmanacCalendar({
           ))}
         </div>
       </div>
+
+      {/* Ephemeris Footer Strip */}
+      {showJulianFooter ? (
+        <div
+          data-ephemeris-footer="true"
+          className="font-star-mono flex flex-wrap items-center justify-between gap-2 border-t border-[var(--star-hairline)] bg-[color-mix(in_oklab,var(--star-bg-elevated)_42%,transparent)] px-4 py-2 text-[11px] text-[var(--star-text-muted)]"
+        >
+          <span className="text-[var(--star-text-faint)]">
+            {dateFormatter.format(lunarRef)}
+          </span>
+          <div className="flex flex-wrap items-center gap-3 tabular-nums">
+            <span>
+              <span className="text-[var(--star-text-faint)]">JD </span>
+              <span className="text-[var(--star-text)]">{ephemeris.jd.toFixed(1)}</span>
+            </span>
+            <span aria-hidden="true" className="text-[var(--star-hairline-strong)]">
+              │
+            </span>
+            <span>
+              <span className="text-[var(--star-text-faint)]">λ☉ </span>
+              <span className="text-[var(--star-accent)]">{ephemeris.solarLon.toFixed(1)}°</span>
+            </span>
+            <span aria-hidden="true" className="text-[var(--star-hairline-strong)]">
+              │
+            </span>
+            <span>
+              <span className="text-[var(--star-text-faint)]">{ephemeris.lunarLabel} </span>
+              <span className="text-[var(--star-spark)]">{ephemeris.illuminationPct}%</span>
+            </span>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

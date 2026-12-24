@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import { Terminal } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { StarCopyButton } from "./star-button-group";
+import type { StarSurfaceStyle } from "./star-provider";
 
 export type TokenType =
   | "plain"
@@ -178,6 +179,7 @@ export interface StarChartCodeProps {
   highlightLines?: number[];
   copyable?: boolean;
   maxHeight?: number | string;
+  surface?: StarSurfaceStyle;
   className?: string;
 }
 
@@ -190,6 +192,7 @@ export function StarChartCode({
   highlightLines,
   copyable = true,
   maxHeight = 380,
+  surface,
   className,
 }: StarChartCodeProps) {
   const isTerminal = variant === "terminal";
@@ -210,17 +213,12 @@ export function StarChartCode({
 
   return (
     <div
+      data-surface={surface}
       className={cn(
-        "relative overflow-hidden rounded-[var(--star-radius)] border border-[var(--star-hairline)] bg-[color-mix(in_oklab,var(--star-bg)_74%,black)] forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]",
+        "star-surface-panel min-w-0 overflow-hidden rounded-[var(--star-radius)] forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]",
         className,
       )}
     >
-      {/* Top corona hairline */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-4 top-0 z-10 h-px bg-gradient-to-r from-transparent via-[color-mix(in_oklab,var(--star-accent)_40%,transparent)] to-transparent forced-colors:hidden"
-      />
-
       {/* Header bar */}
       <div className="flex items-center justify-between gap-3 border-b border-[var(--star-hairline)] bg-[var(--star-surface)] px-3.5 py-2 forced-colors:border-[CanvasText]">
         <div className="flex min-w-0 items-center gap-2.5">
@@ -266,7 +264,7 @@ export function StarChartCode({
       {/* Code viewport */}
       <pre
         style={{ maxHeight: maxHeightValue }}
-        className="star-scroll-area font-star-mono m-0 overflow-auto py-3 text-[13px] leading-[1.65]"
+        className="star-scroll-area font-star-mono m-0 overflow-auto bg-[color-mix(in_oklab,var(--star-bg)_68%,transparent)] py-3 text-[13px] leading-[1.65] forced-colors:bg-[Canvas]"
       >
         <code className="block min-w-max">
           {lines.map((lineTokens, idx) => {

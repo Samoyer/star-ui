@@ -1,6 +1,14 @@
 import { useMemo, useState } from "react";
-import { Palette, Sparkles, Sun, Telescope, Zap } from "lucide-react";
-import { STAR_THEMES, StarProvider, useStarMotion, useStarTheme, type StarThemeMeta } from "@/components/star-ui/star-provider";
+import { Layers, Palette, Sparkles, Sun, Telescope, Zap } from "lucide-react";
+import {
+  STAR_SURFACES,
+  STAR_THEMES,
+  StarProvider,
+  useStarMotion,
+  useStarSurface,
+  useStarTheme,
+  type StarThemeMeta,
+} from "@/components/star-ui/star-provider";
 import { StarCursor } from "@/components/star-ui/star-cursor";
 import { StarToastProvider, SupernovaToaster, useStarToast } from "@/components/star-ui/supernova-toast";
 import { StarCommand, type StarCommandItem } from "@/components/star-ui/star-command";
@@ -16,6 +24,7 @@ import { COMPONENT_REGISTRY } from "@/showcase/registry";
 
 function StarShell() {
   const { theme, setTheme } = useStarTheme();
+  const { setSurface } = useStarSurface();
   const { motionLevel } = useStarMotion();
   const { notify } = useStarToast();
   const [commandOpen, setCommandOpen] = useState(false);
@@ -45,6 +54,19 @@ function StarShell() {
       onSelect: () => {
         setTheme(t.id);
         notify({ title: `已切换至 ${t.zhName}`, description: t.description, tone: "info" });
+      },
+    }));
+
+    const surfaceActions: StarCommandItem[] = STAR_SURFACES.map((s) => ({
+      id: `surface-${s.id}`,
+      label: `切换至 ${s.zhName}`,
+      subtitle: s.name,
+      group: "表面材质",
+      keywords: [s.id, s.name, s.zhName, "surface", "材质", "无界", "玻璃", "实底", "void", "glass", "plate"],
+      icon: <Layers className="h-4 w-4" />,
+      onSelect: () => {
+        setSurface(s.id);
+        notify({ title: `已切换至 ${s.zhName}`, description: s.description, tone: "info" });
       },
     }));
 
@@ -106,15 +128,18 @@ function StarShell() {
       },
     }));
 
-    return [...quickActions, ...themeActions, ...componentActions];
-  }, [notify, setTheme, theme]);
+    return [...quickActions, ...themeActions, ...surfaceActions, ...componentActions];
+  }, [notify, setSurface, setTheme, theme]);
 
   return (
     <div className="relative min-h-dvh bg-[var(--star-bg)] text-[var(--star-text)]">
+      <div aria-hidden="true" className="star-ambient-cosmos pointer-events-none fixed inset-0 z-0 overflow-hidden">
+        <div className="star-ambient-stars absolute inset-0" />
+      </div>
       <CometScrollTrack mode="fixed" position="top" tailScale={0.7} showDustTail={false} />
       <StarCursor />
       <ShowcaseHeader onOpenCommand={() => setCommandOpen(true)} />
-      <main>
+      <main className="relative z-10">
         <HeroSection />
         <BentoShowcase />
         <ComponentPlayground jumpRequest={playgroundJump} />

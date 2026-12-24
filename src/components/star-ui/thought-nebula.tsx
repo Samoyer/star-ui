@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AlertCircle, CheckCircle2, ChevronRight, Sparkles } from "lucide-react";
+import { AlertCircle, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useStarMotion } from "./star-provider";
 
@@ -57,6 +57,117 @@ function formatDuration(ms: number): string {
   return `${mins}m ${rem}s`;
 }
 
+function ProtostarCore({
+  status,
+  isReduced,
+}: {
+  status: ThoughtNebulaStatus;
+  isReduced: boolean;
+}) {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 18 18"
+      fill="none"
+      aria-hidden="true"
+      className="h-[18px] w-[18px] shrink-0 overflow-visible forced-colors:text-[CanvasText]"
+    >
+      {status === "thinking" ? (
+        <>
+          <circle
+            cx="9"
+            cy="9"
+            r="7"
+            stroke="color-mix(in oklab, var(--star-accent) 24%, transparent)"
+            strokeWidth="0.9"
+            strokeDasharray="2 2.5"
+          />
+          <g
+            style={{ transformOrigin: "9px 9px" }}
+            className={cn(!isReduced && "star-spin-slow")}
+          >
+            <path
+              d="M9 2.2C12.2 2.5 14.5 5 14.2 7.8C13.8 6.1 12.1 4.6 9.8 4.4C8.4 4.3 7.3 5 6.8 6"
+              stroke="var(--star-accent)"
+              strokeWidth="1.25"
+              strokeLinecap="round"
+              opacity="0.9"
+            />
+            <path
+              d="M9 15.8C5.8 15.5 3.5 13 3.8 10.2C4.2 11.9 5.9 13.4 8.2 13.6C9.6 13.7 10.7 13 11.2 12"
+              stroke="var(--star-accent-2)"
+              strokeWidth="1.25"
+              strokeLinecap="round"
+              opacity="0.85"
+            />
+          </g>
+          <g
+            style={{ transformOrigin: "9px 9px" }}
+            className={cn(!isReduced && "star-spin-slower-rev")}
+          >
+            <circle cx="9" cy="2.6" r="0.9" fill="var(--star-spark)" />
+            <circle cx="9" cy="15.4" r="0.85" fill="var(--star-accent-2)" />
+          </g>
+          <circle
+            cx="9"
+            cy="9"
+            r="2.4"
+            fill="var(--star-accent)"
+            className={cn(!isReduced && "star-pulsar-dot")}
+            style={{ transformOrigin: "9px 9px" }}
+          />
+          <circle cx="9" cy="9" r="1.1" fill="var(--star-spark)" />
+        </>
+      ) : status === "error" ? (
+        <>
+          <circle
+            cx="9"
+            cy="9"
+            r="6.2"
+            stroke="var(--star-danger)"
+            strokeWidth="1.3"
+            strokeDasharray="6.5 3.2 4 2.8"
+            opacity="0.92"
+          />
+          <circle
+            cx="9"
+            cy="9"
+            r="4"
+            stroke="color-mix(in oklab, var(--star-danger) 48%, transparent)"
+            strokeWidth="0.9"
+            strokeDasharray="3.5 2.5"
+          />
+          <path
+            d="M11.6 3.1L10.3 5.7M6.3 12.6L5.1 15"
+            stroke="var(--star-danger)"
+            strokeWidth="1.1"
+            strokeLinecap="round"
+          />
+          <circle cx="9" cy="9" r="2.1" fill="var(--star-danger)" />
+        </>
+      ) : (
+        <>
+          <circle
+            cx="9"
+            cy="9"
+            r="5.6"
+            fill="color-mix(in oklab, var(--star-accent) 16%, transparent)"
+          />
+          <path
+            d="M9 1.6L10.25 7.75L16.4 9L10.25 10.25L9 16.4L7.75 10.25L1.6 9L7.75 7.75L9 1.6Z"
+            fill="var(--star-accent)"
+          />
+          <path
+            d="M9 4.4L9.55 8.45L13.6 9L9.55 9.55L9 13.6L8.45 9.55L4.4 9L8.45 8.45L9 4.4Z"
+            fill="var(--star-spark)"
+          />
+        </>
+      )}
+    </svg>
+  );
+}
+
 function StepIcon({ status, isReduced }: { status: ThoughtNebulaStatus; isReduced: boolean }) {
   if (status === "error") {
     return (
@@ -68,10 +179,25 @@ function StepIcon({ status, isReduced }: { status: ThoughtNebulaStatus; isReduce
   }
   if (status === "done") {
     return (
-      <CheckCircle2
-        className="h-3.5 w-3.5 shrink-0 text-[var(--star-success)]"
+      <span
         aria-hidden="true"
-      />
+        className="relative inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center"
+      >
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+          <circle
+            cx="7"
+            cy="7"
+            r="4.5"
+            fill="color-mix(in oklab, var(--star-success) 18%, transparent)"
+            stroke="color-mix(in oklab, var(--star-success) 55%, transparent)"
+            strokeWidth="0.9"
+          />
+          <path
+            d="M7 2.8L7.85 6.15L11.2 7L7.85 7.85L7 11.2L6.15 7.85L2.8 7L6.15 6.15L7 2.8Z"
+            fill="var(--star-success)"
+          />
+        </svg>
+      </span>
     );
   }
   return (
@@ -79,7 +205,14 @@ function StepIcon({ status, isReduced }: { status: ThoughtNebulaStatus; isReduce
       <span
         aria-hidden="true"
         className={cn(
-          "h-2 w-2 rounded-full bg-[var(--star-accent)]",
+          "absolute inset-0 rounded-full border border-[color-mix(in_oklab,var(--star-accent)_48%,transparent)]",
+          !isReduced && "star-pulsar-wave",
+        )}
+      />
+      <span
+        aria-hidden="true"
+        className={cn(
+          "h-2 w-2 rounded-full bg-[var(--star-accent)] shadow-[0_0_6px_var(--star-accent)]",
           !isReduced && "star-pulsar-dot",
         )}
       />
@@ -196,27 +329,7 @@ export function ThoughtNebula({
               )}
             />
 
-            {status === "thinking" ? (
-              <span className="relative inline-flex h-4 w-4 shrink-0 items-center justify-center">
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "h-2 w-2 rounded-full bg-[var(--star-accent)] shadow-[0_0_10px_var(--star-accent)]",
-                    !isReduced && "star-pulsar-dot",
-                  )}
-                />
-              </span>
-            ) : status === "error" ? (
-              <AlertCircle
-                className="h-4 w-4 shrink-0 text-[var(--star-danger)]"
-                aria-hidden="true"
-              />
-            ) : (
-              <Sparkles
-                className="h-4 w-4 shrink-0 text-[var(--star-accent)]"
-                aria-hidden="true"
-              />
-            )}
+            <ProtostarCore status={status} isReduced={isReduced} />
 
             <span
               className={cn(
@@ -261,12 +374,26 @@ export function ThoughtNebula({
               {steps.map((step, index) => {
                 const stepStatus = step.status ?? (status === "error" ? "error" : "done");
                 const isLast = index === steps.length - 1;
+                const nextStep = !isLast ? steps[index + 1] : undefined;
+                const nextStatus = nextStep
+                  ? (nextStep.status ?? (status === "error" ? "error" : "done"))
+                  : undefined;
+                const isSolidStarlight = stepStatus === "done" && nextStatus === "done";
+                const isErrorLink = stepStatus === "error" || nextStatus === "error";
                 return (
                   <li key={step.id} className="relative flex items-start gap-2.5">
                     {!isLast ? (
                       <span
                         aria-hidden="true"
-                        className="absolute top-5 bottom-[-10px] left-[6.5px] w-px bg-[var(--star-hairline-strong)]"
+                        data-constellation-link={isSolidStarlight ? "solid" : "dashed"}
+                        className={cn(
+                          "absolute top-4 bottom-[-10px] left-[6.5px] w-px forced-colors:border-[CanvasText] forced-colors:bg-[CanvasText]",
+                          isSolidStarlight
+                            ? "bg-gradient-to-b from-[var(--star-success)] via-[var(--star-spark)] to-[var(--star-success)] opacity-85 shadow-[0_0_6px_color-mix(in_oklab,var(--star-success)_55%,transparent)]"
+                            : isErrorLink
+                              ? "border-l border-dashed border-[color-mix(in_oklab,var(--star-danger)_55%,transparent)] bg-transparent"
+                              : "border-l border-dashed border-[color-mix(in_oklab,var(--star-accent)_48%,var(--star-hairline-strong))] bg-transparent",
+                        )}
                       />
                     ) : null}
                     <span className="mt-0.5">

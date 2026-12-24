@@ -201,7 +201,13 @@ export function OrbitPagination({
             <span className="text-[var(--star-text-muted)]">{resolvedTotalPages}</span>
           </span>
         ) : (
-          <div className="flex items-center gap-1">
+          <div className="relative flex items-center gap-1">
+            {/* Ecliptic Star-Track Hairline */}
+            <span
+              aria-hidden="true"
+              data-ecliptic-track="true"
+              className="pointer-events-none absolute inset-x-2 top-1/2 h-px -translate-y-1/2 bg-gradient-to-r from-[color-mix(in_oklab,var(--star-accent)_16%,transparent)] via-[var(--star-hairline-strong)] to-[color-mix(in_oklab,var(--star-accent)_16%,transparent)] forced-colors:hidden"
+            />
             {tokens.map((token) => {
               if (token === "ellipsis-left" || token === "ellipsis-right") {
                 return <ConstellationEllipsis key={token} />;
@@ -233,7 +239,35 @@ export function OrbitPagination({
                           : { type: "spring", stiffness: 420, damping: 32 }
                       }
                       className="pointer-events-none absolute inset-0 rounded-[var(--star-radius-control)] border border-[color-mix(in_oklab,var(--star-accent)_65%,var(--star-border-strong))] bg-[color-mix(in_oklab,var(--star-accent)_16%,var(--star-surface-elevated))] shadow-[0_0_16px_-4px_color-mix(in_oklab,var(--star-accent)_65%,transparent)]"
-                    />
+                    >
+                      {/* Tilted elliptical orbit arc + companion satellite spark */}
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 40 40"
+                        className="pointer-events-none absolute -inset-1 h-[calc(100%+8px)] w-[calc(100%+8px)] overflow-visible forced-colors:hidden"
+                      >
+                        <ellipse
+                          cx="20"
+                          cy="20"
+                          rx="19"
+                          ry="10.5"
+                          transform="rotate(-18 20 20)"
+                          fill="none"
+                          stroke="color-mix(in oklab, var(--star-accent) 55%, transparent)"
+                          strokeWidth="0.9"
+                          strokeDasharray="2.5 2"
+                        />
+                        <g transform="rotate(-18 20 20)">
+                          <circle
+                            cx="39"
+                            cy="20"
+                            r="3.2"
+                            fill="color-mix(in oklab, var(--star-accent) 34%, transparent)"
+                          />
+                          <circle cx="39" cy="20" r="1.55" fill="var(--star-spark)" />
+                        </g>
+                      </svg>
+                    </motion.span>
                   ) : null}
                   <span className="relative z-10">{token}</span>
                 </button>

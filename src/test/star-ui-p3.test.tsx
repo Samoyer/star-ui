@@ -1045,13 +1045,14 @@ describe("MissionKanban", () => {
     expect(inDoingHandle).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("moves a card via the accessible quick column <select>", async () => {
+  it("moves a card via the accessible quick column OrbitSelect", async () => {
     const user = userEvent.setup();
     const onCardsSnapshot = vi.fn();
     renderWithStar(<KanbanHarness onCardsSnapshot={onCardsSnapshot} />);
 
-    const select = screen.getByLabelText("移动「同步星图」到列");
-    await user.selectOptions(select, "done");
+    const trigger = screen.getByRole("combobox", { name: "移动「同步星图」到列" });
+    await user.click(trigger);
+    await user.click(screen.getByRole("option", { name: "已完成" }));
     const last = onCardsSnapshot.mock.calls.at(-1)?.[0] as MissionKanbanCard[];
     expect(last.find((c) => c.id === "c2")?.columnId).toBe("done");
     expect(screen.getByRole("status")).toHaveTextContent(/已完成/);

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, Check, ChevronDown, ChevronRight, Search, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { CoronaPopover } from "./corona-popover";
@@ -201,6 +201,11 @@ export function QuadrantCascader({
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const optionRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const colRefs = useRef<Map<number, HTMLDivElement>>(new Map());
+  const columnsTrackRef = useRef<HTMLDivElement | null>(null);
+  const [trailPaths, setTrailPaths] = useState<
+    Array<{ key: string; d: string; x1: number; y1: number; x2: number; y2: number }>
+  >([]);
 
   const columns = useMemo<QuadrantCascaderOption[][]>(() => {
     const cols: QuadrantCascaderOption[][] = [options];
@@ -236,6 +241,116 @@ export function QuadrantCascader({
   }, [flattened, searchQuery, searchable]);
 
   const isSearchMode = searchable && searchQuery.trim().length > 0;
+
+  const measureTrails = useCallback(() => {
+    const track = columnsTrackRef.current;
+    if (!open || isSearchMode || !track || columns.length < 2) {
+      setTrailPaths([]);
+      return;
+    }
+
+    const trackRect = track.getBoundingClientRect();
+    if (trackRect.width === 0 && trackRect.height === 0) {
+      setTrailPaths([]);
+      return;
+    }
+
+    const next: Array<{ key: string; d: string; x1: number; y1: number; x2: number; y2: number }> =
+      [];
+
+    for (let colIdx = 0; colIdx < columns.length - 1; colIdx += 1) {
+      const parentVal = activePath[colIdx];
+      if (!parentVal) continue;
+      const parentRowIdx = columns[colIdx].findIndex((opt) => opt.value === parentVal);
+      if (parentRowIdx < 0) continue;
+
+      const parentEl = optionRefs.current.get(`${colIdx}:${parentRowIdx}`);
+      const parentColEl = colRefs.current.get(colIdx);
+      const nextColEl = colRefs.current.get(colIdx + 1);
+      if (!parentEl || !nextColEl) continue;
+
+      const parentRect = parentEl.getBoundingClientRect();
+      const nextColRect = nextColEl.getBoundingClientRect();
+      if (
+        (parentRect.width === 0 && parentRect.height === 0) ||
+        (nextColRect.width === 0 && nextColRect.height === 0)
+      ) {
+        continue;
+      }
+
+      const pColRect = parentColEl?.getBoundingClientRect() ?? trackRect;
+      const rawY1 = parentRect.top + parentRect.height / 2;
+      const clampedY1 = Math.max(
+        pColRect.top + 8,
+        Math.min(pColRect.bottom - 8, rawY1),
+      );
+
+      // Anchor target onto the child column rail at its expanded/first row center
+      let rawY2 = rawY1;
+      const nextVal = activePath[colIdx + 1];
+      const nextRowIdx = nextVal
+        ? columns[colIdx + 1].findIndex((opt) => opt.value === nextVal)
+        : 0;
+      const targetRowEl = optionRefs.current.get(`${colIdx + 1}:${Math.max(0, nextRowIdx)}`);
+      if (targetRowEl) {
+        const targetRect = targetRowEl.getBoundingClientRect();
+        if (targetRect.height > 0) {
+          rawY2 = targetRect.top + targetRect.height / 2;
+        }
+      }
+      const clampedY2 = Math.max(
+        nextColRect.top + 12,
+        Math.min(nextColRect.bottom - 12, rawY2),
+      );
+
+      const x1 = parentRect.right - trackRect.left;
+      const y1 = clampedY1 - trackRect.top;
+      const x2 = nextColRect.left - trackRect.left;
+      const y2 = clampedY2 - trackRect.top;
+      const cpOffset = Math.max(10, (x2 - x1) * 0.55);
+      const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${(x1 + cpOffset).toFixed(1)} ${y1.toFixed(1)}, ${(x2 - cpOffset).toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+
+      next.push({
+        key: `${colIdx}:${parentVal}`,
+        d,
+        x1,
+        y1,
+        x2,
+        y2,
+      });
+    }
+
+    setTrailPaths(next);
+  }, [activePath, columns, isSearchMode, open]);
+
+  useLayoutEffect(() => {
+    measureTrails();
+  }, [measureTrails]);
+
+  useEffect(() => {
+    if (!open || isSearchMode) return;
+    const track = columnsTrackRef.current;
+    if (!track) return;
+
+    const handleScroll = () => measureTrails();
+    const scrollTargets: HTMLElement[] = [track];
+    colRefs.current.forEach((colEl) => scrollTargets.push(colEl));
+    scrollTargets.forEach((el) =>
+      el.addEventListener("scroll", handleScroll, { passive: true }),
+    );
+
+    const ro =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(handleScroll) : null;
+    if (ro) {
+      ro.observe(track);
+      colRefs.current.forEach((colEl) => ro.observe(colEl));
+    }
+
+    return () => {
+      scrollTargets.forEach((el) => el.removeEventListener("scroll", handleScroll));
+      ro?.disconnect();
+    };
+  }, [open, isSearchMode, columns.length, measureTrails]);
 
   const commitPath = useCallback(
     (nextPath: string[], nextOptions: QuadrantCascaderOption[], closeAfter: boolean) => {
@@ -634,22 +749,55 @@ export function QuadrantCascader({
               )}
             </div>
           ) : (
-            <div className="flex max-h-64 min-w-0 overflow-x-auto">
-              {options.length === 0 ? (
-                <div className="min-w-[200px] px-3 py-6 text-center text-[12.5px] text-[var(--star-text-faint)]">
-                  {emptyText}
-                </div>
-              ) : (
-                columns.map((colOptions, colIdx) => (
-                  <div
-                    key={colIdx}
-                    role="listbox"
-                    aria-label={`第 ${colIdx + 1} 级星区`}
-                    className={cn(
-                      "flex max-h-64 min-w-[168px] shrink-0 flex-col gap-0.5 overflow-y-auto px-1",
-                      colIdx > 0 && "border-l border-[var(--star-hairline)] pl-1.5",
-                    )}
-                  >
+            <div className="max-h-64 min-w-0 overflow-x-auto">
+              <div ref={columnsTrackRef} className="relative flex min-w-max">
+                <svg
+                  data-cascader-trail="true"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible forced-colors:hidden"
+                >
+                  {trailPaths.map((seg) => (
+                    <g key={seg.key}>
+                      <path
+                        d={seg.d}
+                        fill="none"
+                        stroke="var(--star-accent)"
+                        strokeWidth={3}
+                        strokeLinecap="round"
+                        opacity={0.18}
+                      />
+                      <path
+                        d={seg.d}
+                        fill="none"
+                        stroke="var(--star-accent)"
+                        strokeWidth={1.35}
+                        strokeLinecap="round"
+                        opacity={0.78}
+                      />
+                      <circle cx={seg.x1} cy={seg.y1} r={2} fill="var(--star-spark)" opacity={0.9} />
+                      <circle cx={seg.x2} cy={seg.y2} r={1.8} fill="var(--star-accent)" opacity={0.85} />
+                    </g>
+                  ))}
+                </svg>
+                {options.length === 0 ? (
+                  <div className="min-w-[200px] px-3 py-6 text-center text-[12.5px] text-[var(--star-text-faint)]">
+                    {emptyText}
+                  </div>
+                ) : (
+                  columns.map((colOptions, colIdx) => (
+                    <div
+                      key={colIdx}
+                      ref={(el) => {
+                        if (el) colRefs.current.set(colIdx, el);
+                        else colRefs.current.delete(colIdx);
+                      }}
+                      role="listbox"
+                      aria-label={`第 ${colIdx + 1} 级星区`}
+                      className={cn(
+                        "flex max-h-64 min-w-[168px] shrink-0 flex-col gap-0.5 overflow-y-auto px-1",
+                        colIdx > 0 && "border-l border-[var(--star-hairline)] pl-1.5",
+                      )}
+                    >
                     {colOptions.map((option, rowIdx) => {
                       const hasChildren = Boolean(option.children && option.children.length > 0);
                       const isExpanded = activePath[colIdx] === option.value;
@@ -724,6 +872,7 @@ export function QuadrantCascader({
                   </div>
                 ))
               )}
+              </div>
             </div>
           )}
         </CoronaPopover>

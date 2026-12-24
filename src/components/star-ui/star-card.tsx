@@ -1,8 +1,9 @@
 import React, { useCallback } from "react";
 import { cn } from "@/lib/cn";
-import { useStarMotion, useStarTheme } from "./star-provider";
+import { type StarSurfaceStyle, useStarMotion, useStarSurface, useStarTheme } from "./star-provider";
 
 export interface StarCardProps extends React.HTMLAttributes<HTMLDivElement> {
+  surface?: StarSurfaceStyle;
   orbitalBorder?: boolean;
   interactive?: boolean;
   spotlight?: boolean;
@@ -19,6 +20,7 @@ const PADDING_MAP = {
 
 export function StarCard({
   className,
+  surface,
   orbitalBorder = false,
   interactive = false,
   spotlight = false,
@@ -30,6 +32,8 @@ export function StarCard({
 }: StarCardProps) {
   const { theme } = useStarTheme();
   const { isReduced } = useStarMotion();
+  const { surface: globalSurface } = useStarSurface();
+  const effectiveSurface = surface ?? globalSurface;
 
   const handlePointerMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
@@ -45,17 +49,24 @@ export function StarCard({
 
   return (
     <div
+      data-surface={surface}
       onPointerMove={handlePointerMove}
       className={cn(
-        "group relative overflow-hidden rounded-[var(--star-radius)] border border-[var(--star-hairline)] bg-[var(--star-plate)]",
+        "star-surface-panel group relative min-w-0 overflow-hidden rounded-[var(--star-radius)]",
         "transition-[border-color,transform] duration-250 ease-[var(--star-ease)]",
-        interactive && "hover:border-[var(--star-hairline-strong)]",
         hoverLift && !isReduced && "hover:-translate-y-0.5",
         PADDING_MAP[padding],
         className,
       )}
       {...rest}
     >
+      {/* Interactive hover hairline overlay (avoids unlayered border conflict) */}
+      {interactive ? (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 rounded-[inherit] border border-[var(--star-hairline-strong)] opacity-0 transition-opacity duration-250 group-hover:opacity-100 forced-colors:border-[Highlight]"
+        />
+      ) : null}
       {/* Optional orbital animated hairline border */}
       {orbitalBorder ? (
         <span
@@ -113,6 +124,21 @@ export function StarCard({
             className="pointer-events-none absolute right-0 bottom-0 h-3 w-3 border-r border-b border-[var(--star-accent)] opacity-65"
           />
         </>
+      ) : null}
+
+      {/* Void/glass-aware corner fiducial brackets (hidden under plate) */}
+      {effectiveSurface !== "plate" && theme !== "orbital" ? (
+        <span
+          aria-hidden="true"
+          data-star-card-corners={effectiveSurface}
+          style={{ opacity: "var(--star-corner-opacity)" }}
+          className="pointer-events-none absolute inset-0 forced-colors:hidden"
+        >
+          <span className="absolute top-0 left-0 h-2.5 w-2.5 rounded-tl-[var(--star-radius)] border-t border-l border-[color-mix(in_oklab,var(--star-accent)_58%,transparent)]" />
+          <span className="absolute top-0 right-0 h-2.5 w-2.5 rounded-tr-[var(--star-radius)] border-t border-r border-[color-mix(in_oklab,var(--star-accent)_58%,transparent)]" />
+          <span className="absolute bottom-0 left-0 h-2.5 w-2.5 rounded-bl-[var(--star-radius)] border-b border-l border-[color-mix(in_oklab,var(--star-accent)_58%,transparent)]" />
+          <span className="absolute right-0 bottom-0 h-2.5 w-2.5 rounded-br-[var(--star-radius)] border-r border-b border-[color-mix(in_oklab,var(--star-accent)_58%,transparent)]" />
+        </span>
       ) : null}
 
       <div className="relative z-10">{children}</div>

@@ -5,6 +5,7 @@ import { ConstellationCheckbox } from "./constellation-checkbox";
 import { DeepVoidEmpty } from "./deep-void-empty";
 import { NebulaSkeletonRow } from "./nebula-skeleton";
 import { OrbitPagination } from "./orbit-pagination";
+import { useStarSurface, type StarSurfaceStyle } from "./star-provider";
 
 export interface CatalogSortState {
   key: string;
@@ -51,6 +52,7 @@ export interface CatalogTableProps<T> {
   pagination?: boolean | CatalogTablePaginationConfig;
   stickyHeader?: boolean;
   dense?: boolean;
+  surface?: StarSurfaceStyle;
   className?: string;
 }
 
@@ -137,8 +139,12 @@ export function CatalogTable<T>({
   pagination = false,
   stickyHeader = false,
   dense = false,
+  surface,
   className,
 }: CatalogTableProps<T>) {
+  const { surface: globalSurface } = useStarSurface();
+  const effectiveSurface = surface ?? globalSurface;
+  const isVoid = effectiveSurface === "void";
   const captionId = useId();
   const [query, setQuery] = useState("");
   const [sortState, setSortState] = useState<CatalogSortState | null>(null);
@@ -358,7 +364,11 @@ export function CatalogTable<T>({
         tabIndex={0}
         role="region"
         aria-labelledby={captionId}
-        className="w-full overflow-x-auto rounded-[var(--star-radius)] border border-[var(--star-border)] bg-[color-mix(in_oklab,var(--star-bg-elevated)_82%,transparent)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--star-accent)] forced-colors:border-[CanvasText]"
+        data-surface={surface}
+        className={cn(
+          "star-surface-panel w-full min-w-0 overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-[var(--star-accent)] forced-colors:border-[CanvasText]",
+          isVoid ? "rounded-none border-x-0!" : "rounded-[var(--star-radius)]",
+        )}
       >
         <table className="w-full min-w-full border-collapse text-left text-[13px] text-[var(--star-text)]">
           <caption
@@ -374,7 +384,11 @@ export function CatalogTable<T>({
 
           <thead
             className={cn(
-              "border-b border-[var(--star-border)] bg-[color-mix(in_oklab,var(--star-surface-elevated)_94%,var(--star-bg))]",
+              isVoid
+                ? stickyHeader
+                  ? "border-b border-[var(--star-hairline-strong)] bg-[color-mix(in_oklab,var(--star-bg)_72%,transparent)]"
+                  : "border-b border-[var(--star-hairline-strong)] bg-transparent"
+                : "border-b border-[var(--star-border)] bg-[color-mix(in_oklab,var(--star-surface-elevated)_94%,var(--star-bg))]",
               stickyHeader && "sticky top-0 z-10 backdrop-blur-md",
             )}
           >

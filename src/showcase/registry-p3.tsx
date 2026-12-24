@@ -21,6 +21,7 @@ import {
 } from "@/components/star-ui/orbital-mention";
 import {
   SpectrumDiffViewer,
+  type SpectrumDiffPalette,
   type SpectrumDiffViewMode,
 } from "@/components/star-ui/spectrum-diff-viewer";
 import {
@@ -49,6 +50,7 @@ import {
   type StarChartDatum,
   type StarChartRadarAxis,
   type StarChartSeries,
+  type StarChartTransitMarker,
 } from "@/components/star-ui/star-charts";
 
 const raw = (loader: () => Promise<{ default: string }>) => () =>
@@ -497,12 +499,21 @@ function OrbitalMentionDemo({
   );
 }
 
+const CHART_TRANSIT_MARKERS: StarChartTransitMarker[] = [
+  { categoryIndex: 2, label: "晨光校准", tone: "warning" },
+  { categoryIndex: 4, label: "M42 过中天", tone: "accent" },
+];
+
 function SpectrumDiffViewerDemo({
   viewMode,
+  palette,
+  showMinimap,
   collapseUnchanged,
   showLineNumbers,
 }: {
   viewMode: SpectrumDiffViewMode;
+  palette: SpectrumDiffPalette;
+  showMinimap: boolean;
   collapseUnchanged: boolean;
   showLineNumbers: boolean;
 }) {
@@ -514,6 +525,8 @@ function SpectrumDiffViewerDemo({
         fileName="src/orbit/observation-plan.ts"
         language="ts"
         viewMode={viewMode}
+        palette={palette}
+        showMinimap={showMinimap}
         contextLines={collapseUnchanged ? 2 : 999}
         showLineNumbers={showLineNumbers}
         maxHeight={360}
@@ -657,10 +670,14 @@ function StarChartsDemo({
   chartType,
   stackedOrArea,
   showDataTableToggle,
+  showDegreeBezel,
+  showCoronaTicks,
 }: {
   chartType: "bar" | "line" | "donut" | "radar";
   stackedOrArea: boolean;
   showDataTableToggle: boolean;
+  showDegreeBezel: boolean;
+  showCoronaTicks: boolean;
 }) {
   return (
     <div className="w-full min-w-0">
@@ -678,9 +695,10 @@ function StarChartsDemo({
       {chartType === "line" ? (
         <StarLineChart
           title="轨道信噪比与通量趋势"
-          subtitle="Fritsch–Carlson 单调样条曲线 · 支持 ←/→ 键盘游标"
+          subtitle="Fritsch–Carlson 单调样条曲线 · 支持 ←/→ 键盘游标与凌日星历标注"
           categories={CHART_CATEGORIES}
           series={CHART_SERIES}
+          transitMarkers={CHART_TRANSIT_MARKERS}
           smooth
           area={stackedOrArea}
           showDataTableToggle={showDataTableToggle}
@@ -695,6 +713,7 @@ function StarChartsDemo({
           innerRadiusRatio={stackedOrArea ? 0 : 0.62}
           centerLabel="总机时"
           centerValue="128h"
+          showCoronaTicks={showCoronaTicks}
           showDataTableToggle={showDataTableToggle}
           size={230}
         />
@@ -706,6 +725,7 @@ function StarChartsDemo({
           axes={RADAR_AXES}
           series={RADAR_SERIES}
           shape={stackedOrArea ? "circle" : "polygon"}
+          showDegreeBezel={showDegreeBezel}
           showDataTableToggle={showDataTableToggle}
           size={250}
         />
@@ -866,12 +886,25 @@ export function PlanDiff() {
         ],
         defaultValue: "split",
       },
+      {
+        key: "palette",
+        label: "光谱配色",
+        type: "select",
+        options: [
+          { label: "多普勒谱 (doppler)", value: "doppler" },
+          { label: "经典谱 (classic)", value: "classic" },
+        ],
+        defaultValue: "doppler",
+      },
+      { key: "showMinimap", label: "光谱导航条", type: "boolean", defaultValue: true },
       { key: "collapseUnchanged", label: "折叠未变更行", type: "boolean", defaultValue: true },
       { key: "showLineNumbers", label: "显示行号", type: "boolean", defaultValue: true },
     ],
     renderPreview: (p) => (
       <SpectrumDiffViewerDemo
         viewMode={p.viewMode as SpectrumDiffViewMode}
+        palette={p.palette as SpectrumDiffPalette}
+        showMinimap={Boolean(p.showMinimap)}
         collapseUnchanged={Boolean(p.collapseUnchanged)}
         showLineNumbers={Boolean(p.showLineNumbers)}
       />
@@ -1046,6 +1079,8 @@ export function TelemetryCharts() {
         defaultValue: "line",
       },
       { key: "stackedOrArea", label: "堆叠/面积/饼图/圆形网格", type: "boolean", defaultValue: true },
+      { key: "showDegreeBezel", label: "雷达星盘度盘", type: "boolean", defaultValue: true },
+      { key: "showCoronaTicks", label: "环图日冕刻度", type: "boolean", defaultValue: true },
       { key: "showDataTableToggle", label: "数据表切换按钮", type: "boolean", defaultValue: true },
     ],
     renderPreview: (p) => (
@@ -1053,6 +1088,8 @@ export function TelemetryCharts() {
         chartType={p.chartType as "bar" | "line" | "donut" | "radar"}
         stackedOrArea={Boolean(p.stackedOrArea)}
         showDataTableToggle={Boolean(p.showDataTableToggle)}
+        showDegreeBezel={Boolean(p.showDegreeBezel)}
+        showCoronaTicks={Boolean(p.showCoronaTicks)}
       />
     ),
   },

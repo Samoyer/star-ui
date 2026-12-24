@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronRight, FileCode2, Folder, FolderOpen, Search, X } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { useStarMotion } from "./star-provider";
+import { type StarSurfaceStyle, useStarMotion } from "./star-provider";
 
 export interface SectorTreeNode {
   id: string;
@@ -23,6 +23,7 @@ export interface SectorFileTreeProps {
   defaultExpandedIds?: string[];
   onExpandedChange?: (expandedIds: string[]) => void;
   searchable?: boolean;
+  surface?: StarSurfaceStyle;
   ariaLabel?: string;
   className?: string;
 }
@@ -102,6 +103,7 @@ export function SectorFileTree({
   defaultExpandedIds = [],
   onExpandedChange,
   searchable = false,
+  surface,
   ariaLabel = "文件目录树",
   className,
 }: SectorFileTreeProps) {
@@ -407,8 +409,9 @@ export function SectorFileTree({
 
   return (
     <div
+      data-surface={surface}
       className={cn(
-        "rounded-[var(--star-radius)] border border-[var(--star-hairline)] bg-[color-mix(in_oklab,var(--star-plate)_92%,var(--star-bg))] p-2 forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]",
+        "star-surface-panel min-w-0 rounded-[var(--star-radius)] p-2 forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]",
         className,
       )}
     >

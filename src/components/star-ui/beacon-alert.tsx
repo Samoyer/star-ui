@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useStarMotion } from "./star-provider";
@@ -13,6 +13,7 @@ export interface BeaconAlertProps {
   description?: React.ReactNode;
   icon?: React.ReactNode;
   action?: React.ReactNode;
+  frequencyStamp?: string;
   dismissible?: boolean;
   onDismiss?: () => void;
   role?: "alert" | "status";
@@ -56,6 +57,7 @@ export function BeaconAlert({
   description,
   icon,
   action,
+  frequencyStamp,
   dismissible = false,
   onDismiss,
   role,
@@ -63,6 +65,20 @@ export function BeaconAlert({
 }: BeaconAlertProps) {
   const { isReduced } = useStarMotion();
   const [dismissed, setDismissed] = useState(false);
+  const [sweeping, setSweeping] = useState(() => !isReduced);
+
+  useEffect(() => {
+    if (isReduced) {
+      setSweeping(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setSweeping(false);
+    }, 920);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [isReduced]);
 
   if (dismissed) {
     return null;
@@ -100,14 +116,51 @@ export function BeaconAlert({
         className,
       )}
     >
-      {/* Tone icon with subtle pulsing beacon micro-dot */}
-      <div className="relative mt-0.5 flex shrink-0 items-center justify-center text-[var(--beacon-tone)]">
-        {icon === undefined ? <ToneIcon className="h-4 w-4" aria-hidden={true} /> : icon}
+      {/* Single calm arrival sweep along the radio waveguide rail */}
+      {sweeping && !isReduced ? (
+        <span
+          aria-hidden="true"
+          className="star-waveguide-sweep pointer-events-none absolute top-0 left-0 h-1/2 w-[2px] bg-gradient-to-b from-transparent via-[var(--star-spark)] to-transparent shadow-[0_0_8px_var(--beacon-tone)] forced-colors:hidden"
+        />
+      ) : null}
+
+      {/* Tone icon with concentric SVG radio-wave arcs */}
+      <div className="relative mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center text-[var(--beacon-tone)]">
+        <svg
+          width="32"
+          height="32"
+          viewBox="0 0 32 32"
+          fill="none"
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-1 h-8 w-8 overflow-visible opacity-45 forced-colors:hidden"
+        >
+          <circle
+            cx="16"
+            cy="16"
+            r="10"
+            stroke="var(--beacon-tone)"
+            strokeWidth="0.9"
+            strokeDasharray="12 10"
+            opacity="0.65"
+          />
+          <circle
+            cx="16"
+            cy="16"
+            r="14"
+            stroke="var(--beacon-tone)"
+            strokeWidth="0.75"
+            strokeDasharray="9 14"
+            opacity="0.38"
+          />
+        </svg>
+        <span className="relative z-[1] flex items-center justify-center">
+          {icon === undefined ? <ToneIcon className="h-4 w-4" aria-hidden={true} /> : icon}
+        </span>
       </div>
 
       {/* Main content */}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="flex items-center gap-2 text-sm font-medium leading-snug text-[var(--star-text)]">
+        <div className="flex flex-wrap items-center gap-2 text-sm font-medium leading-snug text-[var(--star-text)]">
           <span
             aria-hidden="true"
             className={cn(
@@ -116,6 +169,11 @@ export function BeaconAlert({
             )}
           />
           <span className="min-w-0 break-words">{title}</span>
+          {frequencyStamp ? (
+            <span className="font-star-mono ml-auto shrink-0 rounded-[calc(var(--star-radius-control)-2px)] border border-[color-mix(in_oklab,var(--beacon-tone)_32%,var(--star-hairline))] bg-[color-mix(in_oklab,var(--beacon-tone)_10%,transparent)] px-1.5 py-0.5 text-[10.5px] font-normal tracking-wide text-[var(--beacon-tone)] tabular-nums forced-colors:border-[CanvasText] forced-colors:text-[CanvasText]">
+              {frequencyStamp}
+            </span>
+          ) : null}
         </div>
         {description ? (
           <div className="text-[13px] leading-relaxed text-[var(--star-text-muted)]">
