@@ -1,4 +1,4 @@
-// Star UI Barrel Export — all 115 component modules + orbital floating layer utilities
+// Star UI Barrel Export — all 118 component modules + orbital floating layer utilities
 export * from "@/lib/orbital-floating";
 
 export * from "./airlock-drawer";
@@ -46,6 +46,7 @@ export * from "./magnitude-rating";
 export * from "./meteor-shower";
 export * from "./mission-kanban";
 export * from "./mission-prompt-box";
+export * from "./mission-result";
 export * from "./nebula-backdrop";
 export * from "./nebula-headline";
 export * from "./nebula-skeleton";
@@ -67,6 +68,8 @@ export * from "./phase-segmented";
 export * from "./probe-execution-log";
 export * from "./progressive-nebula-mask";
 export * from "./pulsar-chart";
+export * from "./pulsar-status";
+export * from "./pulsar-uptime-strip";
 export * from "./pulsar-waveform";
 export * from "./quadrant-cascader";
 export * from "./rich-star-preview";

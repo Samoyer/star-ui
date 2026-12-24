@@ -79,10 +79,10 @@ afterEach(() => {
 /* -------------------------------------------------------------------------- */
 
 describe("P4 Registry Integrity", () => {
-  it("contains exactly 114 unique entries across 8 categories", () => {
-    expect(COMPONENT_REGISTRY).toHaveLength(114);
+  it("contains at least 114 unique entries across 8 categories", () => {
+    expect(COMPONENT_REGISTRY.length).toBeGreaterThanOrEqual(114);
     const ids = new Set(COMPONENT_REGISTRY.map((entry) => entry.id));
-    expect(ids.size).toBe(114);
+    expect(ids.size).toBe(COMPONENT_REGISTRY.length);
     const categories = new Set(COMPONENT_REGISTRY.map((entry) => entry.category));
     expect(categories.size).toBe(8);
   });

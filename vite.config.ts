@@ -49,6 +49,9 @@ export default defineConfig({
           ) {
             return "star-ui-shaders";
           }
+          if (id.includes("/src/showcase/registry-p6")) {
+            return "showcase-p6";
+          }
           if (id.includes("/src/showcase/registry-p3")) {
             return "showcase-p3";
           }

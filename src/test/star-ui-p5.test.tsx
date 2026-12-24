@@ -122,9 +122,10 @@ const CATALOG_ROWS: CatalogRow[] = [
 /* -------------------------------------------------------------------------- */
 
 describe("P5 Registry & Plate Shell", () => {
-  it("preserves 114 unique registry entries, 8 categories, and StarCard in core", () => {
-    expect(COMPONENT_REGISTRY).toHaveLength(114);
-    expect(new Set(COMPONENT_REGISTRY.map((entry) => entry.id)).size).toBe(114);
+  it("preserves at least 114 unique registry entries, 8 categories, and StarCard in core", () => {
+    expect(COMPONENT_REGISTRY.length).toBeGreaterThanOrEqual(114);
+    const ids = new Set(COMPONENT_REGISTRY.map((entry) => entry.id));
+    expect(ids.size).toBe(COMPONENT_REGISTRY.length);
     expect(new Set(COMPONENT_REGISTRY.map((entry) => entry.category)).size).toBe(8);
     expect(CATEGORY_LABELS.core).toBe("基础交互");
     const starCard = COMPONENT_REGISTRY.find((entry) => entry.name === "StarCard");

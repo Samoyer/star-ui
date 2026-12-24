@@ -75,6 +75,15 @@ import {
   StarAlmanacCalendar,
   type AlmanacEvent,
 } from "@/components/star-ui/star-almanac-calendar";
+import {
+  ObservatoryStatusBoard,
+  type UptimeDayEntry,
+  type UptimeServiceItem,
+} from "@/components/star-ui/pulsar-uptime-strip";
+import {
+  MissionResult,
+  type MissionResultDiagnostic,
+} from "@/components/star-ui/mission-result";
 import { COMPONENT_REGISTRY } from "./registry";
 import { MESSIER_CATALOG, MESSIER_COLUMNS } from "./registry-p0";
 import { SectionHeading } from "./section-heading";
@@ -233,6 +242,126 @@ const OPTICS_ALMANAC_EVENTS: AlmanacEvent[] = [
   { id: "oe2", date: new Date(2026, 11, 21), title: "冬至赤纬校准", tone: "warning", time: "04:50" },
 ];
 
+type ArrayResultKey = "success" | "pending" | "403" | "500";
+
+function buildFig21Days(
+  incidents: Record<number, Omit<UptimeDayEntry, "date">>,
+): UptimeDayEntry[] {
+  const base = new Date(2026, 11, 24);
+  const days: UptimeDayEntry[] = [];
+  for (let i = 29; i >= 0; i -= 1) {
+    const d = new Date(base);
+    d.setDate(base.getDate() - i);
+    const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    days.push(incidents[i] ? { date, ...incidents[i] } : { date, status: "operational", uptimePct: 100 });
+  }
+  return days;
+}
+
+const FIG21_SERVICES: UptimeServiceItem[] = [
+  {
+    id: "vega-l2",
+    name: "织女深空光通信中继",
+    region: "L2 · VEGA-01",
+    status: "operational",
+    latencyMs: 18,
+    days: buildFig21Days({
+      12: {
+        status: "maintenance",
+        uptimePct: 100,
+        downtimeMinutes: 14,
+        incident: "例行激光反射镜相位校准",
+      },
+    }),
+  },
+  {
+    id: "alma-corr",
+    name: "ALMA 干涉相关器集群",
+    region: "地面 · CHL-02",
+    status: "degraded",
+    latencyMs: 96,
+    days: buildFig21Days({
+      4: {
+        status: "degraded",
+        uptimePct: 97.8,
+        downtimeMinutes: 32,
+        incident: "高空水汽扰动引起基线信噪比抖动",
+      },
+    }),
+  },
+  {
+    id: "gaia-archive",
+    name: "星表光谱归档阵列",
+    region: "轨道 · ARC-03",
+    status: "operational",
+    latencyMs: 24,
+    days: buildFig21Days({}),
+  },
+];
+
+const FIG21_RESULT_OPTIONS: Array<{ id: ArrayResultKey; label: string }> = [
+  { id: "success", label: "success" },
+  { id: "pending", label: "pending" },
+  { id: "403", label: "403" },
+  { id: "500", label: "500" },
+];
+
+const FIG21_RESULT_DATA: Record<
+  ArrayResultKey,
+  {
+    traceId: string;
+    diagnostics: MissionResultDiagnostic[];
+    technicalDetails: string;
+    primaryLabel: string;
+    secondaryLabel: string;
+  }
+> = {
+  success: {
+    traceId: "st_94c8f10a2b7e",
+    diagnostics: [
+      { label: "执行节点", value: "VEGA-L2-A04", mono: true, tone: "accent" },
+      { label: "校准帧数", value: "32 帧 · 0 丢包", tone: "success" },
+      { label: "同步耗时", value: "1.42 s", mono: true },
+    ],
+    technicalDetails: `POST /api/v1/array/sync 200 OK\ntrace_id: st_94c8f10a2b7e\nchecksum: sha256:9f2a8c...d41b\nsnr_db: 28.4`,
+    primaryLabel: "查看归档报告",
+    secondaryLabel: "返回观测中枢",
+  },
+  pending: {
+    traceId: "st_72a4b90e1c3f",
+    diagnostics: [
+      { label: "队列位次", value: "#03 / 12", mono: true, tone: "accent" },
+      { label: "复核站", value: "紫金山 · 盱眙" },
+      { label: "预计窗口", value: "21:35 CST", mono: true },
+    ],
+    technicalDetails: `QUEUE star.array.dispatch\ntrace_id: st_72a4b90e1c3f\nawaiting_approval: duty_officer_l2\nwindow_utc: 2026-12-24T13:35:00Z`,
+    primaryLabel: "刷新排程状态",
+    secondaryLabel: "撤回排队指令",
+  },
+  "403": {
+    traceId: "st_35f9a62c8d44",
+    diagnostics: [
+      { label: "当前凭证", value: "observer-ro", mono: true },
+      { label: "所需权限", value: "flight-director", mono: true, tone: "warning" },
+      { label: "目标星区", value: "L2 主控台", tone: "danger" },
+    ],
+    technicalDetails: `HTTP 403 Forbidden\ntrace_id: st_35f9a62c8d44\nprincipal: obs_token_read_only\nrequired_scope: console:l2:write`,
+    primaryLabel: "申请访问授权",
+    secondaryLabel: "返回观测中枢",
+  },
+  "500": {
+    traceId: "st_88f2a9c4e10d",
+    diagnostics: [
+      { label: "异常服务", value: "correlator-core-02", mono: true, tone: "danger" },
+      { label: "节点负载", value: "98.4% (过载保护)", mono: true, tone: "warning" },
+      { label: "日志状态", value: "已上报遥测中心", tone: "accent" },
+    ],
+    technicalDetails: `HTTP 500 Internal Server Error\ntrace_id: st_88f2a9c4e10d\nservice: correlator-core-02.vega\nexception: QueueSaturationError(depth=4096, limit=4096)\nstack:\n  at CorrelatorPool.enqueue (pool.ts:184)\n  at DispatchRouter.handle (router.ts:92)`,
+    primaryLabel: "重试当前指令",
+    secondaryLabel: "切换备用节点",
+  },
+};
+
 export function BentoShowcase() {
   const { theme, setTheme } = useStarTheme();
   const { motionLevel } = useStarMotion();
@@ -272,6 +401,7 @@ export function BentoShowcase() {
   const [opticsPasscode, setOpticsPasscode] = useState("202");
   const [opticsFleetKeys, setOpticsFleetKeys] = useState<string[]>(["jwst", "hst"]);
   const [opticsDate, setOpticsDate] = useState<Date | null>(() => new Date(2026, 11, 21));
+  const [arrayResultStatus, setArrayResultStatus] = useState<ArrayResultKey>("500");
   const [isDesktop, setIsDesktop] = useState(() =>
     typeof window === "undefined" ? true : window.matchMedia("(min-width: 768px)").matches,
   );
@@ -430,7 +560,7 @@ export function BentoShowcase() {
         description="组件不是孤立的按钮，而是同一片夜空里的天体。下面每一件都在真实场景中运行，共享同一套星域令牌与动效节律。"
         aside={
           <span className="font-star-mono text-[12px] text-[var(--star-text-faint)]">
-            20 件陈列 · {COMPONENT_REGISTRY.length} 件馆藏
+            21 件陈列 · {COMPONENT_REGISTRY.length} 件馆藏
           </span>
         }
       />
@@ -1382,6 +1512,99 @@ export function BentoShowcase() {
                   })
                 }
                 className="w-full"
+              />
+            </div>
+          </div>
+        </Plate>
+
+        <Plate
+          fig="21"
+          title="深空阵列态势监控与任务结果舱"
+          name="PulsarStatus · PulsarUptimeStrip · MissionResult"
+          meta="P6 · Observability"
+          className="lg:col-span-12"
+          stageClassName="flex min-w-0 flex-col gap-6"
+        >
+          <div className="min-w-0 w-full">
+            <ObservatoryStatusBoard
+              title="深空观测阵列健康度"
+              services={FIG21_SERVICES}
+              snrDb={28.4}
+              updatedAt="刚刚"
+              className="!border-0 !bg-transparent !shadow-none"
+            />
+          </div>
+
+          <div aria-hidden="true" className="star-fading-hairline" />
+
+          <div className="flex min-w-0 flex-col gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="font-star-mono text-[11px] uppercase tracking-[0.14em] text-[var(--star-text-faint)]">
+                Mission Result Switcher
+              </span>
+              <div
+                role="group"
+                aria-label="切换任务结果状态"
+                className="flex flex-wrap items-center gap-1.5"
+              >
+                {FIG21_RESULT_OPTIONS.map((opt) => {
+                  const active = arrayResultStatus === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setArrayResultStatus(opt.id)}
+                      className={[
+                        "rounded-full border px-3 py-1 font-star-mono text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--star-accent)]",
+                        active
+                          ? "border-[var(--star-accent)] bg-[color-mix(in_oklab,var(--star-accent)_16%,transparent)] text-[var(--star-text)]"
+                          : "border-[var(--star-hairline)] bg-transparent text-[var(--star-text-muted)] hover:border-[var(--star-border-strong)] hover:text-[var(--star-text)]",
+                      ].join(" ")}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="min-w-0 w-full">
+              <MissionResult
+                status={arrayResultStatus}
+                traceId={FIG21_RESULT_DATA[arrayResultStatus].traceId}
+                diagnostics={FIG21_RESULT_DATA[arrayResultStatus].diagnostics}
+                technicalDetails={FIG21_RESULT_DATA[arrayResultStatus].technicalDetails}
+                className="!border-0 !bg-transparent !px-0 !py-2 !shadow-none"
+                primaryAction={
+                  <StarButton
+                    variant={arrayResultStatus === "500" ? "orbit" : "nebula"}
+                    size="sm"
+                    onClick={() =>
+                      notify({
+                        title: FIG21_RESULT_DATA[arrayResultStatus].primaryLabel,
+                        description: `追踪号：${FIG21_RESULT_DATA[arrayResultStatus].traceId}`,
+                        tone: arrayResultStatus === "success" ? "success" : "info",
+                      })
+                    }
+                  >
+                    {FIG21_RESULT_DATA[arrayResultStatus].primaryLabel}
+                  </StarButton>
+                }
+                secondaryAction={
+                  <StarButton
+                    variant="glass"
+                    size="sm"
+                    onClick={() =>
+                      notify({
+                        title: FIG21_RESULT_DATA[arrayResultStatus].secondaryLabel,
+                        tone: "info",
+                      })
+                    }
+                  >
+                    {FIG21_RESULT_DATA[arrayResultStatus].secondaryLabel}
+                  </StarButton>
+                }
               />
             </div>
           </div>
