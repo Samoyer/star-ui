@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/cn";
 import { useStarMotion, useStarTheme, type StarTheme } from "./star-provider";
+import { StarTooltip } from "./star-tooltip";
 
 export type EclipseAvatarSize = "sm" | "md" | "lg" | "xl";
 export type EclipseAvatarStatus = "totality" | "partial" | "corona";
@@ -66,6 +67,12 @@ export function EclipseAvatar({
 }: EclipseAvatarProps) {
   const uid = useId();
   const { theme } = useStarTheme();
+  const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [src]);
+
   const palette = ECLIPSE_PALETTES[theme];
   const dim = SIZE_PX[size];
   const pad = Math.round(dim * 0.28);
@@ -155,8 +162,13 @@ export function EclipseAvatar({
           className="relative z-10 flex items-center justify-center overflow-hidden rounded-full border border-[rgba(255,255,255,0.2)] bg-[#04060e] text-[var(--star-text)]"
           style={{ width: dim - 4, height: dim - 4 }}
         >
-          {src ? (
-            <img src={src} alt={alt || label || initials} className="h-full w-full object-cover" />
+          {src && !imgError ? (
+            <img
+              src={src}
+              alt={alt || label || initials}
+              onError={() => setImgError(true)}
+              className="h-full w-full object-cover"
+            />
           ) : (
             <span
               className="font-star-display font-medium tracking-wider"
@@ -567,4 +579,153 @@ export function EclipseTransition({
     return createPortal(overlay, document.body);
   }
   return overlay;
+}
+
+export interface EclipseAvatarGroupItem {
+  id?: string;
+  src?: string;
+  alt?: string;
+  initials: string;
+  label?: string;
+  status?: EclipseAvatarStatus;
+}
+
+export interface EclipseAvatarGroupProps {
+  avatars: EclipseAvatarGroupItem[];
+  max?: number;
+  size?: EclipseAvatarSize;
+  className?: string;
+}
+
+const GROUP_DIAMETER: Record<EclipseAvatarSize, number> = {
+  sm: 36,
+  md: 46,
+  lg: 60,
+  xl: 74,
+};
+
+function GroupOrbItem({
+  avatar,
+  dim,
+  ringColor,
+}: {
+  avatar: EclipseAvatarGroupItem;
+  dim: number;
+  ringColor: string;
+}) {
+  const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [avatar.src]);
+
+  const tooltipLabel = avatar.label ?? avatar.alt;
+  const ringBorderColor =
+    avatar.status === "partial"
+      ? "color-mix(in oklab, var(--star-warning) 75%, white 15%)"
+      : ringColor;
+
+  const orb = (
+    <span
+      tabIndex={tooltipLabel ? 0 : undefined}
+      className={cn(
+        "relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full",
+        "border-2 bg-[var(--star-bg-elevated)] text-[var(--star-text)] ring-2 ring-[var(--star-bg)]",
+        "transition-transform duration-150 ease-[var(--star-ease)] hover:z-10 hover:-translate-y-0.5 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--star-accent)]",
+        "forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:text-[CanvasText]",
+      )}
+      style={{
+        width: dim,
+        height: dim,
+        borderColor: ringBorderColor,
+        boxShadow:
+          avatar.status === "totality"
+            ? `0 0 12px -4px ${ringColor}`
+            : undefined,
+      }}
+    >
+      {avatar.src && !imgError ? (
+        <img
+          src={avatar.src}
+          alt={avatar.alt || avatar.label || avatar.initials}
+          onError={() => setImgError(true)}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <span
+          className="font-star-display font-medium tracking-wide"
+          style={{ fontSize: Math.max(11, Math.round(dim * 0.34)) }}
+        >
+          {avatar.initials}
+        </span>
+      )}
+    </span>
+  );
+
+  if (!tooltipLabel) return orb;
+
+  return <StarTooltip content={tooltipLabel}>{orb}</StarTooltip>;
+}
+
+export function EclipseAvatarGroup({
+  avatars,
+  max = 4,
+  size = "sm",
+  className,
+}: EclipseAvatarGroupProps) {
+  const { theme } = useStarTheme();
+  const palette = ECLIPSE_PALETTES[theme];
+  const dim = GROUP_DIAMETER[size];
+  const safeMax = Math.max(1, max);
+  const visible = avatars.slice(0, safeMax);
+  const hidden = avatars.slice(safeMax);
+  const overflowCount = hidden.length;
+  const hiddenNames = hidden
+    .map((item) => item.label ?? item.alt ?? item.initials)
+    .filter(Boolean)
+    .join("、");
+
+  const overflowNode =
+    overflowCount > 0 ? (
+      <span
+        tabIndex={hiddenNames ? 0 : undefined}
+        aria-label={`另有 ${overflowCount} 位成员`}
+        className={cn(
+          "font-star-mono relative inline-flex shrink-0 items-center justify-center rounded-full",
+          "border border-[var(--star-border-strong)] bg-[var(--star-surface-elevated)] font-medium text-[var(--star-text)] ring-2 ring-[var(--star-bg)] tabular-nums",
+          "forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:text-[CanvasText]",
+        )}
+        style={{
+          width: dim,
+          height: dim,
+          fontSize: Math.max(11, Math.round(dim * 0.32)),
+        }}
+      >
+        +{overflowCount}
+      </span>
+    ) : null;
+
+  return (
+    <div
+      role="group"
+      aria-label={`成员头像组，共 ${avatars.length} 人`}
+      className={cn("inline-flex items-center -space-x-2.5", className)}
+    >
+      {visible.map((avatar, index) => (
+        <GroupOrbItem
+          key={avatar.id ?? `${avatar.initials}-${index}`}
+          avatar={avatar}
+          dim={dim}
+          ringColor={palette.corona}
+        />
+      ))}
+      {overflowNode ? (
+        hiddenNames ? (
+          <StarTooltip content={hiddenNames}>{overflowNode}</StarTooltip>
+        ) : (
+          overflowNode
+        )
+      ) : null}
+    </div>
+  );
 }

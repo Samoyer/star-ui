@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Compass, Orbit, Radio, Search, Sparkles, Sun, Telescope } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Compass, Database, Orbit, Radio, Satellite, Search, Sparkles, Sun, Telescope } from "lucide-react";
 import { STAR_THEMES, useStarMotion, useStarTheme, type StarThemeMeta } from "@/components/star-ui/star-provider";
 import { StarCard } from "@/components/star-ui/star-card";
 import { StarButton } from "@/components/star-ui/star-button";
@@ -32,6 +32,14 @@ import { OrbitSelect } from "@/components/star-ui/orbit-select";
 import { EphemerisPicker } from "@/components/star-ui/ephemeris-picker";
 import { CatalogTable } from "@/components/star-ui/catalog-table";
 import { BeaconAlert } from "@/components/star-ui/beacon-alert";
+import { MissionPromptBox } from "@/components/star-ui/mission-prompt-box";
+import { ThoughtNebula, type ThoughtNebulaStatus } from "@/components/star-ui/thought-nebula";
+import { StreamingTransmitter } from "@/components/star-ui/streaming-transmitter";
+import { PulsarWaveform } from "@/components/star-ui/pulsar-waveform";
+import { TelemetryCipher } from "@/components/star-ui/telemetry-cipher";
+import { EclipseCompare } from "@/components/star-ui/eclipse-compare";
+import { LaserTransitBeam } from "@/components/star-ui/laser-transit-beam";
+import { IgnitionHoldButton } from "@/components/star-ui/gravity-magnet";
 import { COMPONENT_REGISTRY } from "./registry";
 import { MESSIER_CATALOG, MESSIER_COLUMNS } from "./registry-p0";
 import { SectionHeading } from "./section-heading";
@@ -66,6 +74,47 @@ export function BentoShowcase() {
   const [eclipseTarget, setEclipseTarget] = useState<StarThemeMeta | null>(null);
   const [missionTarget, setMissionTarget] = useState("M42");
   const [missionDate, setMissionDate] = useState<Date | null>(() => new Date(2026, 11, 24));
+  const [aiPhase, setAiPhase] = useState<"idle" | "thinking" | "streaming" | "done">("done");
+  const [aiReply, setAiReply] = useState(
+    "已锁定猎户座大星云 M42。当前视宁度 0.88″，推荐采用 Ha/OIII 双窄带 300s 帧序列采集。",
+  );
+  const [aiNonce, setAiNonce] = useState(0);
+  const aiTimerRef = useRef<number | null>(null);
+  const beamBoxRef = useRef<HTMLDivElement | null>(null);
+  const beamFromRef = useRef<HTMLDivElement | null>(null);
+  const beamToRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (aiTimerRef.current !== null) window.clearTimeout(aiTimerRef.current);
+    };
+  }, []);
+
+  const handleAiPrompt = (text: string) => {
+    if (aiTimerRef.current !== null) window.clearTimeout(aiTimerRef.current);
+    const cleaned = text.trim() || "M42 观测窗口";
+    setAiPhase("thinking");
+    aiTimerRef.current = window.setTimeout(() => {
+      setAiReply(
+        `收到指令「${cleaned}」。已完成星历校对与大气色散补偿，建议于 21:35 切入自动导星模式并同步 FITS 归档队列。`,
+      );
+      setAiNonce((n) => n + 1);
+      setAiPhase("streaming");
+    }, motionLevel === "reduced" ? 0 : 950);
+  };
+
+  const handleAiStop = () => {
+    if (aiTimerRef.current !== null) {
+      window.clearTimeout(aiTimerRef.current);
+      aiTimerRef.current = null;
+    }
+    setAiPhase("done");
+  };
+
+  const aiOrbStatus: SolarOrbStatus =
+    aiPhase === "thinking" ? "thinking" : aiPhase === "streaming" ? "speaking" : "listening";
+  const thoughtStatus: ThoughtNebulaStatus =
+    aiPhase === "thinking" ? "thinking" : "done";
 
   useEffect(() => {
     if (binaryStatus !== "transferring" || motionLevel === "reduced") return;
@@ -102,7 +151,7 @@ export function BentoShowcase() {
         description="组件不是孤立的按钮，而是同一片夜空里的天体。下面每一件都在真实场景中运行，共享同一套星域令牌与动效节律。"
         aside={
           <span className="font-star-mono text-[12px] text-[var(--star-text-faint)]">
-            15 件陈列 · {COMPONENT_REGISTRY.length} 件馆藏
+            17 件陈列 · {COMPONENT_REGISTRY.length} 件馆藏
           </span>
         }
       />
@@ -564,6 +613,165 @@ export function BentoShowcase() {
                 pagination={{ pageSize: 5, showTotal: true }}
               />
             </div>
+          </div>
+        </Plate>
+      </div>
+
+      {/* Chapter V — AI & Kinetic */}
+      <ChapterRule numeral="V" title="星核与动效" en="AI & Kinetic" />
+      <div className="grid grid-cols-1 gap-x-6 gap-y-14 lg:grid-cols-12">
+        <Plate
+          fig="16"
+          title="AI 星核对话台"
+          name="SolarOrb · MissionPromptBox"
+          meta="P1 · AI Suite"
+          className="lg:col-span-7"
+          stageClassName="flex flex-col gap-5"
+        >
+          <div className="flex flex-col items-center gap-4 rounded-[var(--star-radius)] border border-[var(--star-hairline)] bg-[var(--star-surface)] p-4 sm:flex-row sm:items-center sm:gap-5">
+            <SolarOrb status={aiOrbStatus} size={96} interactive={false} />
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-star-mono text-[11px] uppercase tracking-[0.14em] text-[var(--star-text-faint)]">
+                  Polaris Core · {aiOrbStatus}
+                </span>
+                <StarBadge variant="pulsar" tone={aiPhase === "thinking" ? "amber" : aiPhase === "streaming" ? "accent" : "emerald"}>
+                  {aiPhase === "thinking" ? "推理中" : aiPhase === "streaming" ? "流式播报" : "就绪"}
+                </StarBadge>
+              </div>
+              <PulsarWaveform status={aiOrbStatus} variant="mirror" bars={26} height={42} />
+            </div>
+          </div>
+
+          <ThoughtNebula
+            status={thoughtStatus}
+            autoCollapseOnDone
+            durationMs={thoughtStatus === "done" ? 950 : undefined}
+            title={thoughtStatus === "done" ? "已完成轨道推演" : "正在解析观测指令…"}
+            steps={[
+              { id: "c1", label: "读取 J2000 历元与地平坐标", status: "done", durationMs: 210 },
+              {
+                id: "c2",
+                label: "核算大气视宁度与信噪比窗口",
+                status: thoughtStatus === "thinking" ? "thinking" : "done",
+              },
+            ]}
+          />
+
+          <div className="rounded-[var(--star-radius-control)] border border-[var(--star-hairline)] bg-[var(--star-bg-elevated)] px-4 py-3 text-[13.5px] leading-relaxed text-[var(--star-text)]">
+            <StreamingTransmitter
+              key={aiNonce}
+              text={aiReply}
+              streaming={aiPhase === "streaming"}
+              speedMs={18}
+              chunkSize={2}
+              onComplete={() => setAiPhase("done")}
+            />
+          </div>
+
+          <MissionPromptBox
+            streaming={aiPhase === "thinking" || aiPhase === "streaming"}
+            allowAttachments={false}
+            placeholder="输入天文目标或指令（如 M31 曝光建议），按 Enter 触发推理…"
+            onStop={handleAiStop}
+            onSubmit={(payload) => handleAiPrompt(payload.text)}
+          />
+        </Plate>
+
+        <Plate
+          fig="17"
+          title="星图微交互实验室"
+          name="EclipseCompare · LaserTransitBeam"
+          meta="P1 · Kinetic"
+          className="lg:col-span-5"
+          stageClassName="flex flex-col justify-between gap-5"
+        >
+          <div className="text-center">
+            <TelemetryCipher
+              text="KINETIC LAB · VECTOR LOCKED"
+              trigger="hover"
+              className="font-star-mono text-sm tracking-[0.16em] text-[var(--star-spark)]"
+            />
+          </div>
+
+          <EclipseCompare
+            before={
+              <svg viewBox="0 0 360 180" className="h-full w-full bg-[#05070e]" aria-hidden="true">
+                <defs>
+                  <radialGradient id="bento-opt" cx="50%" cy="50%" r="48%">
+                    <stop offset="0%" stopColor="#9ec5ff" stopOpacity="0.65" />
+                    <stop offset="50%" stopColor="#4f6ef7" stopOpacity="0.22" />
+                    <stop offset="100%" stopColor="#05070e" stopOpacity="0" />
+                  </radialGradient>
+                </defs>
+                <rect width="360" height="180" fill="#05070e" />
+                <ellipse cx="180" cy="90" rx="125" ry="62" fill="url(#bento-opt)" />
+                <circle cx="88" cy="46" r="1.4" fill="#dbe7ff" />
+                <circle cx="272" cy="134" r="1.6" fill="#fff2cf" />
+                <circle cx="180" cy="90" r="3" fill="#ffffff" />
+              </svg>
+            }
+            after={
+              <svg viewBox="0 0 360 180" className="h-full w-full bg-[#09060f]" aria-hidden="true">
+                <defs>
+                  <radialGradient id="bento-ir" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stopColor="#ffe8a3" stopOpacity="0.82" />
+                    <stop offset="42%" stopColor="#f97316" stopOpacity="0.4" />
+                    <stop offset="100%" stopColor="#09060f" stopOpacity="0" />
+                  </radialGradient>
+                </defs>
+                <rect width="360" height="180" fill="#09060f" />
+                <ellipse cx="180" cy="90" rx="140" ry="74" fill="url(#bento-ir)" />
+                <circle cx="132" cy="76" r="2.1" fill="#fef08a" />
+                <circle cx="222" cy="108" r="2.3" fill="#fed7aa" />
+                <circle cx="180" cy="90" r="4" fill="#fff7ed" />
+              </svg>
+            }
+            beforeLabel="光学波段"
+            afterLabel="红外波段"
+            className="h-44 w-full"
+          />
+
+          <div
+            ref={beamBoxRef}
+            className="relative flex items-center justify-between rounded-[var(--star-radius-control)] border border-[var(--star-hairline)] bg-[var(--star-surface)] px-6 py-7"
+          >
+            <div
+              ref={beamFromRef}
+              className="relative z-10 flex h-10 w-10 items-center justify-center rounded-full border border-[var(--star-border-strong)] bg-[var(--star-bg-elevated)] text-[var(--star-accent)]"
+            >
+              <Satellite className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <div
+              ref={beamToRef}
+              className="relative z-10 flex h-10 w-10 items-center justify-center rounded-full border border-[var(--star-border-strong)] bg-[var(--star-bg-elevated)] text-[var(--star-spark)]"
+            >
+              <Database className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <LaserTransitBeam
+              containerRef={beamBoxRef}
+              fromRef={beamFromRef}
+              toRef={beamToRef}
+              curvature={26}
+            />
+          </div>
+
+          <div className="flex items-center justify-between gap-3 border-t border-[var(--star-hairline)] pt-4">
+            <span className="text-[12px] text-[var(--star-text-muted)]">
+              按住按钮 1.2s 触发模拟点火
+            </span>
+            <IgnitionHoldButton
+              holdDurationMs={1200}
+              onIgnite={() =>
+                notify({
+                  title: "矢量引擎点火成功",
+                  description: "轨道微调脉冲已执行完毕。",
+                  tone: "success",
+                })
+              }
+            >
+              长按点火
+            </IgnitionHoldButton>
           </div>
         </Plate>
       </div>

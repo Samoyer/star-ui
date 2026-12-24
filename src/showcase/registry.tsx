@@ -13,7 +13,7 @@ import { SpacetimeGrid } from "@/components/star-ui/spacetime-grid";
 import { StarButton } from "@/components/star-ui/star-button";
 import { StarCard } from "@/components/star-ui/star-card";
 import { StarInput } from "@/components/star-ui/star-input";
-import { StarBadge } from "@/components/star-ui/star-badge";
+import { StarBadge, StarCountBadge, type StarBadgeSize } from "@/components/star-ui/star-badge";
 import { EclipseSwitch } from "@/components/star-ui/eclipse-switch";
 import { OrbitTabs } from "@/components/star-ui/orbit-tabs";
 import { WarpDialog } from "@/components/star-ui/warp-dialog";
@@ -25,7 +25,7 @@ import { SpectralBar } from "@/components/star-ui/spectral-bar";
 import { CometScrollTrack } from "@/components/star-ui/comet-scroll-track";
 
 import { HyperspaceWarp, type HyperspaceWarpVariant } from "@/components/star-ui/hyperspace-warp";
-import { BlackHoleDropzone } from "@/components/star-ui/black-hole-dropzone";
+import { BlackHoleDropzone, type BlackHoleUploadItem } from "@/components/star-ui/black-hole-dropzone";
 import { SolarOrb, type SolarOrbStatus } from "@/components/star-ui/solar-orb";
 import { AstrolabeDial } from "@/components/star-ui/astrolabe-dial";
 import { PulsarChart } from "@/components/star-ui/pulsar-chart";
@@ -40,11 +40,13 @@ import { CelestialGlobe } from "@/components/star-ui/celestial-globe";
 import { OrrerySchedule } from "@/components/star-ui/orrery-schedule";
 import {
   EclipseAvatar,
+  EclipseAvatarGroup,
   EclipseTransition,
   type EclipseAvatarSize,
   type EclipseAvatarStatus,
 } from "@/components/star-ui/eclipse-corona";
 import { P0_REGISTRY_ENTRIES } from "./registry-p0";
+import { P1_REGISTRY_ENTRIES } from "./registry-p1";
 
 export type ComponentCategory =
   | "ambient"
@@ -52,6 +54,8 @@ export type ComponentCategory =
   | "forms"
   | "overlays"
   | "data"
+  | "ai"
+  | "motion"
   | "signature";
 
 export type PropControl =
@@ -352,18 +356,39 @@ function StarCommandDemo() {
   );
 }
 
+const SAMPLE_UPLOAD_QUEUE: BlackHoleUploadItem[] = [
+  { id: "u1", name: "m31-luminance-stack.fits", size: 48_234_496, progress: 100, status: "done" },
+  { id: "u2", name: "orion-ha-656nm-sub04.fits", size: 18_874_368, progress: 64, status: "uploading" },
+  { id: "u3", name: "calibration-flat-09.fits", size: 9_437_184, progress: 38, status: "error", error: "校验和超时" },
+];
+
 function BlackHoleDemo({
   spinSpeed,
   inclination,
+  showQueue,
 }: {
   spinSpeed: number;
   inclination: number;
+  showQueue: boolean;
 }) {
   const { notify } = useStarToast();
+  const [queue, setQueue] = useState<BlackHoleUploadItem[]>(SAMPLE_UPLOAD_QUEUE);
+
   return (
     <BlackHoleDropzone
       spinSpeed={spinSpeed}
       inclination={inclination}
+      showQueue={showQueue}
+      files={showQueue ? queue : undefined}
+      maxSizeBytes={64 * 1024 * 1024}
+      onRemoveFile={(id) => setQueue((prev) => prev.filter((item) => item.id !== id))}
+      onRetryFile={(id) =>
+        setQueue((prev) =>
+          prev.map((item) =>
+            item.id === id ? { ...item, status: "uploading", progress: 45, error: undefined } : item,
+          ),
+        )
+      }
       onConsume={(label) =>
         notify({
           title: "文件已吸入事件视界",
@@ -428,6 +453,51 @@ function OrreryDemo({
   );
 }
 
+function StarBadgeDemo({
+  variant,
+  tone,
+  size,
+  selectable,
+  removable,
+}: {
+  variant: "pulsar" | "spark" | "coordinate";
+  tone: "accent" | "emerald" | "amber" | "rose" | "neutral";
+  size: StarBadgeSize;
+  selectable: boolean;
+  removable: boolean;
+}) {
+  const [selected, setSelected] = useState(true);
+  const [visible, setVisible] = useState(true);
+
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-4">
+      {visible ? (
+        <StarBadge
+          variant={variant}
+          tone={tone}
+          size={size}
+          selectable={selectable}
+          selected={selectable ? selected : undefined}
+          onSelectedChange={selectable ? setSelected : undefined}
+          removable={removable}
+          onRemove={removable ? () => setVisible(false) : undefined}
+        >
+          {variant === "coordinate" ? "RA 18h 36m · Dec +38° 47'" : "轨道链路已同步"}
+        </StarBadge>
+      ) : (
+        <StarButton variant="glass" size="sm" onClick={() => setVisible(true)}>
+          恢复徽章
+        </StarButton>
+      )}
+      <StarCountBadge count={128} max={99} tone={tone}>
+        <span className="rounded-[var(--star-radius-control)] border border-[var(--star-border)] bg-[var(--star-surface)] px-3 py-1.5 text-[12px] text-[var(--star-text-muted)]">
+          遥测通知
+        </span>
+      </StarCountBadge>
+    </div>
+  );
+}
+
 function EclipseCoronaDemo({
   status,
   size,
@@ -439,14 +509,32 @@ function EclipseCoronaDemo({
 }) {
   const [active, setActive] = useState(false);
   return (
-    <div className="relative flex min-h-[240px] w-full flex-col items-center justify-center gap-5 overflow-hidden rounded-[var(--star-radius)] border border-[var(--star-border)] bg-[var(--star-bg)] p-6">
-      <EclipseAvatar
-        status={status}
-        size={size}
-        flareAngle={flareAngle}
-        initials="SV"
-        label={status === "totality" ? "全食钻石环" : status === "partial" ? "日偏食边缘" : "纯日冕流光"}
-      />
+    <div className="relative flex min-h-[260px] w-full flex-col items-center justify-center gap-5 overflow-hidden rounded-[var(--star-radius)] border border-[var(--star-border)] bg-[var(--star-bg)] p-6">
+      <div className="flex flex-wrap items-center justify-center gap-6">
+        <EclipseAvatar
+          status={status}
+          size={size}
+          flareAngle={flareAngle}
+          initials="SV"
+          label={status === "totality" ? "全食钻石环" : status === "partial" ? "日偏食边缘" : "纯日冕流光"}
+        />
+        <div className="flex flex-col items-center gap-2">
+          <EclipseAvatarGroup
+            size="sm"
+            max={3}
+            avatars={[
+              { id: "a1", initials: "AL", label: "主控观测员", status: "totality" },
+              { id: "a2", src: "https://invalid.example.invalid/avatar.png", initials: "MK", label: "坏链回退示例", status: "partial" },
+              { id: "a3", initials: "SY", label: "光谱分析员", status: "corona" },
+              { id: "a4", initials: "RN", label: "射电值班员" },
+              { id: "a5", initials: "ZH", label: "轨道校准员" },
+            ]}
+          />
+          <span className="text-[11px] text-[var(--star-text-faint)]">
+            头像组溢出 + 破图自动回退首字母
+          </span>
+        </div>
+      </div>
       <StarButton variant="orbit" size="sm" onClick={() => setActive(true)} disabled={active}>
         播放容器内全食转场
       </StarButton>
@@ -929,7 +1017,7 @@ export function CoordinateSearch() {
     description: "面向真实状态与天文坐标的语义标签，支持脉冲星点、星芒与等宽坐标三种形态。",
     fileName: "star-badge.tsx",
     loadSource: raw(() => import("@/components/star-ui/star-badge.tsx?raw")),
-    usageCode: `import { StarBadge } from "@/components/star-ui/star-badge";
+    usageCode: `import { StarBadge, StarCountBadge, type StarBadgeSize } from "@/components/star-ui/star-badge";
 
 export function StatusRow() {
   return <StarBadge variant="pulsar" tone="emerald">信号稳定</StarBadge>;
@@ -959,14 +1047,28 @@ export function StatusRow() {
         ],
         defaultValue: "accent",
       },
+      {
+        key: "size",
+        label: "尺寸",
+        type: "select",
+        options: [
+          { label: "小 (sm)", value: "sm" },
+          { label: "中 (md)", value: "md" },
+          { label: "大 (lg)", value: "lg" },
+        ],
+        defaultValue: "md",
+      },
+      { key: "selectable", label: "可切换选中态", type: "boolean", defaultValue: false },
+      { key: "removable", label: "可移除按钮", type: "boolean", defaultValue: false },
     ],
     renderPreview: (p) => (
-      <StarBadge
+      <StarBadgeDemo
         variant={p.variant as "pulsar" | "spark" | "coordinate"}
         tone={p.tone as "accent" | "emerald" | "amber" | "rose" | "neutral"}
-      >
-        {p.variant === "coordinate" ? "RA 18h 36m · Dec +38° 47'" : "轨道链路已同步"}
-      </StarBadge>
+        size={p.size as StarBadgeSize}
+        selectable={Boolean(p.selectable)}
+        removable={Boolean(p.removable)}
+      />
     ),
   },
   {
@@ -1318,7 +1420,7 @@ export function ReadingLayout() {
     description: "原生 WebGL2 史瓦西测地线光线追踪黑洞、双相开普勒吸积盘、多普勒相对论增亮与爱因斯坦星环透镜。",
     fileName: "black-hole-dropzone.tsx",
     loadSource: raw(() => import("@/components/star-ui/black-hole-dropzone.tsx?raw")),
-    usageCode: `import { BlackHoleDropzone } from "@/components/star-ui/black-hole-dropzone";
+    usageCode: `import { BlackHoleDropzone, type BlackHoleUploadItem } from "@/components/star-ui/black-hole-dropzone";
 
 export function CosmicUpload() {
   return (
@@ -1333,11 +1435,13 @@ export function CosmicUpload() {
     controls: [
       { key: "spinSpeed", label: "吸积盘角速度", type: "range", min: 0.3, max: 2.2, step: 0.1, defaultValue: 1 },
       { key: "inclination", label: "观测倾角 (rad)", type: "range", min: 0.06, max: 0.42, step: 0.02, defaultValue: 0.14 },
+      { key: "showQueue", label: "显示上传队列", type: "boolean", defaultValue: false },
     ],
     renderPreview: (p) => (
       <BlackHoleDemo
         spinSpeed={Number(p.spinSpeed)}
         inclination={Number(p.inclination)}
+        showQueue={Boolean(p.showQueue)}
       />
     ),
   },
@@ -1345,7 +1449,7 @@ export function CosmicUpload() {
     id: "solar-orb",
     name: "SolarOrb",
     zhName: "日冕 AI 能量球",
-    category: "signature",
+    category: "ai",
     description: "透明背景 WebGL2 3D 球面等离子对流、临边昏暗与耀斑日冕，内置四态 AI 语音交互状态。",
     fileName: "solar-orb.tsx",
     loadSource: raw(() => import("@/components/star-ui/solar-orb.tsx?raw")),
@@ -1600,6 +1704,8 @@ export function SignalMetric() {
         ],
         defaultValue: "up",
       },
+      { key: "animateValue", label: "数值滚动动画", type: "boolean", defaultValue: true },
+      { key: "interactiveSparkline", label: "可交互折线十字标", type: "boolean", defaultValue: true },
     ],
     renderPreview: (p) => (
       <TelemetryCard
@@ -1610,6 +1716,8 @@ export function SignalMetric() {
         trend={p.trendDirection === "up" ? "+4.2%" : p.trendDirection === "down" ? "-1.8%" : "0.0%"}
         trendDirection={p.trendDirection as "up" | "down" | "flat"}
         coordinates="RA 18h 36m · Dec +38° 47'"
+        animateValue={Boolean(p.animateValue)}
+        interactiveSparkline={Boolean(p.interactiveSparkline)}
       />
     ),
   },
@@ -1800,6 +1908,7 @@ export function SolarProfile() {
     ),
   },
   ...P0_REGISTRY_ENTRIES,
+  ...P1_REGISTRY_ENTRIES,
 ];
 
 export const CATEGORY_LABELS: Record<"all" | ComponentCategory, string> = {
@@ -1809,5 +1918,7 @@ export const CATEGORY_LABELS: Record<"all" | ComponentCategory, string> = {
   forms: "表单控件",
   overlays: "浮层反馈",
   data: "数据导航",
+  ai: "AI 星核",
+  motion: "动效排版",
   signature: "星空招牌",
 };

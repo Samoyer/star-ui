@@ -19,6 +19,8 @@ const CATEGORY_ORDER: ComponentCategory[] = [
   "forms",
   "overlays",
   "data",
+  "ai",
+  "motion",
   "signature",
 ];
 
@@ -111,26 +113,28 @@ export function ComponentPlayground({ jumpRequest }: ComponentPlaygroundProps = 
       />
 
       <div className="mt-12 flex items-end justify-between gap-4 border-b border-[var(--star-hairline)]">
-        <OrbitTabs
-          variant="underline"
-          ariaLabel="筛选组件分类"
-          value={category}
-          onChange={(id) => {
-            const nextCat = id as "all" | ComponentCategory;
-            setCategory(nextCat);
-            const nextList =
-              nextCat === "all"
-                ? COMPONENT_REGISTRY
-                : COMPONENT_REGISTRY.filter((item) => item.category === nextCat);
-            if (!nextList.some((item) => item.id === selectedId) && nextList[0]) {
-              setSelectedId(nextList[0].id);
-            }
-          }}
-          items={(["all", ...CATEGORY_ORDER] as const).map((cat) => ({
-            id: cat,
-            label: CATEGORY_LABELS[cat],
-          }))}
-        />
+        <div className="min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <OrbitTabs
+            variant="underline"
+            ariaLabel="筛选组件分类"
+            value={category}
+            onChange={(id) => {
+              const nextCat = id as "all" | ComponentCategory;
+              setCategory(nextCat);
+              const nextList =
+                nextCat === "all"
+                  ? COMPONENT_REGISTRY
+                  : COMPONENT_REGISTRY.filter((item) => item.category === nextCat);
+              if (!nextList.some((item) => item.id === selectedId) && nextList[0]) {
+                setSelectedId(nextList[0].id);
+              }
+            }}
+            items={(["all", ...CATEGORY_ORDER] as const).map((cat) => ({
+              id: cat,
+              label: CATEGORY_LABELS[cat],
+            }))}
+          />
+        </div>
         <span className="font-star-mono shrink-0 pb-3 pl-4 text-[12px] text-[var(--star-text-faint)]">
           {filtered.length} / {COMPONENT_REGISTRY.length}
         </span>

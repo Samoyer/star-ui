@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Sparkles, Upload } from "lucide-react";
+import { AlertCircle, RotateCcw, Sparkles, Upload, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { SpectralBar } from "./spectral-bar";
 import { useStarMotion, useStarTheme, type StarTheme } from "./star-provider";
 
 interface BlackHolePalette {
@@ -383,6 +384,31 @@ function compileShader(gl: WebGL2RenderingContext, type: number, source: string)
   return shader;
 }
 
+export interface BlackHoleUploadItem {
+  id: string;
+  name: string;
+  size?: number;
+  progress: number;
+  status: "queued" | "uploading" | "done" | "error";
+  error?: string;
+}
+
+const UPLOAD_STATUS_LABEL: Record<BlackHoleUploadItem["status"], string> = {
+  queued: "排队中",
+  uploading: "上传中",
+  done: "已归档",
+  error: "异常",
+};
+
+function formatDropzoneBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) return "0 B";
+  if (bytes < 1024) return `${bytes} B`;
+  const kb = bytes / 1024;
+  if (kb < 1024) return `${kb < 10 ? kb.toFixed(1) : Math.round(kb)} KB`;
+  const mb = kb / 1024;
+  return `${mb < 10 ? mb.toFixed(1) : Math.round(mb)} MB`;
+}
+
 export interface BlackHoleDropzoneProps {
   onDropFiles?: (files: FileList | File[]) => void;
   onConsume?: (label: string) => void;
@@ -393,6 +419,13 @@ export interface BlackHoleDropzoneProps {
   inclination?: number;
   className?: string;
   themeOverride?: StarTheme;
+  showQueue?: boolean;
+  files?: BlackHoleUploadItem[];
+  maxFiles?: number;
+  maxSizeBytes?: number;
+  onRemoveFile?: (id: string) => void;
+  onRetryFile?: (id: string) => void;
+  onValidationError?: (message: string) => void;
 }
 
 export function BlackHoleDropzone({
@@ -405,6 +438,13 @@ export function BlackHoleDropzone({
   inclination = 0.14,
   className,
   themeOverride,
+  showQueue = false,
+  files: queueFiles,
+  maxFiles,
+  maxSizeBytes,
+  onRemoveFile,
+  onRetryFile,
+  onValidationError,
 }: BlackHoleDropzoneProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -420,6 +460,7 @@ export function BlackHoleDropzone({
   const [dragging, setDragging] = useState(false);
   const [fallback, setFallback] = useState(false);
   const [lastItem, setLastItem] = useState<string | null>(null);
+  const [validationError, setValidationError] = useState<string | null>(null);
 
   const { theme: contextTheme } = useStarTheme();
   const { motionLevel } = useStarMotion();
@@ -632,17 +673,45 @@ export function BlackHoleDropzone({
     gravityTargetRef.current = 0;
   };
 
+  const processIncomingFiles = (incomingList: FileList) => {
+    const incoming = Array.from(incomingList);
+    if (incoming.length === 0) return;
+
+    if (maxFiles !== undefined) {
+      const existingCount = queueFiles?.length ?? 0;
+      if (existingCount + incoming.length > maxFiles) {
+        const message = `最多允许上传 ${maxFiles} 个文件`;
+        setValidationError(message);
+        onValidationError?.(message);
+        return;
+      }
+    }
+
+    if (maxSizeBytes !== undefined) {
+      const oversized = incoming.find((file) => file.size > maxSizeBytes);
+      if (oversized) {
+        const message = `文件「${oversized.name}」超出上限（${formatDropzoneBytes(maxSizeBytes)}）`;
+        setValidationError(message);
+        onValidationError?.(message);
+        return;
+      }
+    }
+
+    setValidationError(null);
+    onDropFiles?.(incomingList);
+    const label =
+      incoming.length === 1
+        ? incoming[0].name
+        : `${incoming.length} 个星际文件`;
+    triggerConsume(label);
+  };
+
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setDragging(false);
     gravityTargetRef.current = 0.25;
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      onDropFiles?.(e.dataTransfer.files);
-      const label =
-        e.dataTransfer.files.length === 1
-          ? e.dataTransfer.files[0].name
-          : `${e.dataTransfer.files.length} 个星际文件`;
-      triggerConsume(label);
+      processIncomingFiles(e.dataTransfer.files);
     }
   };
 
@@ -657,9 +726,7 @@ export function BlackHoleDropzone({
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (files && files.length > 0) {
-      onDropFiles?.(files);
-      const label = files.length === 1 ? files[0].name : `${files.length} 个星际文件`;
-      triggerConsume(label);
+      processIncomingFiles(files);
       e.target.value = "";
     }
   };
@@ -743,7 +810,13 @@ export function BlackHoleDropzone({
       </div>
 
       <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 pt-16">
-        <p className="font-star-mono text-[13px] text-[var(--star-text-muted)]">
+        <p
+          className={cn(
+            "font-star-mono text-[13px] text-[var(--star-text-muted)]",
+            showQueue &&
+              "rounded-full bg-[color-mix(in_oklab,var(--star-bg)_68%,transparent)] px-2.5 py-1 backdrop-blur-sm",
+          )}
+        >
           {dragging
             ? "引力锁定：松开即可吸入事件视界"
             : lastItem
@@ -760,6 +833,111 @@ export function BlackHoleDropzone({
           <span>投递星尘样本</span>
         </button>
       </div>
+
+      {validationError && !showQueue ? (
+        <div
+          role="alert"
+          className="relative z-10 mt-3 flex items-center gap-2 rounded-[var(--star-radius-control)] border border-[color-mix(in_oklab,var(--star-danger)_52%,transparent)] bg-[color-mix(in_oklab,var(--star-danger)_16%,var(--star-bg))] px-3 py-2 text-xs text-[var(--star-text)] backdrop-blur-md forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]"
+        >
+          <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[var(--star-danger)]" aria-hidden="true" />
+          <span>{validationError}</span>
+        </div>
+      ) : null}
+
+      {showQueue && (validationError || (queueFiles && queueFiles.length > 0)) ? (
+        <div
+          aria-label="上传队列"
+          className="relative z-10 mt-4 flex flex-col gap-2 rounded-[var(--star-radius-control)] border border-[var(--star-border-strong)] bg-[color-mix(in_oklab,var(--star-surface-elevated)_84%,black_16%)] p-3 backdrop-blur-md forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]"
+        >
+          {validationError ? (
+            <div
+              role="alert"
+              className="flex items-center gap-2 rounded-[calc(var(--star-radius-control)-2px)] border border-[color-mix(in_oklab,var(--star-danger)_52%,transparent)] bg-[color-mix(in_oklab,var(--star-danger)_14%,transparent)] px-2.5 py-1.5 text-xs text-[var(--star-text)] forced-colors:border-[CanvasText]"
+            >
+              <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[var(--star-danger)]" aria-hidden="true" />
+              <span>{validationError}</span>
+            </div>
+          ) : null}
+
+          {queueFiles && queueFiles.length > 0 ? (
+            <ul className="flex flex-col gap-2">
+              {queueFiles.map((item) => (
+                <li
+                  key={item.id}
+                  className="flex flex-col gap-1.5 rounded-[calc(var(--star-radius-control)-2px)] border border-[var(--star-hairline-strong)] bg-[color-mix(in_oklab,var(--star-bg)_72%,transparent)] px-2.5 py-2 forced-colors:border-[CanvasText]"
+                >
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="truncate font-medium text-[var(--star-text)]" title={item.name}>
+                        {item.name}
+                      </span>
+                      {item.size !== undefined ? (
+                        <span className="font-star-mono shrink-0 text-[11px] text-[var(--star-text-faint)] tabular-nums">
+                          {formatDropzoneBytes(item.size)}
+                        </span>
+                      ) : null}
+                    </span>
+
+                    <span className="flex shrink-0 items-center gap-1.5">
+                      <span
+                        className={cn(
+                          "rounded-[calc(var(--star-radius-control)-3px)] border px-1.5 py-0.5 text-[10px] font-medium whitespace-nowrap",
+                          item.status === "done"
+                            ? "border-[color-mix(in_oklab,var(--star-success)_42%,transparent)] bg-[color-mix(in_oklab,var(--star-success)_12%,transparent)] text-[var(--star-success)]"
+                            : item.status === "error"
+                              ? "border-[color-mix(in_oklab,var(--star-danger)_45%,transparent)] bg-[color-mix(in_oklab,var(--star-danger)_14%,transparent)] text-[var(--star-danger)]"
+                              : item.status === "uploading"
+                                ? "border-[color-mix(in_oklab,var(--star-accent)_42%,transparent)] bg-[color-mix(in_oklab,var(--star-accent)_12%,transparent)] text-[var(--star-accent)]"
+                                : "border-[var(--star-hairline-strong)] bg-[color-mix(in_oklab,var(--star-text)_6%,transparent)] text-[var(--star-text-muted)]",
+                          "forced-colors:border-[CanvasText] forced-colors:text-[CanvasText]",
+                        )}
+                      >
+                        {UPLOAD_STATUS_LABEL[item.status]}
+                      </span>
+
+                      {item.status === "error" && onRetryFile ? (
+                        <button
+                          type="button"
+                          aria-label="重试上传"
+                          onClick={() => onRetryFile(item.id)}
+                          className="inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-[calc(var(--star-radius-control)-3px)] text-[var(--star-text-muted)] transition-colors hover:bg-[color-mix(in_oklab,var(--star-accent)_18%,transparent)] hover:text-[var(--star-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--star-accent)]"
+                        >
+                          <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                        </button>
+                      ) : null}
+
+                      {onRemoveFile ? (
+                        <button
+                          type="button"
+                          aria-label="移除文件"
+                          onClick={() => onRemoveFile(item.id)}
+                          className="inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-[calc(var(--star-radius-control)-3px)] text-[var(--star-text-muted)] transition-colors hover:bg-[color-mix(in_oklab,var(--star-danger)_18%,transparent)] hover:text-[var(--star-danger)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--star-accent)]"
+                        >
+                          <X className="h-3 w-3" aria-hidden="true" />
+                        </button>
+                      ) : null}
+                    </span>
+                  </div>
+
+                  <SpectralBar
+                    value={item.progress}
+                    max={100}
+                    indeterminate={item.status === "uploading" && item.progress <= 0}
+                    showFraunhofer={false}
+                    showScale={false}
+                    label={`${item.name} 上传进度`}
+                    className="gap-1 [&_div:first-child]:hidden [&_div:last-child]:h-1.5"
+                  />
+
+                  {item.status === "error" && item.error ? (
+                    <p className="text-[11px] text-[var(--star-danger)]">{item.error}</p>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

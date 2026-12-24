@@ -4,6 +4,18 @@
   initial-value: 0deg;
 }
 
+@property --star-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --star-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
 :root {
   color-scheme: dark;
   --star-font-body: "Plus Jakarta Sans", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui, -apple-system, sans-serif;
@@ -1083,6 +1095,256 @@ details.star-accordion-details[open]::details-content {
   transform-origin: center;
 }
 
+/* Scrollbar styling (WCAG 1.4.11 >= 3:1 thumb contrast across all themes) */
+.star-scroll-area {
+  --star-scrollbar-thumb: color-mix(in oklab, var(--star-text-muted) 68%, var(--star-accent));
+  --star-scrollbar-track: color-mix(in oklab, var(--star-bg) 85%, transparent);
+  scrollbar-width: thin;
+  scrollbar-color: var(--star-scrollbar-thumb) var(--star-scrollbar-track);
+}
+
+@supports not (scrollbar-color: auto) {
+  .star-scroll-area {
+    scrollbar-width: auto;
+  }
+
+  .star-scroll-area::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .star-scroll-area::-webkit-scrollbar-track {
+    background: var(--star-scrollbar-track);
+    border-radius: 9999px;
+  }
+
+  .star-scroll-area::-webkit-scrollbar-thumb {
+    background: var(--star-scrollbar-thumb);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  .star-scroll-area::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in oklab, var(--star-accent) 78%, var(--star-spark));
+    background-clip: content-box;
+  }
+
+  .star-scroll-area::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}
+
+/* Edge scrollability fade masks (scroll-driven + .more-start/.more-end IO fallback) */
+@keyframes star-fade-start-reveal {
+  from {
+    --star-fade-start: 0px;
+  }
+  to {
+    --star-fade-start: var(--star-fade-size);
+  }
+}
+
+@keyframes star-fade-end-hide {
+  from {
+    --star-fade-end: var(--star-fade-size);
+  }
+  to {
+    --star-fade-end: 0px;
+  }
+}
+
+.star-scroll-fade-y {
+  --star-fade-size: 2rem;
+  --star-fade-start: 0px;
+  --star-fade-end: 0px;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--star-fade-start),
+    #000 calc(100% - var(--star-fade-end)),
+    transparent 100%
+  );
+  mask-image:
+    linear-gradient(#000, #000),
+    linear-gradient(to bottom, #000, transparent),
+    linear-gradient(to top, #000, transparent);
+  mask-position: 0 0, 0 0, 0 100%;
+  mask-size: 100% 100%, 100% var(--star-fade-start), 100% var(--star-fade-end);
+  mask-repeat: no-repeat;
+  mask-composite: subtract, add;
+}
+
+.star-scroll-fade-x {
+  --star-fade-size: 2rem;
+  --star-fade-start: 0px;
+  --star-fade-end: 0px;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 var(--star-fade-start),
+    #000 calc(100% - var(--star-fade-end)),
+    transparent 100%
+  );
+  mask-image:
+    linear-gradient(#000, #000),
+    linear-gradient(to right, #000, transparent),
+    linear-gradient(to left, #000, transparent);
+  mask-position: 0 0, 0 0, 100% 0;
+  mask-size: 100% 100%, var(--star-fade-start) 100%, var(--star-fade-end) 100%;
+  mask-repeat: no-repeat;
+  mask-composite: subtract, add;
+}
+
+.star-scroll-fade-y.more-start,
+.star-scroll-fade-x.more-start {
+  --star-fade-start: var(--star-fade-size);
+}
+
+.star-scroll-fade-y.more-end,
+.star-scroll-fade-x.more-end {
+  --star-fade-end: var(--star-fade-size);
+}
+
+@supports (animation-timeline: scroll()) and (animation-range: 0px 10px) {
+  .star-scroll-fade-y {
+    animation:
+      star-fade-start-reveal linear both,
+      star-fade-end-hide linear both;
+    animation-timeline: scroll(self block);
+    animation-range: 0px var(--star-fade-size), calc(100% - var(--star-fade-size)) 100%;
+  }
+
+  .star-scroll-fade-x {
+    animation:
+      star-fade-start-reveal linear both,
+      star-fade-end-hide linear both;
+    animation-timeline: scroll(self inline);
+    animation-range: 0px var(--star-fade-size), calc(100% - var(--star-fade-size)) 100%;
+  }
+}
+
+/* Marquee seamless loop tracks */
+@keyframes star-marquee-x {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes star-marquee-y {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, -50%, 0);
+  }
+}
+
+.star-marquee-track {
+  --star-marquee-duration: 26s;
+  animation: star-marquee-x var(--star-marquee-duration) linear infinite;
+  will-change: transform;
+}
+
+.star-marquee-track[data-orientation="vertical"] {
+  animation-name: star-marquee-y;
+}
+
+.star-marquee-track[data-reverse="true"] {
+  animation-direction: reverse;
+}
+
+.star-marquee-track[data-pause-hover="true"]:hover,
+.star-marquee-track[data-pause-hover="true"]:focus-within {
+  animation-play-state: paused;
+}
+
+/* Spectral shimmer text sweep */
+@keyframes star-shimmer-sweep {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: -100% 50%;
+  }
+}
+
+.star-shimmer-text {
+  --star-shimmer-duration: 3.4s;
+  background-image: linear-gradient(
+    110deg,
+    var(--star-text-muted) 22%,
+    var(--star-spark) 46%,
+    var(--star-accent) 56%,
+    var(--star-text-muted) 78%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: star-shimmer-sweep var(--star-shimmer-duration) linear infinite;
+}
+
+/* Streaming AI text spectral caret */
+@keyframes star-cursor-blink {
+  0%, 45% {
+    opacity: 1;
+  }
+  55%, 100% {
+    opacity: 0;
+  }
+}
+
+.star-stream-cursor {
+  display: inline-block;
+  inline-size: 0.48em;
+  block-size: 1.05em;
+  margin-inline-start: 0.16em;
+  vertical-align: -0.14em;
+  border-radius: 1.5px;
+  background: linear-gradient(180deg, var(--star-spark) 0%, var(--star-accent) 100%);
+  box-shadow: 0 0 8px color-mix(in oklab, var(--star-accent) 68%, transparent);
+  animation: star-cursor-blink 1.05s steps(1, end) infinite;
+}
+
+/* Concentric Lagrange orbital rotation */
+@keyframes star-orbit-ccw {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+.star-lagrange-orbit {
+  --star-orbit-duration: 18s;
+  transform-origin: center;
+  animation: star-orbit-ccw var(--star-orbit-duration) linear infinite;
+}
+
+.star-lagrange-orbit[data-reverse="true"] {
+  animation-direction: reverse;
+}
+
+/* SVG laser beam dash flow */
+@keyframes star-beam-flow {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.star-beam-dash {
+  --star-beam-duration: 2.8s;
+  animation: star-beam-flow var(--star-beam-duration) linear infinite;
+}
+
 /* Reduced motion: both user toggle and OS setting */
 [data-star-motion="reduced"] .star-spectral-progress {
   --star-spectral-duration: 10s;
@@ -1139,6 +1401,25 @@ details.star-accordion-details[open]::details-content {
 [data-star-motion="reduced"] .star-otp-scan,
 [data-star-motion="reduced"] .star-otp-shake {
   animation: none;
+}
+
+[data-star-motion="reduced"] .star-scroll-fade-y,
+[data-star-motion="reduced"] .star-scroll-fade-x,
+[data-star-motion="reduced"] .star-marquee-track,
+[data-star-motion="reduced"] .star-lagrange-orbit,
+[data-star-motion="reduced"] .star-beam-dash {
+  animation: none;
+}
+
+[data-star-motion="reduced"] .star-shimmer-text {
+  animation: none;
+  background-image: none;
+  color: var(--star-text);
+}
+
+[data-star-motion="reduced"] .star-stream-cursor {
+  animation: none;
+  opacity: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1199,6 +1480,25 @@ details.star-accordion-details[open]::details-content {
   .star-spectral-progress {
     --star-spectral-duration: 10s;
   }
+
+  .star-scroll-fade-y,
+  .star-scroll-fade-x,
+  .star-marquee-track,
+  .star-lagrange-orbit,
+  .star-beam-dash {
+    animation: none;
+  }
+
+  .star-shimmer-text {
+    animation: none;
+    background-image: none;
+    color: var(--star-text);
+  }
+
+  .star-stream-cursor {
+    animation: none;
+    opacity: 1;
+  }
 }
 
 /* Forced Colors / High Contrast Mode support */
@@ -1255,5 +1555,40 @@ details.star-accordion-details[open]::details-content {
 
   .star-otp-shake {
     animation: none;
+  }
+
+  .star-scroll-area {
+    scrollbar-color: auto;
+  }
+
+  .star-scroll-fade-y,
+  .star-scroll-fade-x {
+    animation: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .star-marquee-track,
+  .star-lagrange-orbit {
+    animation: none;
+  }
+
+  .star-shimmer-text {
+    animation: none;
+    background-image: none;
+    color: CanvasText;
+    -webkit-text-fill-color: CanvasText;
+  }
+
+  .star-stream-cursor {
+    animation: none;
+    opacity: 1;
+    background: Highlight;
+    box-shadow: none;
+  }
+
+  .star-beam-dash {
+    animation: none;
+    stroke: CanvasText;
   }
 }
