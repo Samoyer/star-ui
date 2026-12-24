@@ -1,5 +1,6 @@
 import React, { useId } from "react";
 import { cn } from "@/lib/cn";
+import { useStarMotion } from "./star-provider";
 
 export interface LunarPhaseInfo {
   name: string;
@@ -43,9 +44,22 @@ function buildLitMoonPath(phase: number, r: number): string {
   return `M ${cx} ${cy - r} A ${r} ${r} 0 0 0 ${cx} ${cy + r} A ${rx.toFixed(2)} ${r} 0 0 ${sweepTerminator} ${cx} ${cy - r} Z`;
 }
 
-export interface LunarSliderProps {
+export interface LunarSliderMark {
   value: number;
-  onChange: (value: number) => void;
+  label?: string;
+}
+
+export interface LunarSliderProps {
+  value?: number;
+  onChange?: (value: number) => void;
+  rangeValue?: [number, number];
+  onRangeChange?: (value: [number, number]) => void;
+  min?: number;
+  max?: number;
+  step?: number;
+  disabled?: boolean;
+  marks?: LunarSliderMark[];
+  orientation?: "horizontal" | "vertical";
   label?: string;
   size?: "sm" | "md" | "lg";
   className?: string;
@@ -57,100 +71,293 @@ const MOON_SIZE = {
   lg: 104,
 };
 
+function clampVal(v: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, v));
+}
+
 export function LunarSlider({
   value,
   onChange,
+  rangeValue,
+  onRangeChange,
+  min = 0,
+  max = 100,
+  step = 1,
+  disabled = false,
+  marks,
+  orientation = "horizontal",
   label = "月相盈亏调节",
   size = "md",
   className,
 }: LunarSliderProps) {
+  const { isReduced } = useStarMotion();
   const inputId = useId();
   const clipId = useId();
   const gradId = useId();
-  const clamped = Math.max(0, Math.min(100, value));
-  const phase = clamped / 100;
-  const info = getLunarPhaseInfo(clamped);
+
+  const safeMax = max > min ? max : min + 1;
+  const span = safeMax - min;
+  const isRange = rangeValue !== undefined;
+  const isVertical = orientation === "vertical";
+
+  const singleVal = clampVal(value ?? min, min, safeMax);
+  const rawLo = isRange ? clampVal(rangeValue[0], min, safeMax) : min;
+  const rawHi = isRange ? clampVal(rangeValue[1], min, safeMax) : singleVal;
+  const lo = Math.min(rawLo, rawHi);
+  const hi = Math.max(rawLo, rawHi);
+
+  const singlePct = ((singleVal - min) / span) * 100;
+  const loPct = ((lo - min) / span) * 100;
+  const hiPct = ((hi - min) / span) * 100;
+
+  const displayPhasePct = isRange ? hiPct : singlePct;
+  const phase = displayPhasePct / 100;
+  const info = getLunarPhaseInfo(displayPhasePct);
+  const loInfo = getLunarPhaseInfo(loPct);
   const pct = Math.round(info.illumination * 100);
   const moonPath = buildLitMoonPath(phase, 40);
   const px = MOON_SIZE[size];
 
-  return (
-    <div className={cn("flex w-full flex-col gap-3", className)}>
-      <div className="flex items-center gap-4">
-        {/* Physically modeled lunar phase sphere */}
-        <div
-          aria-hidden="true"
-          className="relative flex shrink-0 items-center justify-center"
-          style={{ width: px, height: px }}
-        >
-          <span
-            className="pointer-events-none absolute inset-0 rounded-full blur-xl transition-opacity duration-200"
-            style={{
-              opacity: 0.14 + info.illumination * 0.52,
-              background: "var(--star-accent)",
-            }}
-          />
-          <svg viewBox="0 0 100 100" className="relative h-full w-full overflow-visible">
-            <defs>
-              <clipPath id={clipId}>
-                <circle cx="50" cy="50" r="40" />
-              </clipPath>
-              <radialGradient id={gradId} cx="36%" cy="34%" r="72%">
-                <stop offset="0%" stopColor="#fffef8" />
-                <stop offset="55%" stopColor="var(--star-spark)" />
-                <stop offset="100%" stopColor="color-mix(in oklab, var(--star-accent) 65%, #9aa7bf)" />
-              </radialGradient>
-            </defs>
+  const handleMarkClick = (markVal: number) => {
+    if (disabled) return;
+    const clampedMark = clampVal(markVal, min, safeMax);
+    if (isRange) {
+      const distLo = Math.abs(clampedMark - lo);
+      const distHi = Math.abs(clampedMark - hi);
+      if (distLo <= distHi) {
+        onRangeChange?.([Math.min(clampedMark, hi), hi]);
+      } else {
+        onRangeChange?.([lo, Math.max(clampedMark, lo)]);
+      }
+    } else {
+      onChange?.(clampedMark);
+    }
+  };
 
-            {/* Earthshine dark lunar body */}
-            <circle
-              cx="50"
-              cy="50"
-              r="40"
-              fill="color-mix(in oklab, var(--star-bg-elevated) 82%, var(--star-border) 18%)"
-              stroke="var(--star-border-strong)"
-              strokeWidth="1"
+  const moonSphere = (
+    <div
+      aria-hidden="true"
+      className="relative flex shrink-0 items-center justify-center"
+      style={{ width: px, height: px }}
+    >
+      <span
+        className={cn(
+          "pointer-events-none absolute inset-0 rounded-full blur-xl forced-colors:hidden",
+          !isReduced && "transition-opacity duration-200",
+        )}
+        style={{
+          opacity: 0.14 + info.illumination * 0.52,
+          background: "var(--star-accent)",
+        }}
+      />
+      <svg viewBox="0 0 100 100" className="relative h-full w-full overflow-visible">
+        <defs>
+          <clipPath id={clipId}>
+            <circle cx="50" cy="50" r="40" />
+          </clipPath>
+          <radialGradient id={gradId} cx="36%" cy="34%" r="72%">
+            <stop offset="0%" stopColor="#fffef8" />
+            <stop offset="55%" stopColor="var(--star-spark)" />
+            <stop
+              offset="100%"
+              stopColor="color-mix(in oklab, var(--star-accent) 65%, #9aa7bf)"
             />
+          </radialGradient>
+        </defs>
 
-            {/* Illuminated portion computed from true terminator ellipse */}
-            {moonPath ? <path d={moonPath} fill={`url(#${gradId})`} clipPath={`url(#${clipId})`} /> : null}
+        <circle
+          cx="50"
+          cy="50"
+          r="40"
+          fill="color-mix(in oklab, var(--star-bg-elevated) 82%, var(--star-border) 18%)"
+          stroke="var(--star-border-strong)"
+          strokeWidth="1"
+          className="forced-colors:fill-[Canvas] forced-colors:stroke-[CanvasText]"
+        />
 
-            {/* Subtle lunar maria craters */}
-            <g clipPath={`url(#${clipId})`} opacity="0.2">
-              <circle cx="40" cy="42" r="9" fill="#0b1024" />
-              <circle cx="60" cy="55" r="11" fill="#0b1024" />
-              <circle cx="52" cy="34" r="5" fill="#0b1024" />
-              <circle cx="38" cy="64" r="6" fill="#0b1024" />
-            </g>
-          </svg>
-        </div>
+        {moonPath ? (
+          <path
+            d={moonPath}
+            fill={`url(#${gradId})`}
+            clipPath={`url(#${clipId})`}
+            className="forced-colors:fill-[Highlight]"
+          />
+        ) : null}
 
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <label htmlFor={inputId} className="text-sm font-medium text-[var(--star-text)]">
-              {label}
-            </label>
-            <span className="font-star-mono text-[13px] text-[var(--star-accent)]">
-              {info.name} · {pct}%
-            </span>
-          </div>
-          <p className="text-[13px] text-[var(--star-text-muted)]">{info.enName}</p>
-        </div>
-      </div>
+        <g clipPath={`url(#${clipId})`} opacity="0.2" className="forced-colors:hidden">
+          <circle cx="40" cy="42" r="9" fill="#0b1024" />
+          <circle cx="60" cy="55" r="11" fill="#0b1024" />
+          <circle cx="52" cy="34" r="5" fill="#0b1024" />
+          <circle cx="38" cy="64" r="6" fill="#0b1024" />
+        </g>
+      </svg>
+    </div>
+  );
 
+  const readoutText = isRange
+    ? `${lo} – ${hi} · ${info.name}`
+    : `${info.name} · ${pct}%`;
+
+  const rangeTrack = (
+    <div
+      className={cn(
+        "relative flex items-center",
+        isVertical ? "h-44 w-10 justify-center" : "h-8 w-full",
+      )}
+    >
+      {/* Track backdrop */}
+      <span
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute rounded-full bg-[color-mix(in_oklab,var(--star-border-strong)_72%,var(--star-bg))] forced-colors:border forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]",
+          isVertical ? "inset-y-0 left-1/2 w-1.5 -translate-x-1/2" : "inset-x-0 top-1/2 h-1.5 -translate-y-1/2",
+        )}
+      />
+
+      {/* Active segment between lo and hi */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute rounded-full bg-[var(--star-accent)] forced-colors:bg-[Highlight]"
+        style={
+          isVertical
+            ? {
+                left: "50%",
+                transform: "translateX(-50%)",
+                width: "0.375rem",
+                bottom: `${loPct}%`,
+                height: `${Math.max(0, hiPct - loPct)}%`,
+              }
+            : {
+                top: "50%",
+                transform: "translateY(-50%)",
+                height: "0.375rem",
+                left: `${loPct}%`,
+                width: `${Math.max(0, hiPct - loPct)}%`,
+              }
+        }
+      />
+
+      {/* Minimum thumb */}
       <input
         id={inputId}
         type="range"
-        min={0}
-        max={100}
-        step={1}
-        value={clamped}
-        aria-valuetext={`${info.name} · 照明 ${pct}%`}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="star-range"
-        style={{ "--slider-progress": `${clamped}%` } as React.CSSProperties}
+        min={min}
+        max={safeMax}
+        step={step}
+        value={lo}
+        disabled={disabled}
+        aria-label={`${label} 最小值`}
+        aria-orientation={orientation}
+        aria-valuetext={`${loInfo.name} · ${lo}`}
+        onChange={(e) => {
+          const next = Math.min(Number(e.target.value), hi);
+          onRangeChange?.([clampVal(next, min, safeMax), hi]);
+        }}
+        className={cn(
+          "star-range pointer-events-none absolute inset-0 m-0 bg-transparent",
+          "[&::-webkit-slider-runnable-track]:bg-transparent [&::-moz-range-track]:bg-transparent [&::-moz-range-progress]:bg-transparent",
+          "[&::-webkit-slider-thumb]:pointer-events-auto [&::-moz-range-thumb]:pointer-events-auto",
+          isVertical && "h-full w-8 [writing-mode:vertical-lr] [direction:rtl]",
+          loPct > 50 ? "z-20" : "z-10",
+        )}
+        style={{ "--slider-progress": "0%" } as React.CSSProperties}
       />
 
+      {/* Maximum thumb */}
+      <input
+        type="range"
+        min={min}
+        max={safeMax}
+        step={step}
+        value={hi}
+        disabled={disabled}
+        aria-label={`${label} 最大值`}
+        aria-orientation={orientation}
+        aria-valuetext={`${info.name} · ${hi}`}
+        onChange={(e) => {
+          const next = Math.max(Number(e.target.value), lo);
+          onRangeChange?.([lo, clampVal(next, min, safeMax)]);
+        }}
+        className={cn(
+          "star-range pointer-events-none absolute inset-0 m-0 bg-transparent",
+          "[&::-webkit-slider-runnable-track]:bg-transparent [&::-moz-range-track]:bg-transparent [&::-moz-range-progress]:bg-transparent",
+          "[&::-webkit-slider-thumb]:pointer-events-auto [&::-moz-range-thumb]:pointer-events-auto",
+          isVertical && "h-full w-8 [writing-mode:vertical-lr] [direction:rtl]",
+          loPct > 50 ? "z-10" : "z-20",
+        )}
+        style={{ "--slider-progress": "0%" } as React.CSSProperties}
+      />
+    </div>
+  );
+
+  const singleControl = (
+    <input
+      id={inputId}
+      type="range"
+      min={min}
+      max={safeMax}
+      step={step}
+      value={singleVal}
+      disabled={disabled}
+      aria-orientation={isVertical ? "vertical" : undefined}
+      aria-valuetext={`${info.name} · 照明 ${pct}%`}
+      onChange={(e) => onChange?.(Number(e.target.value))}
+      className={cn(
+        "star-range",
+        isVertical && "h-44 w-8 [writing-mode:vertical-lr] [direction:rtl]",
+        disabled && "cursor-not-allowed",
+      )}
+      style={{ "--slider-progress": `${singlePct}%` } as React.CSSProperties}
+    />
+  );
+
+  const marksView =
+    marks && marks.length > 0 ? (
+      <div
+        className={cn(
+          "relative",
+          isVertical ? "h-44 w-12" : "h-5 w-full",
+        )}
+      >
+        {marks.map((mark) => {
+          const mPct = clampVal(((mark.value - min) / span) * 100, 0, 100);
+          const isInActive = isRange
+            ? mark.value >= lo && mark.value <= hi
+            : mark.value <= singleVal;
+
+          return (
+            <button
+              key={`${mark.value}-${mark.label ?? ""}`}
+              type="button"
+              disabled={disabled}
+              onClick={() => handleMarkClick(mark.value)}
+              style={
+                isVertical
+                  ? { bottom: `${mPct}%`, transform: "translateY(50%)" }
+                  : { left: `${mPct}%`, transform: "translateX(-50%)" }
+              }
+              className={cn(
+                "absolute flex cursor-pointer items-center gap-1 text-[11px] whitespace-nowrap transition-colors outline-none disabled:cursor-not-allowed",
+                isVertical ? "left-0 flex-row" : "top-0 flex-col",
+                isInActive ? "text-[var(--star-accent)]" : "text-[var(--star-text-faint)]",
+                "hover:text-[var(--star-text)] focus-visible:outline-1 focus-visible:outline-[var(--star-accent)]",
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "h-1.5 w-1.5 rounded-full",
+                  isInActive
+                    ? "bg-[var(--star-accent)] forced-colors:bg-[Highlight]"
+                    : "bg-[var(--star-border-strong)] forced-colors:bg-[CanvasText]",
+                )}
+              />
+              {mark.label ? <span>{mark.label}</span> : null}
+            </button>
+          );
+        })}
+      </div>
+    ) : !isVertical ? (
       <div className="flex justify-between text-[12px] text-[var(--star-text-muted)]">
         <span>新月</span>
         <span>上弦</span>
@@ -158,6 +365,56 @@ export function LunarSlider({
         <span>下弦</span>
         <span>残月</span>
       </div>
+    ) : null;
+
+  return (
+    <div
+      data-orientation={orientation}
+      className={cn(
+        "flex w-full gap-3",
+        isVertical ? "flex-row items-center" : "flex-col",
+        disabled && "opacity-55",
+        className,
+      )}
+    >
+      {isVertical ? (
+        <>
+          <div className="flex items-center gap-2">
+            {isRange ? rangeTrack : singleControl}
+            {marksView}
+          </div>
+          <div className="flex flex-col items-start gap-2">
+            {moonSphere}
+            <label htmlFor={inputId} className="text-sm font-medium text-[var(--star-text)]">
+              {label}
+            </label>
+            <span className="font-star-mono text-[13px] text-[var(--star-accent)]">
+              {readoutText}
+            </span>
+            <p className="text-[13px] text-[var(--star-text-muted)]">{info.enName}</p>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="flex items-center gap-4">
+            {moonSphere}
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <label htmlFor={inputId} className="text-sm font-medium text-[var(--star-text)]">
+                  {label}
+                </label>
+                <span className="font-star-mono text-[13px] text-[var(--star-accent)]">
+                  {readoutText}
+                </span>
+              </div>
+              <p className="text-[13px] text-[var(--star-text-muted)]">{info.enName}</p>
+            </div>
+          </div>
+
+          {isRange ? rangeTrack : singleControl}
+          {marksView}
+        </>
+      )}
     </div>
   );
 }

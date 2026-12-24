@@ -49,8 +49,17 @@ export default defineConfig({
           ) {
             return "star-ui-shaders";
           }
+          if (id.includes("/src/showcase/registry-p2")) {
+            return "showcase-p2";
+          }
+          if (id.includes("/src/showcase/registry-p1")) {
+            return "showcase-p1";
+          }
+          if (id.includes("/src/showcase/registry-p0")) {
+            return "showcase-p0";
+          }
           if (id.includes("/src/showcase/registry")) {
-            return "star-ui-showcase";
+            return "showcase-core";
           }
           return undefined;
         },

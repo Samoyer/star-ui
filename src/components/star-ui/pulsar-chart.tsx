@@ -5,6 +5,7 @@ import { useStarMotion } from "./star-provider";
 export interface PulsarChartProps {
   rows?: number;
   points?: number;
+  data?: number[][];
   animated?: boolean;
   label?: string;
   className?: string;
@@ -19,6 +20,7 @@ function seeded(n: number): number {
 export function PulsarChart({
   rows = 12,
   points = 64,
+  data,
   animated = true,
   label = "CP1919 脉冲星射电叠峰图",
   className,
@@ -29,8 +31,11 @@ export function PulsarChart({
   const [hoverRow, setHoverRow] = useState<number | null>(null);
   const [hoverX, setHoverX] = useState<number | null>(null);
 
+  const hasExternalData = Array.isArray(data) && data.length > 0;
+  const effectiveRows = hasExternalData ? data.length : rows;
+
   useEffect(() => {
-    if (!animated || isReduced) return;
+    if (!animated || isReduced || hasExternalData) return;
     const svg = svgRef.current;
     if (!svg) return;
 
@@ -79,14 +84,73 @@ export function PulsarChart({
       io?.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [animated, isReduced]);
+  }, [animated, isReduced, hasExternalData]);
 
   const width = 420;
   const topPad = 32;
   const rowGap = 14;
-  const height = topPad + rows * rowGap + 24;
+  const height = topPad + effectiveRows * rowGap + 24;
+
+  const dataBounds = useMemo(() => {
+    if (!hasExternalData || !data) return { min: 0, span: 1 };
+    let min = Infinity;
+    let max = -Infinity;
+    for (const row of data) {
+      for (const v of row) {
+        if (!Number.isFinite(v)) continue;
+        if (v < min) min = v;
+        if (v > max) max = v;
+      }
+    }
+    if (!Number.isFinite(min) || !Number.isFinite(max)) {
+      return { min: 0, span: 1 };
+    }
+    return { min, span: max > min ? max - min : 1 };
+  }, [hasExternalData, data]);
 
   const ridgePaths = useMemo(() => {
+    if (hasExternalData && data) {
+      return data.map((row, r) => {
+        const baseY = topPad + r * rowGap;
+        const isHovered = hoverRow === r;
+        const len = row.length;
+        const pts: Array<[number, number]> = [];
+
+        if (len === 0) {
+          pts.push([0, baseY], [width, baseY]);
+        } else if (len === 1) {
+          const val = Number.isFinite(row[0]) ? row[0] : dataBounds.min;
+          const norm = Math.max(0, Math.min(1, (val - dataBounds.min) / dataBounds.span));
+          const y = baseY - norm * 24;
+          pts.push([0, y], [width, y]);
+        } else {
+          for (let i = 0; i < len; i += 1) {
+            const u = i / (len - 1);
+            const x = u * width;
+            const rawVal = Number.isFinite(row[i]) ? row[i] : dataBounds.min;
+            const norm = Math.max(0, Math.min(1, (rawVal - dataBounds.min) / dataBounds.span));
+            let amp = norm * 24;
+
+            if (hoverX !== null) {
+              const dist = Math.abs(u - hoverX);
+              const rowDist = hoverRow !== null ? Math.abs(r - hoverRow) : 99;
+              const focus = Math.exp(-dist * dist * 42) * Math.exp(-rowDist * rowDist * 0.5);
+              amp += focus * 8;
+            }
+
+            pts.push([x, baseY - Math.max(0, amp)]);
+          }
+        }
+
+        const strokePath = pts
+          .map((pt, idx) => `${idx === 0 ? "M" : "L"} ${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`)
+          .join(" ");
+        const maskPath = `${strokePath} L ${width} ${baseY + 12} L 0 ${baseY + 12} Z`;
+
+        return { r, strokePath, maskPath, isHovered };
+      });
+    }
+
     return Array.from({ length: rows }, (_, r) => {
       const baseY = topPad + r * rowGap;
       const isHovered = hoverRow === r;
@@ -133,10 +197,18 @@ export function PulsarChart({
 
       return { r, strokePath, maskPath, isHovered };
     });
-  }, [hoverRow, hoverX, phase, points, rows]);
+  }, [hasExternalData, data, dataBounds, hoverRow, hoverX, phase, points, rows]);
 
-  const reading =
-    hoverX !== null
+  const reading = hasExternalData
+    ? hoverX !== null && hoverRow !== null && data && data[hoverRow]?.length
+      ? (() => {
+          const row = data[hoverRow];
+          const idx = Math.min(row.length - 1, Math.max(0, Math.round(hoverX * (row.length - 1))));
+          const val = Number.isFinite(row[idx]) ? row[idx] : 0;
+          return `第 ${hoverRow + 1} 行 · 值 ${Number(val.toFixed(2))}`;
+        })()
+      : `实测序列 · ${effectiveRows} 行`
+    : hoverX !== null
       ? `${(1.337 + hoverX * 0.14).toFixed(3)} s · ${Math.round(42 + Math.sin(hoverX * Math.PI) * 56)} dB`
       : "周期 1.337 s · B1919+21";
 
@@ -160,7 +232,7 @@ export function PulsarChart({
           const ny = (e.clientY - rect.top) / rect.height;
           const approxRow = Math.round(((ny * height - topPad) / rowGap));
           setHoverX(nx);
-          setHoverRow(Math.max(0, Math.min(rows - 1, approxRow)));
+          setHoverRow(Math.max(0, Math.min(effectiveRows - 1, approxRow)));
         }}
         onPointerLeave={() => {
           setHoverX(null);
@@ -184,7 +256,7 @@ export function PulsarChart({
               }
               strokeWidth={ridge.isHovered ? 1.9 : 1.2}
               style={{
-                opacity: hoverRow === null ? 0.55 + (ridge.r / rows) * 0.45 : ridge.isHovered ? 1 : 0.48,
+                opacity: hoverRow === null ? 0.55 + (ridge.r / Math.max(1, effectiveRows)) * 0.45 : ridge.isHovered ? 1 : 0.48,
                 filter: ridge.isHovered ? "drop-shadow(0 0 6px var(--star-accent))" : undefined,
               }}
             />

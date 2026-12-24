@@ -1345,6 +1345,162 @@ details.star-accordion-details[open]::details-content {
   animation: star-beam-flow var(--star-beam-duration) linear infinite;
 }
 
+/* Native Scroll-Target-Group table of contents */
+.star-toc-nav {
+  scroll-target-group: auto;
+}
+
+.star-toc-link {
+  position: relative;
+  display: block;
+  padding-block: 0.375rem;
+  padding-inline: 0.75rem 0.5rem;
+  color: var(--star-text-muted);
+  border-inline-start: 2px solid transparent;
+  transition:
+    color 180ms var(--star-ease),
+    border-color 180ms var(--star-ease),
+    background-color 180ms var(--star-ease);
+}
+
+.star-toc-link::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -2px;
+  inset-block: 22%;
+  inline-size: 2px;
+  border-radius: 9999px;
+  background: var(--star-accent);
+  box-shadow: 0 0 8px color-mix(in oklab, var(--star-accent) 64%, transparent);
+  opacity: 0;
+  transform: scaleY(0.35);
+  transition:
+    opacity 180ms var(--star-ease),
+    transform 180ms var(--star-ease);
+}
+
+.star-toc-link:is(:target-current, .target-current) {
+  color: var(--star-text);
+  font-weight: 600;
+  border-inline-start-color: var(--star-accent);
+  background-color: color-mix(in oklab, var(--star-accent) 10%, transparent);
+}
+
+.star-toc-link:is(:target-current, .target-current)::before {
+  opacity: 1;
+  transform: scaleY(1);
+}
+
+/* 3D mechanical split-flap board keyframes */
+@keyframes star-split-flap-top {
+  from {
+    transform: perspective(260px) rotateX(0deg);
+    filter: brightness(1);
+  }
+  to {
+    transform: perspective(260px) rotateX(-90deg);
+    filter: brightness(0.72);
+  }
+}
+
+@keyframes star-split-flap-bottom {
+  from {
+    transform: perspective(260px) rotateX(90deg);
+    filter: brightness(0.75);
+  }
+  to {
+    transform: perspective(260px) rotateX(0deg);
+    filter: brightness(1);
+  }
+}
+
+.star-flap-flip,
+.star-flap-flip-top,
+.star-flap-flip[data-half="top"] {
+  --star-flap-duration: 280ms;
+  transform-origin: 50% 100%;
+  backface-visibility: hidden;
+  animation: star-split-flap-top var(--star-flap-duration) var(--star-ease) forwards;
+}
+
+.star-flap-flip-bottom,
+.star-flap-flip[data-half="bottom"] {
+  --star-flap-duration: 280ms;
+  transform-origin: 50% 0%;
+  backface-visibility: hidden;
+  animation: star-split-flap-bottom var(--star-flap-duration) var(--star-ease) forwards;
+}
+
+/* Scroll-snap horizontal carousel track (scrollbar hidden) */
+.star-carousel-track {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.star-carousel-track::-webkit-scrollbar {
+  display: none;
+}
+
+/* Hyperspace checklist starlight strikethrough draw */
+.star-hyperspace-strike {
+  --star-strike-duration: 320ms;
+  position: relative;
+  display: inline-block;
+}
+
+.star-hyperspace-strike::after {
+  content: "";
+  position: absolute;
+  inset-inline: -0.05em;
+  inset-block-start: 52%;
+  block-size: 1.5px;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    var(--star-accent) 0%,
+    var(--star-spark) 72%,
+    var(--star-accent-2) 100%
+  );
+  box-shadow: 0 0 8px color-mix(in oklab, var(--star-accent) 62%, transparent);
+  opacity: 0;
+  transform: translateY(-50%) scaleX(0);
+  transform-origin: 0 50%;
+  transition:
+    transform var(--star-strike-duration) var(--star-ease),
+    opacity 220ms var(--star-ease);
+}
+
+.star-hyperspace-strike:is([data-checked="true"], .is-checked)::after {
+  opacity: 1;
+  transform: translateY(-50%) scaleX(1);
+}
+
+/* Geodesic map arc pulse dash flow */
+@keyframes star-geodesic-arc-pulse {
+  from {
+    stroke-dashoffset: var(--star-geodesic-length, 100);
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 0.45;
+  }
+}
+
+.star-geodesic-pulse {
+  --star-geodesic-duration: 2.6s;
+  --star-geodesic-length: 100;
+  animation: star-geodesic-arc-pulse var(--star-geodesic-duration) linear infinite;
+}
+
 /* Reduced motion: both user toggle and OS setting */
 [data-star-motion="reduced"] .star-spectral-progress {
   --star-spectral-duration: 10s;
@@ -1420,6 +1576,23 @@ details.star-accordion-details[open]::details-content {
 [data-star-motion="reduced"] .star-stream-cursor {
   animation: none;
   opacity: 1;
+}
+
+[data-star-motion="reduced"] .star-toc-link,
+[data-star-motion="reduced"] .star-toc-link::before,
+[data-star-motion="reduced"] .star-hyperspace-strike::after {
+  transition: none;
+}
+
+[data-star-motion="reduced"] .star-flap-flip,
+[data-star-motion="reduced"] .star-flap-flip-top,
+[data-star-motion="reduced"] .star-flap-flip-bottom,
+[data-star-motion="reduced"] .star-geodesic-pulse {
+  animation: none;
+}
+
+[data-star-motion="reduced"] .star-carousel-track {
+  scroll-behavior: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1498,6 +1671,23 @@ details.star-accordion-details[open]::details-content {
   .star-stream-cursor {
     animation: none;
     opacity: 1;
+  }
+
+  .star-toc-link,
+  .star-toc-link::before,
+  .star-hyperspace-strike::after {
+    transition: none;
+  }
+
+  .star-flap-flip,
+  .star-flap-flip-top,
+  .star-flap-flip-bottom,
+  .star-geodesic-pulse {
+    animation: none;
+  }
+
+  .star-carousel-track {
+    scroll-behavior: auto;
   }
 }
 
@@ -1588,6 +1778,44 @@ details.star-accordion-details[open]::details-content {
   }
 
   .star-beam-dash {
+    animation: none;
+    stroke: CanvasText;
+  }
+
+  .star-toc-link:is(:target-current, .target-current) {
+    color: Highlight;
+    border-inline-start-color: Highlight;
+    background-color: Canvas;
+  }
+
+  .star-toc-link:is(:target-current, .target-current)::before {
+    background: Highlight;
+    box-shadow: none;
+  }
+
+  .star-flap-flip,
+  .star-flap-flip-top,
+  .star-flap-flip-bottom {
+    animation: none;
+    filter: none;
+  }
+
+  .star-carousel-track {
+    scrollbar-width: auto;
+    -ms-overflow-style: auto;
+  }
+
+  .star-carousel-track::-webkit-scrollbar {
+    display: initial;
+  }
+
+  .star-hyperspace-strike::after {
+    background: CanvasText;
+    box-shadow: none;
+    transition: none;
+  }
+
+  .star-geodesic-pulse {
     animation: none;
     stroke: CanvasText;
   }

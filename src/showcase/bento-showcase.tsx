@@ -40,6 +40,11 @@ import { TelemetryCipher } from "@/components/star-ui/telemetry-cipher";
 import { EclipseCompare } from "@/components/star-ui/eclipse-compare";
 import { LaserTransitBeam } from "@/components/star-ui/laser-transit-beam";
 import { IgnitionHoldButton } from "@/components/star-ui/gravity-magnet";
+import { StarToolbar, StarToolbarGroup, StarToolbarItem } from "@/components/star-ui/star-toolbar";
+import { OrbitalSplitter } from "@/components/star-ui/orbital-splitter";
+import { StarContextMenu } from "@/components/star-ui/star-context-menu";
+import { GeodesicMap, type GeodesicNode } from "@/components/star-ui/geodesic-map";
+import { SplitFlapBoard } from "@/components/star-ui/split-flap-board";
 import { COMPONENT_REGISTRY } from "./registry";
 import { MESSIER_CATALOG, MESSIER_COLUMNS } from "./registry-p0";
 import { SectionHeading } from "./section-heading";
@@ -79,7 +84,22 @@ export function BentoShowcase() {
     "已锁定猎户座大星云 M42。当前视宁度 0.88″，推荐采用 Ha/OIII 双窄带 300s 帧序列采集。",
   );
   const [aiNonce, setAiNonce] = useState(0);
+  const [deckNode, setDeckNode] = useState<GeodesicNode | null>(null);
+  const [deckPulse, setDeckPulse] = useState(true);
+  const [deckCallsign, setDeckCallsign] = useState("SOL-HUB");
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window === "undefined" ? true : window.matchMedia("(min-width: 768px)").matches,
+  );
   const aiTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(min-width: 768px)");
+    const update = () => setIsDesktop(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
   const beamBoxRef = useRef<HTMLDivElement | null>(null);
   const beamFromRef = useRef<HTMLDivElement | null>(null);
   const beamToRef = useRef<HTMLDivElement | null>(null);
@@ -142,6 +162,76 @@ export function BentoShowcase() {
     setWarping(true);
   };
 
+  const missionMapPane = (
+    <StarContextMenu
+      ariaLabel="测地线航图上下文菜单"
+      showTriggerButton
+      triggerLabel="航图操作"
+      items={[
+        {
+          type: "item",
+          id: "ctx-sol",
+          label: "定位母港 Sol",
+          onSelect: () => {
+            setDeckNode(null);
+            setDeckCallsign("SOL-HUB");
+          },
+        },
+        {
+          type: "checkbox",
+          id: "ctx-pulse",
+          label: "启用脉冲航线",
+          checked: deckPulse,
+          onCheckedChange: setDeckPulse,
+        },
+      ]}
+      className="h-full"
+    >
+      <div className="flex h-full flex-col overflow-hidden rounded-[var(--star-radius)] border border-[var(--star-border)] bg-[var(--star-bg-elevated)]">
+        <div className="flex h-11 shrink-0 items-center justify-between border-b border-[var(--star-hairline)] px-3.5 pr-12">
+          <span className="font-star-mono text-[11px] uppercase tracking-[0.14em] text-[var(--star-text-faint)]">
+            Sector Map · 右键或点右上操作
+          </span>
+        </div>
+        <div className="min-w-0 flex-1 p-2">
+          <GeodesicMap
+            animated={deckPulse}
+            selectedNodeId={deckNode?.id}
+            onSelectNode={(node) => {
+              setDeckNode(node);
+              setDeckCallsign(node.name.toUpperCase());
+            }}
+          />
+        </div>
+      </div>
+    </StarContextMenu>
+  );
+
+  const missionReadoutPane = (
+    <div className="flex h-full min-w-0 flex-col justify-between gap-4 rounded-[var(--star-radius)] border border-[var(--star-border)] bg-[var(--star-surface)] p-5">
+      <div className="space-y-2">
+        <p className="font-star-mono text-[11px] uppercase tracking-[0.14em] text-[var(--star-text-faint)]">
+          Active Beacon Readout
+        </p>
+        <p className="font-star-display text-2xl text-[var(--star-text)]">
+          {deckNode ? deckNode.name : "Sol"}
+        </p>
+        <p className="text-sm leading-relaxed text-[var(--star-text-muted)]">
+          {deckNode?.description ??
+            "太阳系母港中继枢纽。点击航标节点、右键呼出菜单，或在桌面端拖拽中线自由调整工作台比例。"}
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 border-t border-[var(--star-hairline)] pt-3">
+        <StarBadge variant="coordinate" tone="accent">
+          {deckNode?.sector ?? "CORE-01"}
+        </StarBadge>
+        <StarBadge variant="pulsar" tone={deckPulse ? "emerald" : "neutral"}>
+          {deckPulse ? "链路脉冲运行中" : "脉冲已静默"}
+        </StarBadge>
+      </div>
+    </div>
+  );
+
   return (
     <section id="scenes" className="relative mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8 lg:py-32">
       <SectionHeading
@@ -151,7 +241,7 @@ export function BentoShowcase() {
         description="组件不是孤立的按钮，而是同一片夜空里的天体。下面每一件都在真实场景中运行，共享同一套星域令牌与动效节律。"
         aside={
           <span className="font-star-mono text-[12px] text-[var(--star-text-faint)]">
-            17 件陈列 · {COMPONENT_REGISTRY.length} 件馆藏
+            18 件陈列 · {COMPONENT_REGISTRY.length} 件馆藏
           </span>
         }
       />
@@ -681,7 +771,7 @@ export function BentoShowcase() {
         <Plate
           fig="17"
           title="星图微交互实验室"
-          name="EclipseCompare · LaserTransitBeam"
+          name="EclipseCompare"
           meta="P1 · Kinetic"
           className="lg:col-span-5"
           stageClassName="flex flex-col justify-between gap-5"
@@ -773,6 +863,62 @@ export function BentoShowcase() {
               长按点火
             </IgnitionHoldButton>
           </div>
+        </Plate>
+
+        <Plate
+          fig="18"
+          title="深空测控工作台"
+          name="StarToolbar · OrbitalSplitter · GeodesicMap · SplitFlapBoard"
+          meta="P2 · Mission Desk"
+          className="lg:col-span-12"
+          stageClassName="flex flex-col gap-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <StarToolbar ariaLabel="深空测控工具栏">
+              <StarToolbarGroup ariaLabel="测控开关">
+                <StarToolbarItem
+                  label="光弧脉冲"
+                  icon={<Radio className="h-3.5 w-3.5" aria-hidden="true" />}
+                  pressed={deckPulse}
+                  onPressedChange={setDeckPulse}
+                  announcement={deckPulse ? "已关闭航线脉冲" : "已开启航线脉冲"}
+                />
+                <StarToolbarItem
+                  label="重置中枢"
+                  icon={<Compass className="h-3.5 w-3.5" aria-hidden="true" />}
+                  onClick={() => {
+                    setDeckNode(null);
+                    setDeckCallsign("SOL-HUB");
+                    notify({ title: "测控焦点已回到太阳系母港", tone: "info" });
+                  }}
+                />
+              </StarToolbarGroup>
+            </StarToolbar>
+
+            <SplitFlapBoard
+              value={deckNode ? deckNode.name.toUpperCase() : deckCallsign}
+              length={9}
+              size="sm"
+              label={`当前锁定航标：${deckNode ? deckNode.name : deckCallsign}`}
+            />
+          </div>
+
+          {isDesktop ? (
+            <OrbitalSplitter
+              defaultSize={62}
+              minSize={38}
+              maxSize={78}
+              ariaLabel="调节星域地图与遥测面板比例"
+              className="min-h-[300px]"
+              first={missionMapPane}
+              second={missionReadoutPane}
+            />
+          ) : (
+            <div className="flex flex-col gap-3">
+              {missionMapPane}
+              {missionReadoutPane}
+            </div>
+          )}
         </Plate>
       </div>
 

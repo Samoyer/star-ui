@@ -1,10 +1,18 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { AlertTriangle, CheckCircle2, Info, X, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Info, LoaderCircle, X, XCircle } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useStarMotion } from "./star-provider";
 
 export type StarToastTone = "info" | "success" | "warning" | "error";
+
+export type StarToastPosition =
+  | "top-left"
+  | "top-center"
+  | "top-right"
+  | "bottom-left"
+  | "bottom-center"
+  | "bottom-right";
 
 export interface StarToastAction {
   label: string;
@@ -16,21 +24,34 @@ export interface StarToastInput {
   description?: string;
   tone?: StarToastTone;
   durationMs?: number;
+  loading?: boolean;
   action?: StarToastAction;
+}
+
+export interface StarToastPromiseMessages<T> {
+  loading: string;
+  success: string | ((data: T) => string);
+  error: string | ((err: unknown) => string);
 }
 
 interface StarToastItem extends StarToastInput {
   id: string;
   tone: StarToastTone;
   durationMs: number;
+  loading: boolean;
   createdAt: number;
+  revision: number;
 }
 
-interface StarToastContextValue {
+export interface StarToastContextValue {
   toasts: StarToastItem[];
+  position: StarToastPosition;
+  maxVisible: number;
   notify: (toast: StarToastInput) => string;
+  update: (id: string, patch: Partial<StarToastInput>) => void;
   dismiss: (id: string) => void;
   clear: () => void;
+  promise: <T>(p: Promise<T>, msgs: StarToastPromiseMessages<T>) => Promise<T>;
 }
 
 const StarToastContext = createContext<StarToastContextValue | null>(null);
@@ -239,10 +260,36 @@ function SupernovaBurst({ rgb }: { rgb: string }) {
   );
 }
 
-export function StarToastProvider({ children }: { children: React.ReactNode }) {
+export interface StarToastProviderProps {
+  children: React.ReactNode;
+  position?: StarToastPosition;
+  maxVisible?: number;
+}
+
+export function StarToastProvider({
+  children,
+  position = "bottom-right",
+  maxVisible = 4,
+}: StarToastProviderProps) {
   const [toasts, setToasts] = useState<StarToastItem[]>([]);
   const [announcement, setAnnouncement] = useState("");
   const seqRef = useRef(0);
+  const safeMaxVisible = Math.max(1, Math.floor(maxVisible));
+
+  const announce = useCallback((message: string, priority: "normal" | "high" = "normal") => {
+    const docWithNotify = document as Document & {
+      ariaNotify?: (text: string, options?: { priority?: "normal" | "high" }) => void;
+    };
+    if (typeof docWithNotify.ariaNotify === "function") {
+      try {
+        docWithNotify.ariaNotify(message, { priority });
+      } catch {
+        setAnnouncement(message);
+      }
+    } else {
+      setAnnouncement(message);
+    }
+  }, []);
 
   const dismiss = useCallback((id: string) => {
     setToasts((prev) => prev.filter((item) => item.id !== id));
@@ -252,50 +299,114 @@ export function StarToastProvider({ children }: { children: React.ReactNode }) {
     setToasts([]);
   }, []);
 
-  const notify = useCallback((input: StarToastInput) => {
-    seqRef.current += 1;
-    const id = `star-toast-${seqRef.current}`;
-    const item: StarToastItem = {
-      id,
-      title: input.title,
-      description: input.description,
-      tone: input.tone ?? "info",
-      durationMs: input.durationMs ?? 4800,
-      action: input.action,
-      createdAt: Date.now(),
-    };
+  const notify = useCallback(
+    (input: StarToastInput) => {
+      seqRef.current += 1;
+      const id = `star-toast-${seqRef.current}`;
+      const isLoading = Boolean(input.loading);
+      const item: StarToastItem = {
+        id,
+        title: input.title,
+        description: input.description,
+        tone: input.tone ?? "info",
+        durationMs: isLoading ? 0 : (input.durationMs ?? 4800),
+        loading: isLoading,
+        action: input.action,
+        createdAt: Date.now(),
+        revision: 0,
+      };
 
-    setToasts((prev) => [...prev.slice(-4), item]);
+      setToasts((prev) => [...prev.slice(-(safeMaxVisible - 1)), item]);
 
-    const message = [
-      input.title,
-      input.description,
-      input.action ? "可执行快捷操作" : "",
-    ]
-      .filter(Boolean)
-      .join("，");
+      const message = [
+        input.title,
+        input.description,
+        input.action ? "可执行快捷操作" : "",
+      ]
+        .filter(Boolean)
+        .join("，");
 
-    // Progressive Modern Web Guidance: prefer native ariaNotify(), fallback to live region
-    const docWithNotify = document as Document & {
-      ariaNotify?: (text: string, options?: { priority?: "normal" | "high" }) => void;
-    };
-    if (typeof docWithNotify.ariaNotify === "function") {
-      try {
-        docWithNotify.ariaNotify(message, {
-          priority: item.tone === "error" ? "high" : "normal",
-        });
-      } catch {
-        setAnnouncement(message);
+      announce(message, item.tone === "error" ? "high" : "normal");
+
+      return id;
+    },
+    [announce, safeMaxVisible],
+  );
+
+  const update = useCallback(
+    (id: string, patch: Partial<StarToastInput>) => {
+      setToasts((prev) =>
+        prev.map((item) => {
+          if (item.id !== id) return item;
+          const nextLoading = patch.loading ?? item.loading;
+          const nextDuration =
+            patch.durationMs !== undefined
+              ? patch.durationMs
+              : nextLoading
+                ? 0
+                : item.loading && !nextLoading
+                  ? 4800
+                  : item.durationMs;
+          const nextTone = patch.tone ?? item.tone;
+          const nextTitle = patch.title ?? item.title;
+          const nextDesc = patch.description !== undefined ? patch.description : item.description;
+          return {
+            ...item,
+            ...patch,
+            title: nextTitle,
+            description: nextDesc,
+            tone: nextTone,
+            loading: nextLoading,
+            durationMs: nextLoading ? 0 : nextDuration,
+            revision: item.revision + 1,
+          };
+        }),
+      );
+
+      if (patch.title || patch.description) {
+        const message = [patch.title, patch.description].filter(Boolean).join("，");
+        announce(message, patch.tone === "error" ? "high" : "normal");
       }
-    } else {
-      setAnnouncement(message);
-    }
+    },
+    [announce],
+  );
 
-    return id;
-  }, []);
+  const promise = useCallback(
+    async <T,>(p: Promise<T>, msgs: StarToastPromiseMessages<T>): Promise<T> => {
+      const id = notify({
+        title: msgs.loading,
+        tone: "info",
+        loading: true,
+        durationMs: 0,
+      });
+      try {
+        const data = await p;
+        const successTitle = typeof msgs.success === "function" ? msgs.success(data) : msgs.success;
+        update(id, {
+          title: successTitle,
+          tone: "success",
+          loading: false,
+          durationMs: 4800,
+        });
+        return data;
+      } catch (err) {
+        const errorTitle = typeof msgs.error === "function" ? msgs.error(err) : msgs.error;
+        update(id, {
+          title: errorTitle,
+          tone: "error",
+          loading: false,
+          durationMs: 5600,
+        });
+        throw err;
+      }
+    },
+    [notify, update],
+  );
 
   return (
-    <StarToastContext.Provider value={{ toasts, notify, dismiss, clear }}>
+    <StarToastContext.Provider
+      value={{ toasts, position, maxVisible: safeMaxVisible, notify, update, dismiss, clear, promise }}
+    >
       {children}
       {/* Persistent fallback live region for browsers without ariaNotify() */}
       <p className="sr-only">星域通知播报</p>
@@ -306,14 +417,18 @@ export function StarToastProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function useStarToast() {
+export function useStarToast(): StarToastContextValue {
   const ctx = useContext(StarToastContext);
   if (!ctx) {
     return {
       toasts: [] as StarToastItem[],
+      position: "bottom-right",
+      maxVisible: 4,
       notify: () => "",
+      update: () => {},
       dismiss: () => {},
       clear: () => {},
+      promise: <T,>(p: Promise<T>) => p,
     };
   }
   return ctx;
@@ -333,7 +448,11 @@ function ToastCard({
   const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (item.durationMs <= 0 || paused) return;
+    remainingRef.current = item.durationMs;
+  }, [item.durationMs, item.loading, item.revision]);
+
+  useEffect(() => {
+    if (item.loading || item.durationMs <= 0 || paused) return;
     startedRef.current = performance.now();
     timerRef.current = window.setTimeout(() => {
       onDismiss(item.id);
@@ -349,7 +468,7 @@ function ToastCard({
         remainingRef.current - (performance.now() - startedRef.current),
       );
     };
-  }, [item.durationMs, item.id, onDismiss, paused]);
+  }, [item.durationMs, item.id, item.loading, item.revision, onDismiss, paused]);
 
   const style = TONE_STYLES[item.tone];
   const Icon = style.Icon;
@@ -366,15 +485,25 @@ function ToastCard({
       onFocusCapture={() => setPaused(true)}
       onBlurCapture={() => setPaused(false)}
       className={cn(
-        "pointer-events-auto relative w-[min(360px,calc(100vw-2rem))] overflow-hidden rounded-[var(--star-radius)] border bg-[color-mix(in_oklab,var(--star-surface-elevated)_94%,black_6%)] p-4 shadow-[0_20px_54px_-18px_rgba(0,0,0,0.85)] backdrop-blur-xl",
+        "pointer-events-auto relative w-[min(360px,calc(100vw-2rem))] overflow-hidden rounded-[var(--star-radius)] border bg-[color-mix(in_oklab,var(--star-surface-elevated)_94%,black_6%)] p-4 shadow-[0_20px_54px_-18px_rgba(0,0,0,0.85)] backdrop-blur-xl forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]",
         style.border,
       )}
     >
       {/* Photorealistic miniature Sedov-Taylor supernova blast wave on entrance */}
-      {!isReduced ? <SupernovaBurst rgb={style.burstRgb} /> : null}
+      {!isReduced && !item.loading ? <SupernovaBurst rgb={style.burstRgb} /> : null}
 
       <div className="relative z-10 flex items-start gap-3">
-        <Icon className={cn("mt-0.5 h-4.5 w-4.5 shrink-0", style.iconColor)} aria-hidden="true" />
+        {item.loading ? (
+          <LoaderCircle
+            className={cn(
+              "mt-0.5 h-4.5 w-4.5 shrink-0 text-[var(--star-accent)]",
+              !isReduced && "animate-spin",
+            )}
+            aria-hidden="true"
+          />
+        ) : (
+          <Icon className={cn("mt-0.5 h-4.5 w-4.5 shrink-0", style.iconColor)} aria-hidden="true" />
+        )}
         <div className="min-w-0 flex-1 space-y-1">
           <p className="text-sm font-medium text-[var(--star-text)]">{item.title}</p>
           {item.description ? (
@@ -407,8 +536,9 @@ function ToastCard({
       </div>
 
       {/* Star-rail auto-dismiss progress bar */}
-      {item.durationMs > 0 ? (
+      {!item.loading && item.durationMs > 0 ? (
         <span
+          key={item.revision}
           aria-hidden="true"
           className={cn("absolute inset-x-0 bottom-0 h-[2px] origin-left opacity-80", style.bar)}
           style={{
@@ -421,8 +551,31 @@ function ToastCard({
   );
 }
 
-export function SupernovaToaster({ className }: { className?: string }) {
-  const { toasts, dismiss } = useStarToast();
+const POSITION_STYLES: Record<StarToastPosition, React.CSSProperties> = {
+  "top-left": { inset: "1rem auto auto 1rem" },
+  "top-center": { inset: "1rem auto auto 50%", transform: "translateX(-50%)" },
+  "top-right": { inset: "1rem 1rem auto auto" },
+  "bottom-left": { inset: "auto auto 1rem 1rem" },
+  "bottom-center": { inset: "auto auto 1rem 50%", transform: "translateX(-50%)" },
+  "bottom-right": { inset: "auto 1rem 1rem auto" },
+};
+
+export interface SupernovaToasterProps {
+  className?: string;
+  position?: StarToastPosition;
+  maxVisible?: number;
+}
+
+export function SupernovaToaster({
+  className,
+  position: propPosition,
+  maxVisible: propMaxVisible,
+}: SupernovaToasterProps) {
+  const { toasts, dismiss, position: ctxPosition, maxVisible: ctxMaxVisible } = useStarToast();
+  const resolvedPosition = propPosition ?? ctxPosition;
+  const resolvedMaxVisible = Math.max(1, Math.floor(propMaxVisible ?? ctxMaxVisible));
+  const visibleToasts = toasts.slice(-resolvedMaxVisible);
+
   const stackRef = useRef<HTMLDivElement | null>(null);
   const supportsPopover =
     typeof HTMLElement !== "undefined" && Object.hasOwn(HTMLElement.prototype, "popover");
@@ -431,7 +584,7 @@ export function SupernovaToaster({ className }: { className?: string }) {
     const el = stackRef.current;
     if (!el || !supportsPopover) return;
     try {
-      if (toasts.length > 0) {
+      if (visibleToasts.length > 0) {
         if (!el.matches(":popover-open")) {
           (el as HTMLDivElement & { showPopover?: () => void }).showPopover?.();
         }
@@ -441,23 +594,28 @@ export function SupernovaToaster({ className }: { className?: string }) {
     } catch {
       // ignore popover state errors in older engines
     }
-  }, [supportsPopover, toasts.length]);
+  }, [supportsPopover, visibleToasts.length]);
+
+  const isTop = resolvedPosition.startsWith("top-");
 
   return (
     <div
       ref={stackRef}
       role="region"
       aria-label="星域通知"
+      data-position={resolvedPosition}
+      style={POSITION_STYLES[resolvedPosition]}
       {...(supportsPopover ? ({ popover: "manual" } as Record<string, string>) : {})}
       className={cn(
         supportsPopover
           ? "star-toast-stack"
-          : "pointer-events-none fixed right-4 bottom-4 z-50 flex flex-col gap-2.5",
+          : "pointer-events-none fixed z-50 flex flex-col gap-2.5",
+        isTop && "flex-col-reverse",
         className,
       )}
     >
       <AnimatePresence initial={false}>
-        {toasts.map((item) => (
+        {visibleToasts.map((item) => (
           <ToastCard key={item.id} item={item} onDismiss={dismiss} />
         ))}
       </AnimatePresence>

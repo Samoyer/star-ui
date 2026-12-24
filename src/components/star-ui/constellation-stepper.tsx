@@ -1,11 +1,15 @@
 import { motion } from "motion/react";
-import { Check } from "lucide-react";
+import { AlertCircle, Check } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useStarMotion } from "./star-provider";
+
+export type ConstellationStepStatus = "default" | "error" | "skipped";
 
 export interface ConstellationStep {
   id: string;
   title: string;
   description?: string;
+  status?: ConstellationStepStatus;
 }
 
 export interface ConstellationStepperProps {
@@ -23,6 +27,7 @@ export function ConstellationStepper({
   layout = "constellation",
   className,
 }: ConstellationStepperProps) {
+  const { isReduced } = useStarMotion();
   const safeCurrent = Math.max(0, Math.min(currentStep, Math.max(0, steps.length - 1)));
   const count = steps.length;
 
@@ -68,7 +73,7 @@ export function ConstellationStepper({
                   vectorEffect="non-scaling-stroke"
                   initial={false}
                   animate={{ pathLength: isCompleted ? 1 : 0, opacity: isCompleted ? 1 : 0 }}
-                  transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: isReduced ? 0 : 0.45, ease: [0.22, 1, 0.36, 1] }}
                   style={{
                     filter: "drop-shadow(0 0 6px var(--star-accent))",
                   }}
@@ -82,7 +87,15 @@ export function ConstellationStepper({
           {steps.map((step, index) => {
             const isDone = index < safeCurrent;
             const isActive = index === safeCurrent;
+            const status = step.status ?? "default";
+            const isError = status === "error";
+            const isSkipped = status === "skipped";
             const yOffset = getYOffset(index);
+            const statusAriaLabel = isError
+              ? `${step.title}（出错）`
+              : isSkipped
+                ? `${step.title}（已跳过）`
+                : undefined;
 
             return (
               <li
@@ -96,27 +109,43 @@ export function ConstellationStepper({
                   <button
                     type="button"
                     aria-current={isActive ? "step" : undefined}
+                    aria-label={statusAriaLabel}
                     onClick={() => onStepChange?.(index)}
                     className={cn(
-                      "group relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border",
+                      "group relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border forced-colors:border-[CanvasText]",
                       "transition-[transform,border-color,background-color,box-shadow] duration-200 ease-[var(--star-ease)]",
-                      "hover:scale-105",
-                      isDone &&
+                      !isReduced && "hover:scale-105",
+                      isError &&
+                        "border-[var(--star-danger)] bg-[color-mix(in_oklab,var(--star-danger)_16%,var(--star-surface-elevated))] text-[var(--star-danger)] shadow-[0_0_18px_-4px_var(--star-danger)]",
+                      isSkipped &&
+                        !isError &&
+                        "border-dashed border-[var(--star-text-faint)] bg-[var(--star-surface)] text-[var(--star-text-faint)] opacity-75",
+                      !isError &&
+                        !isSkipped &&
+                        isDone &&
                         "border-[var(--star-accent)] bg-[var(--star-accent)] text-[var(--star-accent-fg)] shadow-[0_0_18px_-4px_var(--star-accent)]",
-                      isActive &&
+                      !isError &&
+                        !isSkipped &&
+                        isActive &&
                         "border-[var(--star-spark)] bg-[var(--star-surface-elevated)] text-[var(--star-spark)] shadow-[0_0_24px_-4px_var(--star-accent)]",
-                      !isDone &&
+                      !isError &&
+                        !isSkipped &&
+                        !isDone &&
                         !isActive &&
                         "border-[var(--star-border-strong)] bg-[var(--star-surface)] text-[var(--star-text-muted)] hover:border-[var(--star-accent)]",
                     )}
                   >
-                    {isActive ? (
+                    {isActive && !isError && !isSkipped ? (
                       <span
                         aria-hidden="true"
                         className="star-pulsar-wave pointer-events-none absolute -inset-1.5 rounded-full border border-[var(--star-accent)] opacity-75"
                       />
                     ) : null}
-                    {isDone ? (
+                    {isError ? (
+                      <AlertCircle className="h-4 w-4 stroke-[2.2]" aria-hidden="true" />
+                    ) : isSkipped ? (
+                      <span className="h-1.5 w-3 rounded-full bg-current opacity-60" aria-hidden="true" />
+                    ) : isDone ? (
                       <Check className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
                     ) : (
                       <span
@@ -135,9 +164,13 @@ export function ConstellationStepper({
                   <p
                     className={cn(
                       "text-sm font-medium transition-colors duration-200",
-                      isActive || isDone
-                        ? "text-[var(--star-text)]"
-                        : "text-[var(--star-text-muted)]",
+                      isError
+                        ? "text-[var(--star-danger)]"
+                        : isSkipped
+                          ? "text-[var(--star-text-faint)]"
+                          : isActive || isDone
+                            ? "text-[var(--star-text)]"
+                            : "text-[var(--star-text-muted)]",
                     )}
                   >
                     {step.title}
@@ -159,6 +192,14 @@ export function ConstellationStepper({
         {steps.map((step, index) => {
           const isDone = index < safeCurrent;
           const isActive = index === safeCurrent;
+          const status = step.status ?? "default";
+          const isError = status === "error";
+          const isSkipped = status === "skipped";
+          const statusAriaLabel = isError
+            ? `${step.title}（出错）`
+            : isSkipped
+              ? `${step.title}（已跳过）`
+              : undefined;
           return (
             <li key={step.id} className="relative flex items-start gap-3">
               {index < count - 1 ? (
@@ -173,19 +214,35 @@ export function ConstellationStepper({
               <button
                 type="button"
                 aria-current={isActive ? "step" : undefined}
+                aria-label={statusAriaLabel}
                 onClick={() => onStepChange?.(index)}
                 className={cn(
-                  "relative z-10 flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border",
-                  isDone &&
+                  "relative z-10 flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border forced-colors:border-[CanvasText]",
+                  isError &&
+                    "border-[var(--star-danger)] bg-[color-mix(in_oklab,var(--star-danger)_16%,var(--star-surface-elevated))] text-[var(--star-danger)]",
+                  isSkipped &&
+                    !isError &&
+                    "border-dashed border-[var(--star-text-faint)] bg-[var(--star-surface)] text-[var(--star-text-faint)] opacity-75",
+                  !isError &&
+                    !isSkipped &&
+                    isDone &&
                     "border-[var(--star-accent)] bg-[var(--star-accent)] text-[var(--star-accent-fg)]",
-                  isActive &&
+                  !isError &&
+                    !isSkipped &&
+                    isActive &&
                     "border-[var(--star-spark)] bg-[var(--star-surface-elevated)] text-[var(--star-spark)]",
-                  !isDone &&
+                  !isError &&
+                    !isSkipped &&
+                    !isDone &&
                     !isActive &&
                     "border-[var(--star-border-strong)] bg-[var(--star-surface)] text-[var(--star-text-muted)]",
                 )}
               >
-                {isDone ? (
+                {isError ? (
+                  <AlertCircle className="h-3.5 w-3.5 stroke-[2.2]" aria-hidden="true" />
+                ) : isSkipped ? (
+                  <span className="h-1 w-2.5 rounded-full bg-current opacity-60" aria-hidden="true" />
+                ) : isDone ? (
                   <Check className="h-3.5 w-3.5 stroke-[2.5]" aria-hidden="true" />
                 ) : (
                   <span className="h-2 w-2 rounded-full bg-current" />
@@ -195,7 +252,13 @@ export function ConstellationStepper({
                 <p
                   className={cn(
                     "text-sm font-medium",
-                    isActive || isDone ? "text-[var(--star-text)]" : "text-[var(--star-text-muted)]",
+                    isError
+                      ? "text-[var(--star-danger)]"
+                      : isSkipped
+                        ? "text-[var(--star-text-faint)]"
+                        : isActive || isDone
+                          ? "text-[var(--star-text)]"
+                          : "text-[var(--star-text-muted)]",
                   )}
                 >
                   {step.title}

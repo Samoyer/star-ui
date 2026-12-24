@@ -1,11 +1,12 @@
 import React, { useCallback } from "react";
 import { cn } from "@/lib/cn";
-import { useStarTheme } from "./star-provider";
+import { useStarMotion, useStarTheme } from "./star-provider";
 
 export interface StarCardProps extends React.HTMLAttributes<HTMLDivElement> {
   orbitalBorder?: boolean;
   interactive?: boolean;
   spotlight?: boolean;
+  hoverLift?: boolean;
   padding?: "none" | "sm" | "md" | "lg";
 }
 
@@ -21,12 +22,14 @@ export function StarCard({
   orbitalBorder = false,
   interactive = false,
   spotlight = false,
+  hoverLift = false,
   padding = "md",
   onPointerMove,
   children,
   ...rest
 }: StarCardProps) {
   const { theme } = useStarTheme();
+  const { isReduced } = useStarMotion();
 
   const handlePointerMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
@@ -45,8 +48,9 @@ export function StarCard({
       onPointerMove={handlePointerMove}
       className={cn(
         "group relative overflow-hidden rounded-[var(--star-radius)] border border-[var(--star-hairline)] bg-[var(--star-plate)]",
-        "transition-[border-color] duration-250 ease-[var(--star-ease)]",
+        "transition-[border-color,transform] duration-250 ease-[var(--star-ease)]",
         interactive && "hover:border-[var(--star-hairline-strong)]",
+        hoverLift && !isReduced && "hover:-translate-y-0.5",
         PADDING_MAP[padding],
         className,
       )}
@@ -112,6 +116,51 @@ export function StarCard({
       ) : null}
 
       <div className="relative z-10">{children}</div>
+    </div>
+  );
+}
+
+export type StarCardHeaderProps = React.HTMLAttributes<HTMLDivElement>;
+
+export function StarCardHeader({ className, children, ...rest }: StarCardHeaderProps) {
+  return (
+    <div
+      className={cn(
+        "flex flex-col gap-1 border-b border-[var(--star-hairline)] pb-4 text-[var(--star-text)]",
+        className,
+      )}
+      {...rest}
+    >
+      {children}
+    </div>
+  );
+}
+
+export type StarCardBodyProps = React.HTMLAttributes<HTMLDivElement>;
+
+export function StarCardBody({ className, children, ...rest }: StarCardBodyProps) {
+  return (
+    <div
+      className={cn("py-4 text-sm text-[var(--star-text-muted)]", className)}
+      {...rest}
+    >
+      {children}
+    </div>
+  );
+}
+
+export type StarCardFooterProps = React.HTMLAttributes<HTMLDivElement>;
+
+export function StarCardFooter({ className, children, ...rest }: StarCardFooterProps) {
+  return (
+    <div
+      className={cn(
+        "flex flex-wrap items-center justify-end gap-2 border-t border-[var(--star-hairline)] pt-4",
+        className,
+      )}
+      {...rest}
+    >
+      {children}
     </div>
   );
 }

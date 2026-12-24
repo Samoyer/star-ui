@@ -47,6 +47,7 @@ import {
 } from "@/components/star-ui/eclipse-corona";
 import { P0_REGISTRY_ENTRIES } from "./registry-p0";
 import { P1_REGISTRY_ENTRIES } from "./registry-p1";
+import { P2_REGISTRY_ENTRIES } from "./registry-p2";
 
 export type ComponentCategory =
   | "ambient"
@@ -271,7 +272,7 @@ function SupernovaToastDemo({
 }: {
   tone: "info" | "success" | "warning" | "error";
 }) {
-  const { notify } = useStarToast();
+  const { notify, promise } = useStarToast();
   const copyMap = {
     info: { title: "星历表已更新", description: "检测到 3 颗近地彗星轨道数据刷新。" },
     success: { title: "跃迁航道校准完成", description: "所有星门引力参数已锁定。" },
@@ -281,18 +282,35 @@ function SupernovaToastDemo({
 
   return (
     <div className="flex flex-col items-center gap-3 text-center">
-      <StarButton
-        variant="orbit"
-        onClick={() =>
-          notify({
-            ...copyMap[tone],
-            tone,
-            action: { label: "查看详情", onClick: () => {} },
-          })
-        }
-      >
-        触发超新星通知
-      </StarButton>
+      <div className="flex flex-wrap items-center justify-center gap-2.5">
+        <StarButton
+          variant="orbit"
+          onClick={() =>
+            notify({
+              ...copyMap[tone],
+              tone,
+              action: { label: "查看详情", onClick: () => {} },
+            })
+          }
+        >
+          触发超新星通知
+        </StarButton>
+        <StarButton
+          variant="glass"
+          onClick={() => {
+            const task = new Promise<string>((resolve) => {
+              window.setTimeout(() => resolve("M31 帧序列校验通过"), 1100);
+            });
+            void promise(task, {
+              loading: "正在同步深空星表…",
+              success: (msg) => msg,
+              error: "同步失败，请稍后重试",
+            });
+          }}
+        >
+          演示异步 Promise 通知
+        </StarButton>
+      </div>
       <p className="text-[13px] text-[var(--star-text-muted)]">
         弹出时带光环扩散，悬停或聚焦通知可自动暂停倒计时
       </p>
@@ -300,9 +318,36 @@ function SupernovaToastDemo({
   );
 }
 
-function LunarSliderDemo({ size }: { size: "sm" | "md" | "lg" }) {
+function LunarSliderDemo({
+  size,
+  disabled,
+  showMarks,
+}: {
+  size: "sm" | "md" | "lg";
+  disabled: boolean;
+  showMarks: boolean;
+}) {
   const [phase, setPhase] = useState(34);
-  return <LunarSlider value={phase} onChange={setPhase} size={size} className="max-w-md" />;
+  return (
+    <LunarSlider
+      value={phase}
+      onChange={setPhase}
+      size={size}
+      disabled={disabled}
+      marks={
+        showMarks
+          ? [
+              { value: 0, label: "新月" },
+              { value: 25, label: "上弦" },
+              { value: 50, label: "满月" },
+              { value: 75, label: "下弦" },
+              { value: 100, label: "朔" },
+            ]
+          : undefined
+      }
+      className="max-w-md"
+    />
+  );
 }
 
 function AstrolabeDialDemo({ step }: { step: number }) {
@@ -561,7 +606,13 @@ function EclipseSwitchDemo({ disabled }: { disabled: boolean }) {
   );
 }
 
-function ConstellationStepperDemo({ layout }: { layout: "linear" | "constellation" }) {
+function ConstellationStepperDemo({
+  layout,
+  showStatusStates,
+}: {
+  layout: "linear" | "constellation";
+  showStatusStates: boolean;
+}) {
   const [step, setStep] = useState(1);
   return (
     <div className="flex w-full max-w-2xl flex-col items-center gap-5">
@@ -571,8 +622,18 @@ function ConstellationStepperDemo({ layout }: { layout: "linear" | "constellatio
         onStepChange={setStep}
         steps={[
           { id: "s1", title: "校准星盘", description: "载入星域令牌" },
-          { id: "s2", title: "锁定星座", description: "连接交互原语" },
-          { id: "s3", title: "点燃星轨", description: "启用分层动效" },
+          {
+            id: "s2",
+            title: "锁定星座",
+            description: showStatusStates ? "导星信噪比偏低" : "连接交互原语",
+            status: showStatusStates ? "error" : "default",
+          },
+          {
+            id: "s3",
+            title: "点燃星轨",
+            description: showStatusStates ? "已跳过预检" : "启用分层动效",
+            status: showStatusStates ? "skipped" : "default",
+          },
           { id: "s4", title: "准备跃迁", description: "交付生产构建" },
         ]}
       />
@@ -965,13 +1026,15 @@ export function FeatureCard() {
 }`,
     controls: [
       { key: "orbitalBorder", label: "流动星轨边框", type: "boolean", defaultValue: true },
-      { key: "interactive", label: "悬停微抬升", type: "boolean", defaultValue: true },
+      { key: "interactive", label: "悬停交互高亮", type: "boolean", defaultValue: true },
+      { key: "hoverLift", label: "悬停微抬升 (hoverLift)", type: "boolean", defaultValue: true },
       { key: "spotlight", label: "指针星光聚光", type: "boolean", defaultValue: true },
     ],
     renderPreview: (p) => (
       <StarCard
         orbitalBorder={Boolean(p.orbitalBorder)}
         interactive={Boolean(p.interactive)}
+        hoverLift={Boolean(p.hoverLift)}
         spotlight={Boolean(p.spotlight)}
         className="w-full max-w-md"
       >
@@ -996,11 +1059,30 @@ import { Search } from "lucide-react";
 export function CoordinateSearch() {
   return <StarInput label="星体检索" placeholder="M31..." leftIcon={<Search className="h-4 w-4" />} />;
 }`,
-    controls: [{ key: "showError", label: "显示校验错误态", type: "boolean", defaultValue: false }],
+    controls: [
+      {
+        key: "size",
+        label: "尺寸 (size)",
+        type: "select",
+        options: [
+          { label: "小 (sm)", value: "sm" },
+          { label: "中 (md)", value: "md" },
+          { label: "大 (lg)", value: "lg" },
+        ],
+        defaultValue: "md",
+      },
+      { key: "clearable", label: "可一键清空", type: "boolean", defaultValue: true },
+      { key: "passwordToggle", label: "密码显隐切换", type: "boolean", defaultValue: false },
+      { key: "showError", label: "显示校验错误态", type: "boolean", defaultValue: false },
+    ],
     renderPreview: (p) => (
       <div className="w-full max-w-sm">
         <StarInput
-          label="目标天体坐标"
+          label={p.passwordToggle ? "观测站密钥" : "目标天体坐标"}
+          size={p.size as "sm" | "md" | "lg"}
+          clearable={Boolean(p.clearable)}
+          passwordToggle={Boolean(p.passwordToggle)}
+          defaultValue={p.passwordToggle ? "polaris-key" : "M31"}
           placeholder="例如 M31 或 RA 00h 42m"
           leftIcon={<Search className="h-4 w-4" aria-hidden="true" />}
           helperText="点击输入框体验底部星轨光带展开"
@@ -1116,8 +1198,16 @@ export function MoonControl() {
         ],
         defaultValue: "lg",
       },
+      { key: "showMarks", label: "显示刻度标记 (marks)", type: "boolean", defaultValue: true },
+      { key: "disabled", label: "禁用状态", type: "boolean", defaultValue: false },
     ],
-    renderPreview: (p) => <LunarSliderDemo size={p.size as "sm" | "md" | "lg"} />,
+    renderPreview: (p) => (
+      <LunarSliderDemo
+        size={p.size as "sm" | "md" | "lg"}
+        showMarks={Boolean(p.showMarks)}
+        disabled={Boolean(p.disabled)}
+      />
+    ),
   },
   {
     id: "orbit-tabs",
@@ -1139,10 +1229,33 @@ export function SectorTabs() {
     />
   );
 }`,
-    controls: [],
-    renderPreview: () => (
+    controls: [
+      {
+        key: "variant",
+        label: "视觉变体",
+        type: "select",
+        options: [
+          { label: "星轨胶囊 (pill)", value: "pill" },
+          { label: "下划线 (underline)", value: "underline" },
+        ],
+        defaultValue: "pill",
+      },
+      {
+        key: "orientation",
+        label: "排列方向",
+        type: "select",
+        options: [
+          { label: "水平 (horizontal)", value: "horizontal" },
+          { label: "垂直 (vertical)", value: "vertical" },
+        ],
+        defaultValue: "horizontal",
+      },
+    ],
+    renderPreview: (p) => (
       <OrbitTabs
         className="w-full max-w-md"
+        variant={p.variant as "pill" | "underline"}
+        orientation={p.orientation as "horizontal" | "vertical"}
         items={[
           {
             id: "galaxy",
@@ -1584,9 +1697,26 @@ export function RadioMonitor() {
     controls: [
       { key: "rows", label: "叠峰轨数", type: "range", min: 6, max: 18, step: 2, defaultValue: 12 },
       { key: "animated", label: "实时射电脉动", type: "boolean", defaultValue: true },
+      { key: "externalData", label: "使用外部数据序列 (data)", type: "boolean", defaultValue: false },
     ],
     renderPreview: (p) => (
-      <PulsarChart rows={Number(p.rows)} animated={Boolean(p.animated)} className="max-w-lg" />
+      <PulsarChart
+        rows={Number(p.rows)}
+        animated={Boolean(p.animated)}
+        data={
+          p.externalData
+            ? [
+                [0.1, 0.25, 0.52, 0.88, 0.44, 0.18, 0.08],
+                [0.08, 0.22, 0.64, 1.0, 0.58, 0.26, 0.12],
+                [0.14, 0.36, 0.72, 0.65, 0.31, 0.15, 0.09],
+                [0.06, 0.18, 0.48, 0.92, 0.49, 0.21, 0.11],
+                [0.12, 0.28, 0.61, 0.77, 0.42, 0.19, 0.08],
+                [0.09, 0.24, 0.55, 0.84, 0.38, 0.16, 0.07],
+              ]
+            : undefined
+        }
+        className="max-w-lg"
+      />
     ),
   },
   {
@@ -1613,8 +1743,14 @@ export function LaunchSteps({ step, setStep }) {
         ],
         defaultValue: "constellation",
       },
+      { key: "showStatusStates", label: "演示 error / skipped 状态", type: "boolean", defaultValue: false },
     ],
-    renderPreview: (p) => <ConstellationStepperDemo layout={p.layout as "linear" | "constellation"} />,
+    renderPreview: (p) => (
+      <ConstellationStepperDemo
+        layout={p.layout as "linear" | "constellation"}
+        showStatusStates={Boolean(p.showStatusStates)}
+      />
+    ),
   },
   {
     id: "orbit-loader",
@@ -1909,6 +2045,7 @@ export function SolarProfile() {
   },
   ...P0_REGISTRY_ENTRIES,
   ...P1_REGISTRY_ENTRIES,
+  ...P2_REGISTRY_ENTRIES,
 ];
 
 export const CATEGORY_LABELS: Record<"all" | ComponentCategory, string> = {
