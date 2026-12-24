@@ -84,6 +84,12 @@ import {
   MissionResult,
   type MissionResultDiagnostic,
 } from "@/components/star-ui/mission-result";
+import {
+  SystemResourceMonitor,
+  type MemoryPressure,
+} from "@/components/star-ui/compute-telemetry-bar";
+import type { CpuCoreEntry } from "@/components/star-ui/core-load-matrix";
+import type { GpuTelemetryMetrics } from "@/components/star-ui/gpu-reactor-gauge";
 import { COMPONENT_REGISTRY } from "./registry";
 import { MESSIER_CATALOG, MESSIER_COLUMNS } from "./registry-p0";
 import { SectionHeading } from "./section-heading";
@@ -362,9 +368,111 @@ const FIG21_RESULT_DATA: Record<
   },
 };
 
+interface Fig22Snapshot {
+  cores: CpuCoreEntry[];
+  totalLoad: number;
+  systemLoad: number;
+  clockGhz: number;
+  processCount: number;
+  cpuHistory: number[];
+  sysHistory: number[];
+  gpu: GpuTelemetryMetrics;
+  activeGb: number;
+  wiredGb: number;
+  compressedGb: number;
+  cachedGb: number;
+  swapUsedGb: number;
+  pressure: MemoryPressure;
+  memHistory: number[];
+}
+
+function fig22Wave(i: number, tick: number): number {
+  const x = Math.sin((i + 1) * 14.37 + tick * 1.91) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+function buildFig22Snapshot(stress: boolean, tick: number, prev?: Fig22Snapshot): Fig22Snapshot {
+  const cores: CpuCoreEntry[] = [];
+  for (let i = 0; i < 16; i += 1) {
+    const isP = i < 8;
+    const w = fig22Wave(i, tick);
+    const load = isP
+      ? stress
+        ? Math.round(92 + w * 7.5)
+        : Math.round(36 + w * 46)
+      : stress
+        ? Math.round(62 + w * 26)
+        : Math.round(14 + w * 32);
+    const freqGhz = isP
+      ? Number((stress ? 4.95 + w * 0.35 : 3.5 + w * 1.3).toFixed(2))
+      : Number((stress ? 3.2 + w * 0.55 : 2.1 + w * 1.05).toFixed(2));
+    cores.push({ id: `fig22-c${i}`, label: `C${i}`, kind: isP ? "P" : "E", load, freqGhz });
+  }
+  const totalLoad = Number((cores.reduce((sum, c) => sum + c.load, 0) / cores.length).toFixed(1));
+  const systemLoad = Number((stress ? 23.2 + fig22Wave(20, tick) * 5.2 : 10.2 + fig22Wave(20, tick) * 4.4).toFixed(1));
+  const clockGhz = Number((stress ? 5.14 + fig22Wave(21, tick) * 0.18 : 4.12 + fig22Wave(21, tick) * 0.42).toFixed(2));
+  const processCount = stress ? 482 + (tick % 11) : 308 + (tick % 7);
+
+  const gpuUtil = stress ? Math.round(92 + fig22Wave(22, tick) * 6) : Math.round(58 + fig22Wave(22, tick) * 18);
+  const vramUsedGb = Number((stress ? 22.1 + fig22Wave(23, tick) * 1.4 : 15.6 + fig22Wave(23, tick) * 1.8).toFixed(1));
+  const temperatureC = Math.round(stress ? 85 + fig22Wave(24, tick) * 4 : 65 + fig22Wave(24, tick) * 6);
+
+  const activeGb = Number((stress ? 33.4 + fig22Wave(25, tick) * 1.2 : 21.2 + fig22Wave(25, tick) * 1.6).toFixed(1));
+  const wiredGb = Number((stress ? 12.4 + fig22Wave(26, tick) * 0.6 : 9.2 + fig22Wave(26, tick) * 0.5).toFixed(1));
+  const compressedGb = Number((stress ? 8.1 + fig22Wave(27, tick) * 0.9 : 3.0 + fig22Wave(27, tick) * 0.8).toFixed(1));
+  const cachedGb = Number((stress ? 4.9 + fig22Wave(28, tick) * 0.5 : 7.1 + fig22Wave(28, tick) * 0.9).toFixed(1));
+  const usedTotal = activeGb + wiredGb + compressedGb + cachedGb;
+  const memPct = Math.min(99, Math.round((usedTotal / 64) * 100));
+  const swapUsedGb = Number((stress ? 9.2 + fig22Wave(29, tick) * 1.1 : 1.6 + fig22Wave(29, tick) * 0.4).toFixed(1));
+  const pressure: MemoryPressure = stress ? "critical" : "nominal";
+
+  const seedSeries = (len: number, base: number, amp: number, offset: number) =>
+    Array.from({ length: len }, (_, idx) =>
+      Math.max(4, Math.min(99, Math.round(base + (fig22Wave(idx + offset, tick) - 0.5) * amp))),
+    );
+
+  const pushSample = (arr: number[] | undefined, value: number, fallbackBase: number, amp: number, offset: number) =>
+    arr && arr.length >= 2 ? [...arr.slice(1), Math.max(4, Math.min(99, Math.round(value)))] : seedSeries(22, fallbackBase, amp, offset);
+
+  const cpuHistory = pushSample(prev?.cpuHistory, totalLoad, stress ? 86 : 44, stress ? 12 : 22, 40);
+  const sysHistory = pushSample(prev?.sysHistory, systemLoad, stress ? 25 : 12, 8, 70);
+  const gpuHistory = pushSample(prev?.gpu.history, gpuUtil, stress ? 93 : 62, stress ? 8 : 18, 100);
+  const memHistory = pushSample(prev?.memHistory, memPct, stress ? 92 : 63, stress ? 6 : 10, 130);
+
+  return {
+    cores,
+    totalLoad,
+    systemLoad,
+    clockGhz,
+    processCount,
+    cpuHistory,
+    sysHistory,
+    gpu: {
+      name: "DeepSpace RTX-5090D",
+      utilization: gpuUtil,
+      vramUsedGb,
+      vramTotalGb: 24,
+      temperatureC,
+      tempThresholdC: 80,
+      powerWatts: Math.round(98 + (gpuUtil / 100) * 468),
+      powerLimitWatts: 575,
+      clockMhz: Math.round(1220 + (gpuUtil / 100) * 1660),
+      fanRpm: Math.round(940 + Math.max(0, temperatureC - 40) * 34),
+      history: gpuHistory,
+    },
+    activeGb,
+    wiredGb,
+    compressedGb,
+    cachedGb,
+    swapUsedGb,
+    pressure,
+    memHistory,
+  };
+}
+
 export function BentoShowcase() {
   const { theme, setTheme } = useStarTheme();
-  const { motionLevel } = useStarMotion();
+  const { motionLevel, isReduced } = useStarMotion();
   const { notify } = useStarToast();
   const [step, setStep] = useState(2);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -402,6 +510,10 @@ export function BentoShowcase() {
   const [opticsFleetKeys, setOpticsFleetKeys] = useState<string[]>(["jwst", "hst"]);
   const [opticsDate, setOpticsDate] = useState<Date | null>(() => new Date(2026, 11, 21));
   const [arrayResultStatus, setArrayResultStatus] = useState<ArrayResultKey>("500");
+  const [telemetryStress, setTelemetryStress] = useState(false);
+  const [telemetryPaused, setTelemetryPaused] = useState(false);
+  const telemetryTickRef = useRef(0);
+  const [telemetrySnap, setTelemetrySnap] = useState<Fig22Snapshot>(() => buildFig22Snapshot(false, 0));
   const [isDesktop, setIsDesktop] = useState(() =>
     typeof window === "undefined" ? true : window.matchMedia("(min-width: 768px)").matches,
   );
@@ -461,6 +573,25 @@ export function BentoShowcase() {
     }, 140);
     return () => window.clearInterval(id);
   }, [binaryStatus, motionLevel]);
+
+  const effectiveTelemetryPaused = isReduced || telemetryPaused;
+
+  useEffect(() => {
+    if (effectiveTelemetryPaused) return;
+    const id = window.setInterval(() => {
+      telemetryTickRef.current += 1;
+      const tick = telemetryTickRef.current;
+      setTelemetrySnap((prev) => buildFig22Snapshot(telemetryStress, tick, prev));
+    }, 1400);
+    return () => window.clearInterval(id);
+  }, [effectiveTelemetryPaused, telemetryStress]);
+
+  const handleToggleTelemetryStress = () => {
+    const next = !telemetryStress;
+    telemetryTickRef.current += 1;
+    setTelemetryStress(next);
+    setTelemetrySnap(buildFig22Snapshot(next, telemetryTickRef.current));
+  };
 
   const currentIdx = STAR_THEMES.findIndex((t) => t.id === theme);
   const nextTheme = STAR_THEMES[(currentIdx + 1) % STAR_THEMES.length];
@@ -560,7 +691,7 @@ export function BentoShowcase() {
         description="组件不是孤立的按钮，而是同一片夜空里的天体。下面每一件都在真实场景中运行，共享同一套星域令牌与动效节律。"
         aside={
           <span className="font-star-mono text-[12px] text-[var(--star-text-faint)]">
-            21 件陈列 · {COMPONENT_REGISTRY.length} 件馆藏
+            22 件陈列 · {COMPONENT_REGISTRY.length} 件馆藏
           </span>
         }
       />
@@ -1607,6 +1738,63 @@ export function BentoShowcase() {
                 }
               />
             </div>
+          </div>
+        </Plate>
+
+        <Plate
+          fig="22"
+          title="深空主机算力遥测舱"
+          name="CoreLoadMatrix · GpuReactorGauge · ComputeTelemetryBar"
+          meta="P7 · Compute"
+          className="lg:col-span-12"
+          stageClassName="flex min-w-0 flex-col"
+        >
+          <div className="min-w-0 w-full">
+            <SystemResourceMonitor
+              hostName="深空算力主机 · ORION-GPU-01"
+              subtitle="16-Core P/E Matrix (8P + 8E) · DeepSpace RTX-5090D · 64 GB Unified Memory"
+              paused={effectiveTelemetryPaused}
+              onPauseToggle={() => setTelemetryPaused((p) => !p)}
+              className="!border-0 !bg-transparent !p-0 !shadow-none"
+              headerActions={
+                <button
+                  type="button"
+                  aria-pressed={telemetryStress}
+                  onClick={handleToggleTelemetryStress}
+                  className={[
+                    "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] leading-none font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--star-accent)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--star-bg)]",
+                    telemetryStress
+                      ? "border-[color-mix(in_oklab,var(--star-danger)_62%,transparent)] bg-[color-mix(in_oklab,var(--star-danger)_16%,transparent)] text-[var(--star-danger)]"
+                      : "border-[var(--star-hairline-strong)] bg-[color-mix(in_oklab,var(--star-text-faint)_6%,transparent)] text-[var(--star-text-muted)] hover:border-[var(--star-border-strong)] hover:text-[var(--star-text)]",
+                  ].join(" ")}
+                >
+                  {telemetryStress ? "退出压力测试" : "压力测试"}
+                </button>
+              }
+              cpu={{
+                cores: telemetrySnap.cores,
+                modelName: "Orion-X16 · 8P + 8E",
+                totalLoad: telemetrySnap.totalLoad,
+                systemLoad: telemetrySnap.systemLoad,
+                clockGhz: telemetrySnap.clockGhz,
+                processCount: telemetrySnap.processCount,
+                history: telemetrySnap.cpuHistory,
+                systemHistory: telemetrySnap.sysHistory,
+              }}
+              gpu={telemetrySnap.gpu}
+              memory={{
+                title: "统一内存光谱分布",
+                totalGb: 64,
+                activeGb: telemetrySnap.activeGb,
+                wiredGb: telemetrySnap.wiredGb,
+                compressedGb: telemetrySnap.compressedGb,
+                cachedGb: telemetrySnap.cachedGb,
+                swapUsedGb: telemetrySnap.swapUsedGb,
+                swapTotalGb: 16,
+                pressure: telemetrySnap.pressure,
+                history: telemetrySnap.memHistory,
+              }}
+            />
           </div>
         </Plate>
       </div>

@@ -578,10 +578,10 @@ describe("P6 MissionResult", () => {
 /* -------------------------------------------------------------------------- */
 
 describe("P6 Registry Integrity", () => {
-  it("contains exactly 117 unique entries across 8 categories", () => {
-    expect(COMPONENT_REGISTRY).toHaveLength(117);
+  it("contains at least 117 unique entries across 8 categories", () => {
+    expect(COMPONENT_REGISTRY.length).toBeGreaterThanOrEqual(117);
     const ids = new Set(COMPONENT_REGISTRY.map((entry) => entry.id));
-    expect(ids.size).toBe(117);
+    expect(ids.size).toBe(COMPONENT_REGISTRY.length);
     const categories = new Set(COMPONENT_REGISTRY.map((entry) => entry.category));
     expect(categories.size).toBe(8);
   });

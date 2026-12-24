@@ -1,4 +1,4 @@
-// Star UI Barrel Export — all 118 component modules + orbital floating layer utilities
+// Star UI Barrel Export — all 121 component modules + orbital floating layer utilities
 export * from "@/lib/orbital-floating";
 
 export * from "./airlock-drawer";
@@ -15,11 +15,13 @@ export * from "./celestial-frame";
 export * from "./celestial-globe";
 export * from "./celestial-lens-card";
 export * from "./comet-scroll-track";
+export * from "./compute-telemetry-bar";
 export * from "./constellation-breadcrumb";
 export * from "./constellation-checkbox";
 export * from "./constellation-stepper";
 export * from "./constellation-tags-input";
 export * from "./constellation-tour";
+export * from "./core-load-matrix";
 export * from "./corona-popover";
 export * from "./deep-scroll-area";
 export * from "./deep-space-inbox";
@@ -33,6 +35,7 @@ export * from "./ephemeris-picker";
 export * from "./ephemeris-specs";
 export * from "./fleet-assigner";
 export * from "./geodesic-map";
+export * from "./gpu-reactor-gauge";
 export * from "./gravity-magnet";
 export * from "./gyro-card";
 export * from "./horizon-expand-card";
