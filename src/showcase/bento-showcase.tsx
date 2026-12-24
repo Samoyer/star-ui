@@ -27,6 +27,13 @@ import { ConstellationStepper } from "@/components/star-ui/constellation-stepper
 import { OrbitLoader, type OrbitLoaderVariant } from "@/components/star-ui/orbit-loader";
 import { CelestialDock } from "@/components/star-ui/celestial-dock";
 import { TelemetryCard } from "@/components/star-ui/telemetry-card";
+import { StarField, StarForm } from "@/components/star-ui/star-form-field";
+import { OrbitSelect } from "@/components/star-ui/orbit-select";
+import { EphemerisPicker } from "@/components/star-ui/ephemeris-picker";
+import { CatalogTable } from "@/components/star-ui/catalog-table";
+import { BeaconAlert } from "@/components/star-ui/beacon-alert";
+import { COMPONENT_REGISTRY } from "./registry";
+import { MESSIER_CATALOG, MESSIER_COLUMNS } from "./registry-p0";
 import { SectionHeading } from "./section-heading";
 import { ChapterRule, Plate } from "./plate";
 
@@ -57,6 +64,8 @@ export function BentoShowcase() {
   const [redshift, setRedshift] = useState(0.02);
   const [eclipsing, setEclipsing] = useState(false);
   const [eclipseTarget, setEclipseTarget] = useState<StarThemeMeta | null>(null);
+  const [missionTarget, setMissionTarget] = useState("M42");
+  const [missionDate, setMissionDate] = useState<Date | null>(() => new Date(2026, 11, 24));
 
   useEffect(() => {
     if (binaryStatus !== "transferring" || motionLevel === "reduced") return;
@@ -93,7 +102,7 @@ export function BentoShowcase() {
         description="组件不是孤立的按钮，而是同一片夜空里的天体。下面每一件都在真实场景中运行，共享同一套星域令牌与动效节律。"
         aside={
           <span className="font-star-mono text-[12px] text-[var(--star-text-faint)]">
-            14 件陈列 · 35 件馆藏
+            15 件陈列 · {COMPONENT_REGISTRY.length} 件馆藏
           </span>
         }
       />
@@ -152,13 +161,15 @@ export function BentoShowcase() {
           fig="03"
           title="洛希瓣物质交换"
           name="BinaryTransfer"
-          meta="Canvas 2D · Live"
+          meta="WebGL2 · Accretion"
           className="lg:col-span-7"
+          stageClassName="p-0 sm:p-0"
         >
           <BinaryTransfer
             progress={binaryProgress}
             throughputMbps={binaryRate}
             status={binaryStatus}
+            className="min-h-[390px] rounded-none border-0"
             onTogglePause={() =>
               setBinaryStatus((s) => (s === "paused" ? "transferring" : "paused"))
             }
@@ -484,6 +495,76 @@ export function BentoShowcase() {
           <p className="font-star-mono text-[12px] text-[var(--star-text-faint)]">
             当前节点 · <span className="text-[var(--star-text)]">{dockActive}</span>
           </p>
+        </Plate>
+      </div>
+
+      {/* Chapter IV — Mission Console */}
+      <ChapterRule numeral="IV" title="控制台" en="Mission Console" />
+      <div className="grid grid-cols-1 gap-x-6 gap-y-14 lg:grid-cols-12">
+        <Plate
+          fig="15"
+          title="深空任务表单与星表控制台"
+          name="StarForm · OrbitSelect · EphemerisPicker · CatalogTable · BeaconAlert"
+          meta="P0 · Composite"
+          className="lg:col-span-12"
+          stageClassName="flex flex-col gap-6"
+        >
+          <BeaconAlert
+            tone="info"
+            variant="bordered"
+            title="深空观测窗口已就绪"
+            description="选择目标天体与过中天日期后即可将任务排入梅西耶星表队列，所有控件共享四套星域令牌。"
+          />
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <StarForm
+              className="lg:col-span-4"
+              onValidSubmit={() =>
+                notify({
+                  title: "观测任务已排程",
+                  description: `目标 ${missionTarget} · ${missionDate ? missionDate.toLocaleDateString("zh-CN") : "待定"}`,
+                  tone: "success",
+                })
+              }
+            >
+              <StarField label="目标天体" description="从梅西耶核心目录筛选" required>
+                <OrbitSelect
+                  value={missionTarget}
+                  onValueChange={setMissionTarget}
+                  options={MESSIER_CATALOG.slice(0, 6).map((obj) => ({
+                    value: obj.id,
+                    label: `${obj.id} ${obj.name}`,
+                    description: obj.constellation,
+                  }))}
+                />
+              </StarField>
+              <StarField label="过中天日期" description="内置 J2000 朔望月相微标">
+                <EphemerisPicker
+                  mode="single"
+                  value={missionDate}
+                  onValueChange={setMissionDate}
+                  showLunarPhase
+                  clearable
+                />
+              </StarField>
+              <StarButton type="submit" variant="nebula" fullWidth>
+                加入观测排程
+              </StarButton>
+            </StarForm>
+
+            <div className="min-w-0 lg:col-span-8">
+              <CatalogTable
+                caption="梅西耶深空任务星表"
+                captionHidden
+                data={MESSIER_CATALOG}
+                columns={MESSIER_COLUMNS}
+                rowKey={(row) => row.id}
+                selectable
+                searchable
+                dense
+                pagination={{ pageSize: 5, showTotal: true }}
+              />
+            </div>
+          </div>
         </Plate>
       </div>
 

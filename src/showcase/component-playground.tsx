@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { OrbitTabs } from "@/components/star-ui/orbit-tabs";
 import { EclipseSwitch } from "@/components/star-ui/eclipse-switch";
@@ -13,7 +13,14 @@ import { CodeViewer } from "./code-viewer";
 import { SectionHeading } from "./section-heading";
 import { RegistrationMarks } from "./plate";
 
-const CATEGORY_ORDER: ComponentCategory[] = ["ambient", "core", "signature"];
+const CATEGORY_ORDER: ComponentCategory[] = [
+  "ambient",
+  "core",
+  "forms",
+  "overlays",
+  "data",
+  "signature",
+];
 
 function buildDefaultProps(entry: RegistryEntry): Record<string, string | boolean | number> {
   const values: Record<string, string | boolean | number> = {};
@@ -38,6 +45,7 @@ export interface ComponentPlaygroundProps {
 
 export function ComponentPlayground({ jumpRequest }: ComponentPlaygroundProps = {}) {
   const [category, setCategory] = useState<"all" | ComponentCategory>("all");
+  const [searchQuery, setSearchQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string>("star-button");
   const [propsMap, setPropsMap] = useState<Record<string, Record<string, string | boolean | number>>>({});
 
@@ -56,9 +64,17 @@ export function ComponentPlayground({ jumpRequest }: ComponentPlaygroundProps = 
   }, []);
 
   const filtered = useMemo(() => {
-    if (category === "all") return COMPONENT_REGISTRY;
-    return COMPONENT_REGISTRY.filter((item) => item.category === category);
-  }, [category]);
+    const q = searchQuery.trim().toLowerCase();
+    return COMPONENT_REGISTRY.filter((item) => {
+      if (category !== "all" && item.category !== category) return false;
+      if (!q) return true;
+      return (
+        item.name.toLowerCase().includes(q) ||
+        item.zhName.toLowerCase().includes(q) ||
+        item.id.toLowerCase().includes(q)
+      );
+    });
+  }, [category, searchQuery]);
 
   const grouped = useMemo(() => {
     return CATEGORY_ORDER.map((cat) => ({
@@ -91,7 +107,7 @@ export function ComponentPlayground({ jumpRequest }: ComponentPlaygroundProps = 
         index="02"
         eyebrow="Playground"
         title="组件展台"
-        description="全部 35 件组件。调节参数即时预览，源码按需加载、未经改写，复制即可使用。"
+        description={`全部 ${COMPONENT_REGISTRY.length} 件组件。调节参数即时预览，源码按需加载、未经改写，复制即可使用。`}
       />
 
       <div className="mt-12 flex items-end justify-between gap-4 border-b border-[var(--star-hairline)]">
@@ -110,7 +126,7 @@ export function ComponentPlayground({ jumpRequest }: ComponentPlaygroundProps = 
               setSelectedId(nextList[0].id);
             }
           }}
-          items={(["all", "ambient", "core", "signature"] as const).map((cat) => ({
+          items={(["all", ...CATEGORY_ORDER] as const).map((cat) => ({
             id: cat,
             label: CATEGORY_LABELS[cat],
           }))}
@@ -124,51 +140,77 @@ export function ComponentPlayground({ jumpRequest }: ComponentPlaygroundProps = 
         {/* Component index sidebar (horizontal strip on mobile) */}
         <aside
           aria-label="组件列表"
-          className="flex gap-1 overflow-x-auto pb-2 max-lg:[scrollbar-width:none] max-lg:[&::-webkit-scrollbar]:hidden lg:col-span-3 lg:sticky lg:top-20 lg:block lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto lg:pb-4"
+          className="flex flex-col gap-3 lg:col-span-3 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto lg:pb-4"
         >
-          {grouped.map((group) => (
-            <div key={group.cat} className="contents lg:block">
-              <p className="font-star-mono mt-6 mb-1 hidden pl-4 text-[11px] uppercase tracking-[0.16em] text-[var(--star-text-faint)] first:mt-0 lg:block">
-                {CATEGORY_LABELS[group.cat]} · {group.items.length}
+          <search className="relative">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--star-text-faint)]"
+            />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="检索组件..."
+              aria-label="检索组件"
+              className="h-9 w-full rounded-[var(--star-radius-control)] border border-[var(--star-border)] bg-[var(--star-surface)] pr-3 pl-9 text-[13px] text-[var(--star-text)] placeholder:text-[var(--star-text-faint)] transition-colors focus:border-[var(--star-accent)] focus:bg-[var(--star-surface-elevated)] focus:outline-none"
+            />
+          </search>
+
+          <div className="flex gap-1 overflow-x-auto pb-2 max-lg:[scrollbar-width:none] max-lg:[&::-webkit-scrollbar]:hidden lg:block lg:pb-0">
+            {grouped.length === 0 ? (
+              <p className="py-4 pl-2 text-[13px] text-[var(--star-text-faint)]">
+                未找到匹配「{searchQuery}」的组件
               </p>
-              {group.items.map((item) => {
-                const isSelected = item.id === activeEntry.id;
-                const num = padNum(indexMap.get(item.id) ?? 1);
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setSelectedId(item.id)}
-                    aria-current={isSelected ? "true" : undefined}
-                    className={cn(
-                      "relative flex shrink-0 cursor-pointer items-baseline gap-3 py-2 pr-3 pl-4 text-left transition-colors duration-150 lg:w-full",
-                      isSelected
-                        ? "text-[var(--star-text)]"
-                        : "text-[var(--star-text-muted)] hover:text-[var(--star-text)]",
-                    )}
-                  >
-                    {isSelected ? (
-                      <span
-                        aria-hidden="true"
-                        className="absolute top-2 bottom-2 left-0 w-px bg-[var(--star-accent)]"
-                      />
-                    ) : null}
-                    <span className="font-star-mono text-[11px] text-[var(--star-text-faint)] tabular-nums">
-                      {num}
-                    </span>
-                    <span className="flex min-w-0 flex-col">
-                      <span className="font-star-mono text-[13px] whitespace-nowrap">
-                        {item.name}
-                      </span>
-                      <span className="text-[12px] whitespace-nowrap text-[var(--star-text-faint)]">
-                        {item.zhName}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          ))}
+            ) : (
+              grouped.map((group) => (
+                <div key={group.cat} className="contents lg:block">
+                  <p className="font-star-mono mt-5 mb-1 hidden pl-4 text-[11px] uppercase tracking-[0.16em] text-[var(--star-text-faint)] first:mt-0 lg:block">
+                    {CATEGORY_LABELS[group.cat]} · {group.items.length}
+                  </p>
+                  {group.items.map((item) => {
+                    const isSelected = item.id === activeEntry.id;
+                    const num = padNum(indexMap.get(item.id) ?? 1);
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setSelectedId(item.id)}
+                        aria-current={isSelected ? "true" : undefined}
+                        className={cn(
+                          "relative flex shrink-0 cursor-pointer items-baseline gap-2.5 overflow-hidden py-2 pr-3 pl-4 text-left transition-colors duration-150 lg:w-full lg:pr-2 lg:pl-3",
+                          isSelected
+                            ? "text-[var(--star-text)]"
+                            : "text-[var(--star-text-muted)] hover:text-[var(--star-text)]",
+                        )}
+                      >
+                        {isSelected ? (
+                          <span
+                            aria-hidden="true"
+                            className="absolute top-2 bottom-2 left-0 w-px bg-[var(--star-accent)]"
+                          />
+                        ) : null}
+                        <span className="font-star-mono shrink-0 text-[11px] text-[var(--star-text-faint)] tabular-nums">
+                          {num}
+                        </span>
+                        <span className="flex min-w-0 flex-1 flex-col">
+                          <span
+                            title={item.name}
+                            className="font-star-mono text-[12.5px] whitespace-nowrap lg:truncate"
+                          >
+                            {item.name}
+                          </span>
+                          <span className="text-[12px] whitespace-nowrap text-[var(--star-text-faint)] lg:truncate">
+                            {item.zhName}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ))
+            )}
+          </div>
         </aside>
 
         {/* Main stage + props inspector + source code */}

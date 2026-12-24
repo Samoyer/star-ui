@@ -44,8 +44,15 @@ import {
   type EclipseAvatarSize,
   type EclipseAvatarStatus,
 } from "@/components/star-ui/eclipse-corona";
+import { P0_REGISTRY_ENTRIES } from "./registry-p0";
 
-export type ComponentCategory = "ambient" | "core" | "signature";
+export type ComponentCategory =
+  | "ambient"
+  | "core"
+  | "forms"
+  | "overlays"
+  | "data"
+  | "signature";
 
 export type PropControl =
   | {
@@ -87,7 +94,17 @@ export interface RegistryEntry {
 const raw = (loader: () => Promise<{ default: string }>) => () =>
   loader().then((m) => m.default);
 
-function WarpDialogDemo({ closeOnBackdrop }: { closeOnBackdrop: boolean }) {
+function WarpDialogDemo({
+  closeOnBackdrop,
+  variant,
+  tone,
+  size,
+}: {
+  closeOnBackdrop: boolean;
+  variant: "default" | "alert";
+  tone: "warning" | "danger";
+  size: "sm" | "md" | "lg";
+}) {
   const { theme, setTheme } = useStarTheme();
   const [open, setOpen] = useState(false);
   const [warping, setWarping] = useState(false);
@@ -104,25 +121,47 @@ function WarpDialogDemo({ closeOnBackdrop }: { closeOnBackdrop: boolean }) {
 
   return (
     <div className="flex flex-col items-center gap-3">
-      <StarButton variant="orbit" onClick={() => setOpen(true)}>
-        开启星门跃迁弹窗
+      <StarButton
+        variant={variant === "alert" && tone === "danger" ? "destructive" : "orbit"}
+        onClick={() => setOpen(true)}
+      >
+        {variant === "alert" ? "开启告警确认弹窗" : "开启星门跃迁弹窗"}
       </StarButton>
       <p className="text-[13px] text-[var(--star-text-muted)]">
-        弹窗展开自带星环波纹，点击「立即跃迁」触发全屏超空间跳转
+        {variant === "alert"
+          ? "alert 确认模式锁定 role='alertdialog'，默认禁止点击背景误关"
+          : "弹窗展开自带星环波纹，点击「立即跃迁」触发全屏超空间跳转"}
       </p>
       <WarpDialog
         open={open}
         onOpenChange={setOpen}
-        title={`确认跃迁至 ${nextTheme.zhName}`}
-        description={`目标星域：${nextTheme.name}，跃迁通道已完成引力校准。`}
-        closeOnBackdrop={closeOnBackdrop}
+        variant={variant}
+        tone={variant === "alert" ? tone : undefined}
+        size={size}
+        title={
+          variant === "alert"
+            ? tone === "danger"
+              ? "确认清除当前观测航道？"
+              : "检测到高能耀斑扰动"
+            : `确认跃迁至 ${nextTheme.zhName}`
+        }
+        description={
+          variant === "alert"
+            ? "该操作将影响当前轨道的实时同步状态，请谨慎确认。"
+            : `目标星域：${nextTheme.name}，跃迁通道已完成引力校准。`
+        }
+        closeOnBackdrop={variant === "alert" ? false : closeOnBackdrop}
         footer={
           <>
             <StarButton variant="glass" size="sm" onClick={() => setOpen(false)}>
-              保持当前轨道
+              {variant === "alert" ? "取消" : "保持当前轨道"}
             </StarButton>
-            <StarButton variant="nebula" size="sm" onClick={handleWarp}>
-              立即跃迁
+            <StarButton
+              variant={variant === "alert" && tone === "danger" ? "destructive" : "nebula"}
+              size="sm"
+              onClick={variant === "alert" ? () => setOpen(false) : handleWarp}
+            >
+              {variant === "alert" ? "确认执行" : "立即跃迁"}
             </StarButton>
           </>
         }
@@ -276,7 +315,7 @@ function StarCommandDemo() {
         打开局部命令面板
       </StarButton>
       <p className="text-[13px] text-[var(--star-text-muted)]">
-        全站也已挂载 ⌘K / Ctrl+K，可随时搜索全部 35 个组件
+        全站也已挂载 ⌘K / Ctrl+K，可随时搜索全部 {COMPONENT_REGISTRY.length} 个组件
       </p>
       <StarCommand
         open={open}
@@ -480,7 +519,7 @@ function CelestialDockDemo() {
 }
 
 export const COMPONENT_REGISTRY: RegistryEntry[] = [
-  // Ambient (6)
+  // Ambient (7)
   {
     id: "starfield",
     name: "Starfield",
@@ -757,13 +796,13 @@ export function GravityStage() {
     ),
   },
 
-  // Core Interactive (11)
+  // Core Interactive, Forms & Overlays (13 existing + 22 P0 merged below)
   {
     id: "star-button",
     name: "StarButton",
     zhName: "流光星轨按钮",
     category: "core",
-    description: "四变体星空按钮，内置 1px 旋转流光星轨、悬停星光聚光灯与点击星尘微粒迸发。",
+    description: "五变体星空按钮，内置 1px 旋转流光星轨、危险语义色、纯图标正方形与点击星尘微粒迸发。",
     fileName: "star-button.tsx",
     loadSource: raw(() => import("@/components/star-ui/star-button.tsx?raw")),
     usageCode: `import { StarButton } from "@/components/star-ui/star-button";
@@ -781,6 +820,7 @@ export function Actions() {
           { label: "星云主钮 (nebula)", value: "nebula" },
           { label: "深空玻璃 (glass)", value: "glass" },
           { label: "星图细线 (celestial)", value: "celestial" },
+          { label: "危险警示 (destructive)", value: "destructive" },
         ],
         defaultValue: "orbit",
       },
@@ -796,18 +836,25 @@ export function Actions() {
         defaultValue: "md",
       },
       { key: "loading", label: "加载态", type: "boolean", defaultValue: false },
+      { key: "iconOnly", label: "仅图标方形", type: "boolean", defaultValue: false },
+      { key: "fullWidth", label: "通栏宽度", type: "boolean", defaultValue: false },
       { key: "sparkOnClick", label: "点击星尘迸发", type: "boolean", defaultValue: true },
     ],
     renderPreview: (p) => (
-      <StarButton
-        variant={p.variant as "orbit" | "nebula" | "glass" | "celestial"}
-        size={p.size as "sm" | "md" | "lg"}
-        loading={Boolean(p.loading)}
-        sparkOnClick={Boolean(p.sparkOnClick)}
-        leftIcon={<Star className="h-4 w-4" aria-hidden="true" />}
-      >
-        点击触发星尘
-      </StarButton>
+      <div className={p.fullWidth ? "w-full max-w-sm" : undefined}>
+        <StarButton
+          variant={p.variant as "orbit" | "nebula" | "glass" | "celestial" | "destructive"}
+          size={p.size as "sm" | "md" | "lg"}
+          loading={Boolean(p.loading)}
+          iconOnly={Boolean(p.iconOnly)}
+          fullWidth={Boolean(p.fullWidth)}
+          sparkOnClick={Boolean(p.sparkOnClick)}
+          aria-label={p.iconOnly ? "星标操作" : undefined}
+          leftIcon={p.iconOnly ? undefined : <Star className="h-4 w-4" aria-hidden="true" />}
+        >
+          {p.iconOnly ? <Star className="h-4 w-4" aria-hidden="true" /> : "点击触发星尘"}
+        </StarButton>
+      </div>
     ),
   },
   {
@@ -851,7 +898,7 @@ export function FeatureCard() {
     id: "star-input",
     name: "StarInput",
     zhName: "星辉聚焦输入框",
-    category: "core",
+    category: "forms",
     description: "内置 label 与错误说明无障碍关联，聚焦时点亮底部星轨光带与右侧星芒指示。",
     fileName: "star-input.tsx",
     loadSource: raw(() => import("@/components/star-ui/star-input.tsx?raw")),
@@ -926,7 +973,7 @@ export function StatusRow() {
     id: "eclipse-switch",
     name: "EclipseSwitch",
     zhName: "星蚀月相开关",
-    category: "core",
+    category: "forms",
     description: "语义化开关原语，切换时阴影圆盘划过发光星体，呈现日蚀与盈月的细腻过渡。",
     fileName: "eclipse-switch.tsx",
     loadSource: raw(() => import("@/components/star-ui/eclipse-switch.tsx?raw")),
@@ -944,7 +991,7 @@ export function NightToggle() {
     id: "lunar-slider",
     name: "LunarSlider",
     zhName: "月相晨昏线滑块",
-    category: "core",
+    category: "forms",
     description: "原生 <input type='range'> 联动物理光照月相球体，实时计算晨昏线椭圆与八大月相名。",
     fileName: "lunar-slider.tsx",
     loadSource: raw(() => import("@/components/star-ui/lunar-slider.tsx?raw")),
@@ -1030,8 +1077,8 @@ export function SectorTabs() {
     id: "warp-dialog",
     name: "WarpDialog",
     zhName: "星门跃迁弹窗",
-    category: "core",
-    description: "基于原生 <dialog> 构建，展开自带景深聚焦与星环波纹，确认时可触发全屏虫洞跃迁。",
+    category: "overlays",
+    description: "基于原生 <dialog> 构建，支持默认跃迁模式与 alert 告警确认模式（WarpAlertDialog）。",
     fileName: "warp-dialog.tsx",
     loadSource: raw(() => import("@/components/star-ui/warp-dialog.tsx?raw")),
     usageCode: `import { useState } from "react";
@@ -1049,14 +1096,54 @@ export function LaunchModal() {
     </>
   );
 }`,
-    controls: [{ key: "closeOnBackdrop", label: "允许点击背景关闭", type: "boolean", defaultValue: true }],
-    renderPreview: (p) => <WarpDialogDemo closeOnBackdrop={Boolean(p.closeOnBackdrop)} />,
+    controls: [
+      {
+        key: "variant",
+        label: "弹窗模式",
+        type: "select",
+        options: [
+          { label: "默认 (default)", value: "default" },
+          { label: "告警确认 (alert)", value: "alert" },
+        ],
+        defaultValue: "default",
+      },
+      {
+        key: "tone",
+        label: "告警色调",
+        type: "select",
+        options: [
+          { label: "警示 (warning)", value: "warning" },
+          { label: "危险 (danger)", value: "danger" },
+        ],
+        defaultValue: "warning",
+      },
+      {
+        key: "size",
+        label: "尺寸",
+        type: "select",
+        options: [
+          { label: "小 (sm)", value: "sm" },
+          { label: "中 (md)", value: "md" },
+          { label: "大 (lg)", value: "lg" },
+        ],
+        defaultValue: "md",
+      },
+      { key: "closeOnBackdrop", label: "允许点击背景关闭", type: "boolean", defaultValue: true },
+    ],
+    renderPreview: (p) => (
+      <WarpDialogDemo
+        closeOnBackdrop={Boolean(p.closeOnBackdrop)}
+        variant={p.variant as "default" | "alert"}
+        tone={p.tone as "warning" | "danger"}
+        size={p.size as "sm" | "md" | "lg"}
+      />
+    ),
   },
   {
     id: "supernova-toast",
     name: "SupernovaToast",
     zhName: "超新星通知系统",
-    category: "core",
+    category: "overlays",
     description: "渐进式 popover='manual' 顶层通知栈，配 ariaNotify 播报、超新星微爆环与悬停暂停倒计时。",
     fileName: "supernova-toast.tsx",
     loadSource: raw(() => import("@/components/star-ui/supernova-toast.tsx?raw")),
@@ -1092,7 +1179,7 @@ export function NotifyButton() {
     id: "star-command",
     name: "StarCommand",
     zhName: "星表命令面板",
-    category: "core",
+    category: "overlays",
     description: "基于原生 <dialog> 的 ⌘K / Ctrl+K 快捷命令面板，支持模糊检索、分组与键盘漫游选择。",
     fileName: "star-command.tsx",
     loadSource: raw(() => import("@/components/star-ui/star-command.tsx?raw")),
@@ -1108,7 +1195,7 @@ export function CommandPalette({ open, setOpen, items }) {
     id: "star-tooltip",
     name: "StarTooltip",
     zhName: "星光提示气泡",
-    category: "core",
+    category: "overlays",
     description: "遵循 WCAG 1.4.13 规范：支持聚焦与悬停显示、指针移入气泡保持可见、Esc 一键关闭。",
     fileName: "star-tooltip.tsx",
     loadSource: raw(() => import("@/components/star-ui/star-tooltip.tsx?raw")),
@@ -1222,7 +1309,7 @@ export function ReadingLayout() {
     ),
   },
 
-  // Signature Celestial (10)
+  // Signature Celestial (15)
   {
     id: "black-hole-dropzone",
     name: "BlackHoleDropzone",
@@ -1582,13 +1669,13 @@ export function QuotaWidget() {
     name: "BinaryTransfer",
     zhName: "双星洛希瓣传输桥",
     category: "signature",
-    description: "红巨星供体经拉格朗日点 L1 向蓝白致密伴星倾泻等离子数据流，速率映射实时吞吐率。",
+    description: "WebGL2 实时渲染黑洞风格大小双星与开普勒旋涡吸积盘，流动离子束与磁丝自大星顶部切线涌出，沿 S 型曲线汇入小星底部吸积盘边缘。",
     fileName: "binary-transfer.tsx",
     loadSource: raw(() => import("@/components/star-ui/binary-transfer.tsx?raw")),
     usageCode: `import { BinaryTransfer } from "@/components/star-ui/binary-transfer";
 
 export function SyncPanel() {
-  return <BinaryTransfer progress={68} throughputMbps={420} status="transferring" showRocheLobe />;
+  return <BinaryTransfer progress={68} throughputMbps={420} status="transferring" />;
 }`,
     controls: [
       { key: "progress", label: "同步进度 (%)", type: "range", min: 0, max: 100, step: 2, defaultValue: 68 },
@@ -1605,15 +1692,13 @@ export function SyncPanel() {
         ],
         defaultValue: "transferring",
       },
-      { key: "showRocheLobe", label: "显示洛希瓣等势线", type: "boolean", defaultValue: true },
     ],
     renderPreview: (p) => (
       <BinaryTransfer
         progress={Number(p.progress)}
         throughputMbps={Number(p.throughputMbps)}
         status={p.status as BinaryTransferStatus}
-        showRocheLobe={Boolean(p.showRocheLobe)}
-        className="max-w-xl"
+        className="min-h-[340px] max-w-2xl"
       />
     ),
   },
@@ -1714,11 +1799,15 @@ export function SolarProfile() {
       />
     ),
   },
+  ...P0_REGISTRY_ENTRIES,
 ];
 
 export const CATEGORY_LABELS: Record<"all" | ComponentCategory, string> = {
   all: "全部组件",
   ambient: "环境星场",
   core: "基础交互",
+  forms: "表单控件",
+  overlays: "浮层反馈",
+  data: "数据导航",
   signature: "星空招牌",
 };

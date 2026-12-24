@@ -3,7 +3,7 @@ import { LoaderCircle } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useStarMotion } from "./star-provider";
 
-export type StarButtonVariant = "orbit" | "nebula" | "glass" | "celestial";
+export type StarButtonVariant = "orbit" | "nebula" | "glass" | "celestial" | "destructive";
 export type StarButtonSize = "sm" | "md" | "lg";
 
 interface Spark {
@@ -19,6 +19,8 @@ export interface StarButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEl
   size?: StarButtonSize;
   loading?: boolean;
   sparkOnClick?: boolean;
+  iconOnly?: boolean;
+  fullWidth?: boolean;
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
 }
@@ -27,6 +29,12 @@ const SIZE_CLASSES: Record<StarButtonSize, string> = {
   sm: "h-8 px-3 text-[13px] gap-1.5",
   md: "h-10 px-4.5 text-sm gap-2",
   lg: "h-11 px-5.5 text-[15px] gap-2",
+};
+
+const ICON_ONLY_SIZE_CLASSES: Record<StarButtonSize, string> = {
+  sm: "h-8 w-8 px-0 text-[13px]",
+  md: "h-10 w-10 px-0 text-sm",
+  lg: "h-11 w-11 px-0 text-[15px]",
 };
 
 const INNER_PADDING_CLASSES: Record<StarButtonSize, string> = {
@@ -41,6 +49,8 @@ export function StarButton({
   size = "md",
   loading = false,
   sparkOnClick = false,
+  iconOnly = false,
+  fullWidth = false,
   leftIcon,
   rightIcon,
   disabled,
@@ -114,20 +124,29 @@ export function StarButton({
         "group relative inline-flex cursor-pointer items-center justify-center overflow-hidden font-medium whitespace-nowrap select-none",
         "rounded-[var(--star-radius-control)] transition-[transform,opacity,border-color,background-color,color] duration-200 ease-[var(--star-ease)]",
         "active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55",
+        fullWidth && "w-full",
         variant === "orbit"
           ? cn(
               "p-[1px] text-[var(--star-text)]",
-              size === "sm" && "text-[13px] gap-1.5",
-              size === "md" && "text-sm gap-2",
-              size === "lg" && "text-[15px] gap-2",
+              iconOnly
+                ? ICON_ONLY_SIZE_CLASSES[size]
+                : cn(
+                    size === "sm" && "text-[13px] gap-1.5",
+                    size === "md" && "text-sm gap-2",
+                    size === "lg" && "text-[15px] gap-2",
+                  ),
             )
-          : SIZE_CLASSES[size],
+          : iconOnly
+            ? ICON_ONLY_SIZE_CLASSES[size]
+            : SIZE_CLASSES[size],
         variant === "nebula" &&
           "border border-transparent bg-[var(--star-text)] text-[var(--star-bg)] hover:bg-[color-mix(in_oklab,var(--star-text)_86%,var(--star-accent))]",
         variant === "glass" &&
           "border border-[var(--star-hairline-strong)] bg-transparent text-[var(--star-text)] hover:bg-[color-mix(in_oklab,var(--star-text)_6%,transparent)]",
         variant === "celestial" &&
           "border border-transparent bg-transparent text-[var(--star-text-muted)] hover:bg-[color-mix(in_oklab,var(--star-text)_5%,transparent)] hover:text-[var(--star-text)]",
+        variant === "destructive" &&
+          "border border-[color-mix(in_oklab,var(--star-danger)_55%,transparent)] bg-[color-mix(in_oklab,var(--star-danger)_14%,var(--star-bg-elevated))] text-[color-mix(in_oklab,var(--star-danger)_80%,var(--star-text))] hover:border-[var(--star-danger)] hover:bg-[color-mix(in_oklab,var(--star-danger)_24%,var(--star-bg-elevated))] hover:text-[var(--star-text)] focus-visible:outline-[var(--star-danger)]",
         className,
       )}
       {...rest}
@@ -149,7 +168,8 @@ export function StarButton({
       <span
         className={cn(
           "relative z-10 inline-flex items-center justify-center gap-[inherit]",
-          variant === "orbit" && INNER_PADDING_CLASSES[size],
+          variant === "orbit" &&
+            (iconOnly ? "h-full w-full px-0" : INNER_PADDING_CLASSES[size]),
         )}
       >
         {loading ? (
@@ -157,7 +177,7 @@ export function StarButton({
         ) : (
           leftIcon
         )}
-        <span>{children}</span>
+        {iconOnly && loading ? null : iconOnly ? children : <span>{children}</span>}
         {!loading ? rightIcon : null}
       </span>
 

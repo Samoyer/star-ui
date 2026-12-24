@@ -2,9 +2,10 @@ import { ArrowDownRight, ArrowRight } from "lucide-react";
 import { Starfield } from "@/components/star-ui/starfield";
 import { MeteorShower } from "@/components/star-ui/meteor-shower";
 import { StarButton } from "@/components/star-ui/star-button";
+import { COMPONENT_REGISTRY } from "./registry";
 
 const CATALOGUE_META = [
-  { label: "组件", value: "35" },
+  { label: "组件", value: String(COMPONENT_REGISTRY.length) },
   { label: "星域主题", value: "4" },
   { label: "渲染", value: "WebGL2 · Canvas · SVG" },
   { label: "参考坐标", value: "RA 18h 36m · Dec +38° 47′" },
@@ -60,7 +61,7 @@ export function HeroSection() {
           </h1>
 
           <p className="mt-8 max-w-[36rem] text-[17px] leading-[1.75] text-[var(--star-text-muted)]">
-            三十五个可直接复制的 React 组件，从史瓦西黑洞、日全食到星历排程。四套星域，三档动效，并始终尊重系统的减弱动效偏好。
+            {`${COMPONENT_REGISTRY.length} 个可直接复制的 React 组件，从史瓦西黑洞、日全食到星历排程。四套星域，三档动效，并始终尊重系统的减弱动效偏好。`}
           </p>
 
           <div className="mt-10 flex flex-wrap items-center gap-x-7 gap-y-4">
