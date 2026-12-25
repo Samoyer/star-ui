@@ -694,6 +694,84 @@ const FIG23_SUBGRID_CARDS = [
   },
 ];
 
+const SATURN_PRESETS = {
+  cruise: {
+    label: "巡航",
+    segments: [
+      { id: "compute", label: "算力核心", value: 78, max: 100, unit: "%" },
+      { id: "storage", label: "深空存储", value: 62, max: 100, unit: "%" },
+      { id: "bandwidth", label: "射电带宽", value: 86, max: 100, unit: "%" },
+      { id: "cache", label: "星历缓存", value: 44, max: 100, unit: "%" },
+    ],
+  },
+  peak: {
+    label: "峰值",
+    segments: [
+      { id: "compute", label: "算力核心", value: 95, max: 100, unit: "%" },
+      { id: "storage", label: "深空存储", value: 81, max: 100, unit: "%" },
+      { id: "bandwidth", label: "射电带宽", value: 92, max: 100, unit: "%" },
+      { id: "cache", label: "星历缓存", value: 68, max: 100, unit: "%" },
+    ],
+  },
+  idle: {
+    label: "待机",
+    segments: [
+      { id: "compute", label: "算力核心", value: 24, max: 100, unit: "%" },
+      { id: "storage", label: "深空存储", value: 58, max: 100, unit: "%" },
+      { id: "bandwidth", label: "射电带宽", value: 19, max: 100, unit: "%" },
+      { id: "cache", label: "星历缓存", value: 36, max: 100, unit: "%" },
+    ],
+  },
+} as const;
+
+type SaturnPresetKey = keyof typeof SATURN_PRESETS;
+
+function Fig04SaturnRingPlate() {
+  const [preset, setPreset] = useState<SaturnPresetKey>("cruise");
+  return (
+    <Plate
+      fig="04"
+      title="土星环配额"
+      name="SaturnRingGauge"
+      meta="Canvas 2D"
+      className="lg:col-span-5"
+      stageClassName="flex flex-col gap-3"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-star-mono text-[10px] tracking-[0.14em] text-[var(--star-text-faint)] uppercase">
+          Load Profile
+        </span>
+        <div role="group" aria-label="切换土星配额工况" className="inline-flex items-center gap-1 rounded-[var(--star-radius-control)] border border-[var(--star-hairline)] p-0.5">
+          {(["cruise", "peak", "idle"] as const).map((key) => {
+            const active = preset === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setPreset(key)}
+                className={[
+                  "cursor-pointer rounded-[4px] px-2 py-0.5 text-[11px] whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--star-accent)]",
+                  active
+                    ? "bg-[color-mix(in_oklab,var(--star-accent)_22%,transparent)] text-[var(--star-text)]"
+                    : "text-[var(--star-text-muted)] hover:text-[var(--star-text)]",
+                ].join(" ")}
+              >
+                {SATURN_PRESETS[key].label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <SaturnRingGauge
+        size={248}
+        showHeader={false}
+        segments={[...SATURN_PRESETS[preset].segments]}
+      />
+    </Plate>
+  );
+}
+
 function Fig23SpatialFoundationPlate() {
   const { density, setDensity } = useStarDensity();
   const [gridMode, setGridMode] = useState<StarGridMode>("wide");
@@ -1178,15 +1256,7 @@ export function BentoShowcase() {
 
         <Fig03BinaryTransferPlate />
 
-        <Plate
-          fig="04"
-          title="土星环配额"
-          name="SaturnRingGauge"
-          meta="Canvas 2D"
-          className="lg:col-span-5"
-        >
-          <SaturnRingGauge size={248} showHeader={false} />
-        </Plate>
+        <Fig04SaturnRingPlate />
 
         <Plate
           fig="05"
@@ -1333,7 +1403,10 @@ export function BentoShowcase() {
           className="lg:col-span-8"
           stageClassName="flex flex-col gap-8"
         >
-          <div className="flex justify-end">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-star-mono text-[11px] uppercase tracking-[0.14em] text-[var(--star-text-faint)]">
+              Constellation Route · Cygnus-04
+            </span>
             <StarBadge variant="pulsar" tone="emerald">
               航道就绪
             </StarBadge>
@@ -1483,7 +1556,7 @@ export function BentoShowcase() {
           name="CelestialDock"
           meta="Motion"
           className="lg:col-span-5"
-          stageClassName="flex flex-col items-center justify-center gap-6 py-12"
+          stageClassName="flex flex-col items-center justify-center gap-6 pt-20 pb-10"
         >
           <CelestialDock
             items={[
