@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useId, useMemo, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useStarMotion } from "./star-provider";
 
 export interface StarFieldContextValue {
   id: string;
@@ -85,6 +86,7 @@ export function StarField({
   className,
   children,
 }: StarFieldProps) {
+  const { isReduced } = useStarMotion();
   const autoId = useId();
   const fieldId = id ?? autoId;
   const labelId = label ? `${fieldId}-label` : undefined;
@@ -92,6 +94,12 @@ export function StarField({
   const errorId = hasError ? `${fieldId}-error` : undefined;
   const descriptionId = !hasError && description ? `${fieldId}-description` : undefined;
   const describedBy = errorId ?? descriptionId;
+  const errorKey =
+    typeof error === "string" || typeof error === "number"
+      ? String(error)
+      : hasError
+        ? "error"
+        : "";
   const [compositeCount, setCompositeCount] = useState(0);
 
   const registerComposite = useCallback(() => {
@@ -130,9 +138,13 @@ export function StarField({
 
   const feedback = hasError ? (
     <p
+      key={errorKey}
       id={errorId}
       role="alert"
-      className="flex items-center gap-1.5 text-[13px] leading-snug text-[var(--star-danger)]"
+      className={cn(
+        "flex items-center gap-1.5 text-[13px] leading-snug text-[var(--star-danger)]",
+        !isReduced && "star-alert-shake",
+      )}
     >
       <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       <span>{error}</span>
@@ -294,6 +306,7 @@ export function StarForm({
   children,
   ...rest
 }: StarFormProps) {
+  const { isReduced } = useStarMotion();
   const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
     onSubmit?.(event);
     if (event.defaultPrevented) return;
@@ -326,6 +339,7 @@ export function StarForm({
     : errorSummary
       ? [errorSummary]
       : [];
+  const summaryKey = summaryItems.join("\0");
 
   return (
     <form
@@ -336,8 +350,12 @@ export function StarForm({
     >
       {summaryItems.length > 0 ? (
         <div
+          key={summaryKey}
           role="alert"
-          className="flex items-start gap-2.5 rounded-[var(--star-radius-control)] border border-[color-mix(in_oklab,var(--star-danger)_48%,transparent)] bg-[color-mix(in_oklab,var(--star-danger)_10%,var(--star-surface))] px-3.5 py-2.5 text-[13px] leading-snug text-[var(--star-danger)]"
+          className={cn(
+            "flex items-start gap-2.5 rounded-[var(--star-radius-control)] border border-[color-mix(in_oklab,var(--star-danger)_48%,transparent)] bg-[color-mix(in_oklab,var(--star-danger)_10%,var(--star-surface))] px-3.5 py-2.5 text-[13px] leading-snug text-[var(--star-danger)]",
+            !isReduced && "star-alert-shake",
+          )}
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           {summaryItems.length === 1 ? (

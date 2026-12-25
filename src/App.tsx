@@ -1,10 +1,12 @@
 import { useMemo, useState } from "react";
 import { flushSync } from "react-dom";
-import { Layers, Palette, Sparkles, Sun, Telescope, Zap } from "lucide-react";
+import { Layers, Palette, SlidersHorizontal, Sparkles, Sun, Telescope, Zap } from "lucide-react";
 import {
+  STAR_DENSITIES,
   STAR_SURFACES,
   STAR_THEMES,
   StarProvider,
+  useStarDensity,
   useStarMotion,
   useStarSurface,
   useStarTheme,
@@ -26,6 +28,7 @@ import { COMPONENT_REGISTRY } from "@/showcase/registry";
 function StarShell() {
   const { theme, setTheme } = useStarTheme();
   const { setSurface } = useStarSurface();
+  const { setDensity } = useStarDensity();
   const { motionLevel } = useStarMotion();
   const { notify } = useStarToast();
   const [commandOpen, setCommandOpen] = useState(false);
@@ -74,6 +77,19 @@ function StarShell() {
       onSelect: () => {
         setSurface(s.id);
         notify({ title: `已切换至 ${s.zhName}`, description: s.description, tone: "info" });
+      },
+    }));
+
+    const densityActions: StarCommandItem[] = STAR_DENSITIES.map((d) => ({
+      id: `density-${d.id}`,
+      label: `切换至 ${d.zhName}`,
+      subtitle: d.name,
+      group: "界面密度",
+      keywords: [d.id, d.name, d.zhName, d.shortLabel, "density", "密度", "紧凑", "标准", "舒展"],
+      icon: <SlidersHorizontal className="h-4 w-4" />,
+      onSelect: () => {
+        setDensity(d.id);
+        notify({ title: `已切换至 ${d.zhName}`, description: d.description, tone: "info" });
       },
     }));
 
@@ -135,8 +151,8 @@ function StarShell() {
       },
     }));
 
-    return [...quickActions, ...themeActions, ...surfaceActions, ...componentActions];
-  }, [notify, setSurface, setTheme, theme]);
+    return [...quickActions, ...themeActions, ...surfaceActions, ...densityActions, ...componentActions];
+  }, [notify, setDensity, setSurface, setTheme, theme]);
 
   return (
     <div className="relative min-h-dvh bg-[var(--star-bg)] text-[var(--star-text)]">

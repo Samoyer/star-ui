@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import { AlertCircle, Check, Pencil, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useStarMotion } from "./star-provider";
 
 export interface InlineStarEditProps {
   value?: string;
@@ -32,11 +33,13 @@ export function InlineStarEdit({
   className,
 }: InlineStarEditProps) {
   const errorId = useId();
+  const { isReduced } = useStarMotion();
   const isControlled = controlledValue !== undefined;
   const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue);
   const committedValue = isControlled ? controlledValue : uncontrolledValue;
 
   const [editing, setEditing] = useState(false);
+  const [hasSwitched, setHasSwitched] = useState(false);
   const [draft, setDraft] = useState(committedValue);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -71,6 +74,7 @@ export function InlineStarEdit({
     if (disabled) return;
     setDraft(committedValue);
     setErrorMsg(null);
+    setHasSwitched(true);
     setEditing(true);
   }, [disabled, committedValue]);
 
@@ -152,7 +156,14 @@ export function InlineStarEdit({
   if (!editing) {
     const isEmpty = committedValue.length === 0;
     return (
-      <div className={cn("inline-flex max-w-full flex-col", className)}>
+      <div
+        key="view"
+        className={cn(
+          "inline-flex max-w-full flex-col",
+          hasSwitched && !isReduced && "star-aperture-in",
+          className,
+        )}
+      >
         <button
           ref={triggerRef}
           type="button"
@@ -179,7 +190,12 @@ export function InlineStarEdit({
           {!disabled ? (
             <Pencil
               aria-hidden="true"
-              className="h-3.5 w-3.5 shrink-0 text-[var(--star-text-faint)] opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+              className={cn(
+                "h-3.5 w-3.5 shrink-0 text-[var(--star-text-faint)] opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100",
+                isReduced
+                  ? "transition-opacity"
+                  : "transition-[opacity,transform] duration-150 ease-[var(--star-ease)] group-hover:-rotate-12 group-focus-visible:-rotate-12",
+              )}
             />
           ) : null}
         </button>
@@ -189,9 +205,14 @@ export function InlineStarEdit({
 
   return (
     <div
+      key="edit"
       ref={wrapperRef}
       onBlur={handleBlur}
-      className={cn("flex w-full max-w-full flex-col gap-1.5", className)}
+      className={cn(
+        "flex w-full max-w-full flex-col gap-1.5",
+        !isReduced && "star-aperture-in",
+        className,
+      )}
     >
       <div className={cn("flex gap-1.5", multiline ? "items-start" : "items-center")}>
         {multiline ? (
@@ -259,7 +280,12 @@ export function InlineStarEdit({
                 event.preventDefault();
               }}
               onClick={() => commitEditing(true)}
-              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--star-radius-control)] border border-[color-mix(in_oklab,var(--star-accent)_50%,transparent)] bg-[color-mix(in_oklab,var(--star-accent)_18%,transparent)] text-[var(--star-text)] transition-colors hover:bg-[var(--star-accent)] hover:text-[var(--star-accent-fg)] focus-visible:outline-2 focus-visible:outline-[var(--star-accent)]"
+              className={cn(
+                "inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--star-radius-control)] border border-[color-mix(in_oklab,var(--star-accent)_50%,transparent)] bg-[color-mix(in_oklab,var(--star-accent)_18%,transparent)] text-[var(--star-text)] hover:bg-[var(--star-accent)] hover:text-[var(--star-accent-fg)] focus-visible:outline-2 focus-visible:outline-[var(--star-accent)]",
+                isReduced
+                  ? "transition-colors"
+                  : "transition-[color,background-color,border-color,transform] duration-150 active:scale-95",
+              )}
             >
               <Check className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -270,7 +296,12 @@ export function InlineStarEdit({
                 event.preventDefault();
               }}
               onClick={() => cancelEditing(true)}
-              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--star-radius-control)] border border-[var(--star-border)] bg-[var(--star-surface)] text-[var(--star-text-muted)] transition-colors hover:border-[var(--star-border-strong)] hover:text-[var(--star-text)] focus-visible:outline-2 focus-visible:outline-[var(--star-accent)]"
+              className={cn(
+                "inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--star-radius-control)] border border-[var(--star-border)] bg-[var(--star-surface)] text-[var(--star-text-muted)] hover:border-[var(--star-border-strong)] hover:text-[var(--star-text)] focus-visible:outline-2 focus-visible:outline-[var(--star-accent)]",
+                isReduced
+                  ? "transition-colors"
+                  : "transition-[color,background-color,border-color,transform] duration-150 active:scale-95",
+              )}
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -280,9 +311,13 @@ export function InlineStarEdit({
 
       {errorMsg ? (
         <p
+          key={errorMsg}
           id={errorId}
           role="alert"
-          className="flex items-center gap-1.5 text-xs text-[var(--star-danger)]"
+          className={cn(
+            "flex items-center gap-1.5 text-xs text-[var(--star-danger)]",
+            !isReduced && "star-alert-shake",
+          )}
         >
           <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{errorMsg}</span>

@@ -1,6 +1,7 @@
 import React from "react";
 import { cn } from "@/lib/cn";
 import { StarCopyButton } from "./star-button-group";
+import { useStarMotion } from "./star-provider";
 
 export interface EphemerisSpecItem {
   key?: string;
@@ -50,6 +51,7 @@ export function EphemerisSpecs({
   bordered = true,
   className,
 }: EphemerisSpecsProps) {
+  const { isReduced } = useStarMotion();
   const isHorizontal = layout === "horizontal";
 
   return (
@@ -64,8 +66,15 @@ export function EphemerisSpecs({
       {bordered ? (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-4 top-0 z-10 h-px bg-gradient-to-r from-transparent via-[color-mix(in_oklab,var(--star-accent)_45%,transparent)] to-transparent forced-colors:hidden"
-        />
+          className="pointer-events-none absolute inset-x-4 top-0 z-10 h-px overflow-hidden bg-gradient-to-r from-transparent via-[color-mix(in_oklab,var(--star-accent)_45%,transparent)] to-transparent forced-colors:hidden"
+        >
+          {!isReduced ? (
+            <span
+              aria-hidden="true"
+              className="star-shimmer-rail block h-full w-1/3 bg-gradient-to-r from-transparent via-[var(--star-spark)] to-transparent forced-colors:hidden"
+            />
+          ) : null}
+        </span>
       ) : null}
 
       {title ? (
@@ -103,15 +112,24 @@ export function EphemerisSpecs({
             <div
               key={itemKey}
               className={cn(
-                "min-w-0",
+                "group/spec relative min-w-0 hover:bg-[color-mix(in_oklab,var(--star-accent)_5%,var(--star-plate)_92%)]",
+                !isReduced && "transition-[opacity,background-color] duration-150",
                 SPAN_CLASSES[span],
                 bordered &&
-                  "bg-[color-mix(in_oklab,var(--star-plate)_92%,var(--star-bg))] px-4 py-3 forced-colors:bg-[Canvas]",
+                  "bg-[color-mix(in_oklab,var(--star-plate)_92%,var(--star-bg))] px-[var(--star-cell-px,14px)] py-[var(--star-cell-py,10px)] forced-colors:bg-[Canvas]",
                 isHorizontal
                   ? "flex items-center justify-between gap-3"
                   : "flex flex-col gap-1",
               )}
             >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "pointer-events-none absolute inset-y-1.5 w-[2px] rounded-full bg-[var(--star-accent)] opacity-0 group-hover/spec:opacity-100 forced-colors:hidden",
+                  bordered ? "left-0" : "-left-2",
+                  !isReduced && "transition-[opacity,background-color] duration-150",
+                )}
+              />
               <dt
                 className={cn(
                   "m-0 text-[12px] font-medium text-[var(--star-text-muted)]",

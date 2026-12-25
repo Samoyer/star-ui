@@ -37,7 +37,7 @@ export default defineConfig({
           if (id.includes("node_modules/react/") || id.includes("node_modules/react-dom/")) {
             return "vendor-react";
           }
-          if (id.includes("node_modules/motion/") || id.includes("node_modules/framer-motion/")) {
+          if (id.includes("node_modules/motion/")) {
             return "vendor-motion";
           }
           if (id.includes("node_modules/lucide-react/")) {
@@ -48,6 +48,9 @@ export default defineConfig({
             STAR_SHADER_MODULES.some((name) => id.endsWith(`/star-ui/${name}.tsx`))
           ) {
             return "star-ui-shaders";
+          }
+          if (id.includes("/src/showcase/registry-p9")) {
+            return "showcase-p9";
           }
           if (id.includes("/src/showcase/registry-p7")) {
             return "showcase-p7";

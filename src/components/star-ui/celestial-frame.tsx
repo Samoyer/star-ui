@@ -31,18 +31,32 @@ export function CelestialFrame({
   children,
   ...rest
 }: CelestialFrameProps) {
-  const { isVivid } = useStarMotion();
+  const { isVivid, isReduced } = useStarMotion();
 
   return (
     <div
       className={cn(
-        "relative w-full overflow-hidden rounded-[var(--star-radius)] border border-[var(--star-border)] bg-[var(--star-surface)]",
+        "group/frame relative w-full overflow-hidden rounded-[var(--star-radius)] border border-[var(--star-border)] bg-[var(--star-surface)]",
         "forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]",
         className,
       )}
       style={{ aspectRatio: formatAspectRatio(ratio), ...style }}
       {...rest}
     >
+      {!isReduced ? (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 z-10 h-px overflow-hidden forced-colors:hidden"
+        >
+          <span
+            className={cn(
+              "star-shimmer-rail block h-full w-1/3 bg-gradient-to-r from-transparent via-[var(--star-accent)] to-transparent",
+              isVivid ? "opacity-85" : "opacity-55",
+            )}
+          />
+        </span>
+      ) : null}
+
       <div className="relative h-full w-full [&>img]:h-full [&>img]:w-full [&>img]:object-cover [&>video]:h-full [&>video]:w-full [&>video]:object-cover">
         {children}
       </div>
@@ -57,15 +71,44 @@ export function CelestialFrame({
           )}
         >
           {/* Corner viewfinder brackets */}
-          <span className="absolute top-2.5 left-2.5 h-3.5 w-3.5 rounded-tl-[2px] border-t border-l border-current" />
-          <span className="absolute top-2.5 right-2.5 h-3.5 w-3.5 rounded-tr-[2px] border-t border-r border-current" />
-          <span className="absolute bottom-2.5 left-2.5 h-3.5 w-3.5 rounded-bl-[2px] border-b border-l border-current" />
-          <span className="absolute right-2.5 bottom-2.5 h-3.5 w-3.5 rounded-br-[2px] border-r border-b border-current" />
+          <span
+            className={cn(
+              "absolute top-2.5 left-2.5 h-3.5 w-3.5 rounded-tl-[2px] border-t border-l border-current",
+              !isReduced &&
+                "transition-transform duration-200 ease-[var(--star-ease)] group-hover/frame:translate-x-0.5 group-hover/frame:translate-y-0.5",
+            )}
+          />
+          <span
+            className={cn(
+              "absolute top-2.5 right-2.5 h-3.5 w-3.5 rounded-tr-[2px] border-t border-r border-current",
+              !isReduced &&
+                "transition-transform duration-200 ease-[var(--star-ease)] group-hover/frame:-translate-x-0.5 group-hover/frame:translate-y-0.5",
+            )}
+          />
+          <span
+            className={cn(
+              "absolute bottom-2.5 left-2.5 h-3.5 w-3.5 rounded-bl-[2px] border-b border-l border-current",
+              !isReduced &&
+                "transition-transform duration-200 ease-[var(--star-ease)] group-hover/frame:translate-x-0.5 group-hover/frame:-translate-y-0.5",
+            )}
+          />
+          <span
+            className={cn(
+              "absolute right-2.5 bottom-2.5 h-3.5 w-3.5 rounded-br-[2px] border-r border-b border-current",
+              !isReduced &&
+                "transition-transform duration-200 ease-[var(--star-ease)] group-hover/frame:-translate-x-0.5 group-hover/frame:-translate-y-0.5",
+            )}
+          />
 
           {/* Subtle center observatory crosshair */}
           <span className="absolute top-1/2 left-1/2 h-px w-4 -translate-x-1/2 -translate-y-1/2 bg-current opacity-35" />
           <span className="absolute top-1/2 left-1/2 h-4 w-px -translate-x-1/2 -translate-y-1/2 bg-current opacity-35" />
-          <span className="absolute top-1/2 left-1/2 h-1 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-current opacity-65" />
+          <span
+            className={cn(
+              "absolute top-1/2 left-1/2 h-1 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-current opacity-65",
+              !isReduced && "star-breathe",
+            )}
+          />
         </div>
       ) : null}
 

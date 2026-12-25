@@ -16,7 +16,6 @@ interface Meteor {
   isBolide: boolean;
   flarePos: number; // peak brightness normalized position (0.45..0.72)
   sparkTimer: number;
-  trail: Array<{ x: number; y: number }>;
 }
 
 interface AblationSpark {
@@ -158,7 +157,6 @@ export function MeteorShower({
         isBolide,
         flarePos: 0.46 + Math.random() * 0.26,
         sparkTimer: 0,
-        trail: [{ x: startX, y: startY }],
       });
     };
 

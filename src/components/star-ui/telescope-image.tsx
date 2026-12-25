@@ -83,16 +83,38 @@ export function TelescopeImage({
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [showReticle, setShowReticle] = useState(defaultReticle);
   const [band, setBand] = useState<TelescopeSpectralBand>("visible");
+  const [bandFlashKey, setBandFlashKey] = useState(0);
+  const [isBandFlashing, setIsBandFlashing] = useState(false);
+  const bandFlashTimerRef = useRef<number | null>(null);
 
   const safeBaseFov = Number.isFinite(baseFovArcmin) && baseFovArcmin > 0 ? baseFovArcmin : 60;
   const bandMeta = SPECTRAL_BAND_META[band];
+
+  useEffect(() => {
+    return () => {
+      if (bandFlashTimerRef.current !== null) {
+        window.clearTimeout(bandFlashTimerRef.current);
+      }
+    };
+  }, []);
 
   const cycleBand = useCallback(() => {
     setBand((prev) => {
       const idx = SPECTRAL_BAND_ORDER.indexOf(prev);
       return SPECTRAL_BAND_ORDER[(idx + 1) % SPECTRAL_BAND_ORDER.length];
     });
-  }, []);
+    if (!isReduced) {
+      if (bandFlashTimerRef.current !== null) {
+        window.clearTimeout(bandFlashTimerRef.current);
+      }
+      setBandFlashKey((k) => k + 1);
+      setIsBandFlashing(true);
+      bandFlashTimerRef.current = window.setTimeout(() => {
+        setIsBandFlashing(false);
+        bandFlashTimerRef.current = null;
+      }, 460);
+    }
+  }, [isReduced]);
 
   const imgRef = useRef<HTMLImageElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -407,7 +429,10 @@ export function TelescopeImage({
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
-            className="relative flex min-h-0 flex-1 cursor-grab items-center justify-center overflow-hidden p-6 select-none active:cursor-grabbing"
+            className={cn(
+              "relative flex min-h-0 flex-1 cursor-grab items-center justify-center overflow-hidden p-6 select-none active:cursor-grabbing",
+              lightboxOpen && !isReduced && "star-aperture-in",
+            )}
           >
             {lightboxOpen ? (
               <img
@@ -424,6 +449,24 @@ export function TelescopeImage({
                   !isReduced && "transition-transform duration-150",
                 )}
               />
+            ) : null}
+
+            {/* Brief spectral-band shutter flare pulse */}
+            {lightboxOpen && isBandFlashing && !isReduced ? (
+              <div
+                key={bandFlashKey}
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden forced-colors:hidden"
+              >
+                <span
+                  className="star-flare-burst h-64 w-64 rounded-full"
+                  style={{
+                    background:
+                      "radial-gradient(circle, color-mix(in oklab, var(--star-spark) 40%, transparent) 0%, color-mix(in oklab, var(--star-accent) 22%, transparent) 42%, transparent 72%)",
+                    boxShadow: "0 0 0 1px color-mix(in oklab, var(--star-accent) 55%, transparent)",
+                  }}
+                />
+              </div>
             ) : null}
 
             {/* Observatory Eyepiece Reticle HUD */}
@@ -458,36 +501,41 @@ export function TelescopeImage({
                     strokeWidth={0.9}
                     opacity={0.32}
                   />
-                  <circle
-                    cx={300}
-                    cy={300}
-                    r={235}
-                    fill="none"
-                    stroke="var(--star-accent)"
-                    strokeWidth={1}
-                    strokeDasharray="10 6"
-                    opacity={0.42}
-                  />
+                  <g
+                    className={cn(!isReduced && "star-spin-slower-rev")}
+                    style={!isReduced ? { transformOrigin: "300px 300px" } : undefined}
+                  >
+                    <circle
+                      cx={300}
+                      cy={300}
+                      r={235}
+                      fill="none"
+                      stroke="var(--star-accent)"
+                      strokeWidth={1}
+                      strokeDasharray="10 6"
+                      opacity={0.42}
+                    />
 
-                  {/* Outer angular vernier ticks */}
-                  {RETICLE_ANGLES.map((deg) => {
-                    const rad = ((deg - 90) * Math.PI) / 180;
-                    const isMajor = deg % 45 === 0;
-                    const rIn = isMajor ? 224 : 229;
-                    const rOut = 235;
-                    return (
-                      <line
-                        key={deg}
-                        x1={300 + Math.cos(rad) * rIn}
-                        y1={300 + Math.sin(rad) * rIn}
-                        x2={300 + Math.cos(rad) * rOut}
-                        y2={300 + Math.sin(rad) * rOut}
-                        stroke="var(--star-accent)"
-                        strokeWidth={isMajor ? 1.3 : 0.75}
-                        opacity={isMajor ? 0.65 : 0.38}
-                      />
-                    );
-                  })}
+                    {/* Outer angular vernier ticks */}
+                    {RETICLE_ANGLES.map((deg) => {
+                      const rad = ((deg - 90) * Math.PI) / 180;
+                      const isMajor = deg % 45 === 0;
+                      const rIn = isMajor ? 224 : 229;
+                      const rOut = 235;
+                      return (
+                        <line
+                          key={deg}
+                          x1={300 + Math.cos(rad) * rIn}
+                          y1={300 + Math.sin(rad) * rIn}
+                          x2={300 + Math.cos(rad) * rOut}
+                          y2={300 + Math.sin(rad) * rOut}
+                          stroke="var(--star-accent)"
+                          strokeWidth={isMajor ? 1.3 : 0.75}
+                          opacity={isMajor ? 0.65 : 0.38}
+                        />
+                      );
+                    })}
+                  </g>
 
                   {/* Open-center crosshair arms */}
                   <g stroke="var(--star-accent)" strokeWidth={0.95} opacity={0.55}>
@@ -528,7 +576,13 @@ export function TelescopeImage({
 
                 {/* Live FOV telemetry badge */}
                 <div className="font-star-mono absolute bottom-4 left-4 inline-flex items-center gap-2 rounded-full border border-[color-mix(in_oklab,var(--star-accent)_40%,transparent)] bg-[color-mix(in_oklab,var(--star-bg)_72%,transparent)] px-3 py-1 text-[11px] tracking-wide text-[var(--star-accent)] backdrop-blur-md">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--star-spark)] opacity-85" />
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "h-1.5 w-1.5 rounded-full bg-[var(--star-spark)] opacity-85 forced-colors:hidden",
+                      !isReduced && "star-breathe",
+                    )}
+                  />
                   <span>
                     {`FOV ${(safeBaseFov / zoom).toFixed(1)}′ · PA ${rotation}° · ${zoom.toFixed(2)}×`}
                   </span>

@@ -1,8 +1,10 @@
-import React, { useCallback, useId, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import { AlertCircle } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { cn } from "@/lib/cn";
 import { StarBadge } from "./star-badge";
 import { useStarField } from "./star-form-field";
+import { useStarMotion } from "./star-provider";
 
 export interface ConstellationTagsInputProps {
   value?: string[];
@@ -47,11 +49,35 @@ export function ConstellationTagsInput({
 }: ConstellationTagsInputProps) {
   const autoId = useId();
   const field = useStarField();
+  const { isReduced } = useStarMotion();
   const controlId = id ?? field?.id ?? autoId;
 
   const isControlled = controlledValue !== undefined;
   const [uncontrolledTags, setUncontrolledTags] = useState<string[]>(defaultValue);
   const tags = isControlled ? controlledValue : uncontrolledTags;
+
+  const tagKeyCounterRef = useRef(0);
+  const [tagKeys, setTagKeys] = useState<string[]>(() =>
+    tags.map(() => {
+      tagKeyCounterRef.current += 1;
+      return `tag-${tagKeyCounterRef.current}`;
+    }),
+  );
+
+  useEffect(() => {
+    if (tagKeys.length !== tags.length) {
+      setTagKeys((prev) => {
+        if (tags.length > prev.length) {
+          const added = Array.from({ length: tags.length - prev.length }, () => {
+            tagKeyCounterRef.current += 1;
+            return `tag-${tagKeyCounterRef.current}`;
+          });
+          return [...prev, ...added];
+        }
+        return prev.slice(0, tags.length);
+      });
+    }
+  }, [tagKeys.length, tags.length]);
 
   const [inputValue, setInputValue] = useState("");
   const [inlineError, setInlineError] = useState<string | null>(null);
@@ -125,6 +151,14 @@ export function ConstellationTagsInput({
 
       setInlineError(firstError);
       if (addedAny) {
+        const addedCount = nextTags.length - tags.length;
+        if (addedCount > 0) {
+          const newKeys = Array.from({ length: addedCount }, () => {
+            tagKeyCounterRef.current += 1;
+            return `tag-${tagKeyCounterRef.current}`;
+          });
+          setTagKeys((prev) => [...prev.slice(0, tags.length), ...newKeys]);
+        }
         updateTags(nextTags);
       }
       return addedAny;
@@ -136,6 +170,7 @@ export function ConstellationTagsInput({
     (index: number) => {
       if (resolvedDisabled) return;
       const next = tags.filter((_, idx) => idx !== index);
+      setTagKeys((prev) => prev.filter((_, idx) => idx !== index));
       setInlineError(null);
       updateTags(next);
     },
@@ -238,19 +273,41 @@ export function ConstellationTagsInput({
             : "border-[var(--star-border)] hover:border-[var(--star-border-strong)] focus-within:border-[var(--star-accent)] focus-within:bg-[var(--star-surface-elevated)] focus-within:shadow-[0_0_0_3px_color-mix(in_oklab,var(--star-accent)_22%,transparent)]",
         )}
       >
-        {tags.map((tag, index) => (
-          <StarBadge
-            key={`${tag}-${index}`}
-            variant="coordinate"
-            tone="accent"
-            size="sm"
-            removable={!resolvedDisabled}
-            removeLabel={`移除标签 ${tag}`}
-            onRemove={() => removeTagAt(index)}
-          >
-            {tag}
-          </StarBadge>
-        ))}
+        <AnimatePresence initial={false}>
+          {tags.map((tag, index) => {
+            const stableKey = tagKeys[index] ?? `${tag}-${index}`;
+            return (
+              <motion.span
+                key={stableKey}
+                layout={!isReduced}
+                initial={isReduced ? false : { opacity: 0, scale: 0.86 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={
+                  isReduced
+                    ? { opacity: 0, pointerEvents: "none", transition: { duration: 0 } }
+                    : { opacity: 0, scale: 0.85, pointerEvents: "none", transition: { duration: 0.14 } }
+                }
+                transition={
+                  isReduced
+                    ? { duration: 0 }
+                    : { type: "spring", stiffness: 460, damping: 28 }
+                }
+                className="inline-flex"
+              >
+                <StarBadge
+                  variant="coordinate"
+                  tone="accent"
+                  size="sm"
+                  removable={!resolvedDisabled}
+                  removeLabel={`移除标签 ${tag}`}
+                  onRemove={() => removeTagAt(index)}
+                >
+                  {tag}
+                </StarBadge>
+              </motion.span>
+            );
+          })}
+        </AnimatePresence>
 
         <input
           ref={inputRef}
@@ -287,9 +344,13 @@ export function ConstellationTagsInput({
 
       {displayedError ? (
         <p
+          key={displayedError}
           id={ownDescId}
           role="alert"
-          className="flex items-center gap-1.5 text-[13px] text-[var(--star-danger)]"
+          className={cn(
+            "flex items-center gap-1.5 text-[13px] text-[var(--star-danger)]",
+            !isReduced && "star-alert-shake",
+          )}
         >
           <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{displayedError}</span>

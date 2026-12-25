@@ -58,7 +58,7 @@ export function getThermalSpectralColor(pct: number): ThermalSpectralInfo {
     return {
       level: "warm",
       label: "标准负载",
-      color: "color-mix(in oklab, var(--star-warning) 62%, var(--star-starlight, var(--star-spark)) 38%)",
+      color: "color-mix(in oklab, var(--star-warning) 62%, var(--star-spark) 38%)",
       glow: "color-mix(in oklab, var(--star-warning) 38%, transparent)",
     };
   }

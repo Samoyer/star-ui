@@ -4,6 +4,39 @@ import { MotionConfig } from "motion/react";
 export type StarTheme = "deep-space" | "observatory" | "nebula" | "orbital";
 export type StarMotionLevel = "standard" | "vivid" | "reduced";
 export type StarSurfaceStyle = "void" | "glass" | "plate";
+export type StarDensity = "compact" | "standard" | "relaxed";
+
+export interface StarDensityMeta {
+  id: StarDensity;
+  name: string;
+  zhName: string;
+  shortLabel: string;
+  description: string;
+}
+
+export const STAR_DENSITIES: StarDensityMeta[] = [
+  {
+    id: "compact",
+    name: "Compact",
+    zhName: "紧凑观测",
+    shortLabel: "紧",
+    description: "高信息密度控制台模式，收紧内边距与行高",
+  },
+  {
+    id: "standard",
+    name: "Standard",
+    zhName: "标准巡航",
+    shortLabel: "标",
+    description: "均衡舒适的默认留白节奏与控件尺寸",
+  },
+  {
+    id: "relaxed",
+    name: "Relaxed",
+    zhName: "舒展星图",
+    shortLabel: "舒",
+    description: "宽松呼吸感布局，适合演示大屏与阅读展示",
+  },
+];
 
 export interface StarSurfaceMeta {
   id: StarSurfaceStyle;
@@ -86,6 +119,8 @@ interface StarContextValue {
   setMotionLevel: (level: StarMotionLevel) => void;
   surface: StarSurfaceStyle;
   setSurface: (surface: StarSurfaceStyle) => void;
+  density: StarDensity;
+  setDensity: (density: StarDensity) => void;
 }
 
 const StarContext = createContext<StarContextValue | null>(null);
@@ -102,28 +137,51 @@ function isStarSurfaceStyle(value: unknown): value is StarSurfaceStyle {
   return value === "void" || value === "glass" || value === "plate";
 }
 
+function isStarDensity(value: unknown): value is StarDensity {
+  return value === "compact" || value === "standard" || value === "relaxed";
+}
+
 function readInitialPrefs(
   defaultTheme: StarTheme,
   defaultMotion: StarMotionLevel,
   defaultSurface: StarSurfaceStyle,
+  defaultDensity: StarDensity,
 ) {
   if (typeof window === "undefined") {
-    return { theme: defaultTheme, motionLevel: defaultMotion, surface: defaultSurface, hasStoredMotion: false };
+    return {
+      theme: defaultTheme,
+      motionLevel: defaultMotion,
+      surface: defaultSurface,
+      density: defaultDensity,
+      hasStoredMotion: false,
+      hasStoredDensity: false,
+    };
   }
   let theme = defaultTheme;
   let motionLevel = defaultMotion;
   let surface = defaultSurface;
+  let density = defaultDensity;
   let hasStoredMotion = false;
+  let hasStoredDensity = false;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as { theme?: unknown; motionLevel?: unknown; surface?: unknown };
+      const parsed = JSON.parse(raw) as {
+        theme?: unknown;
+        motionLevel?: unknown;
+        surface?: unknown;
+        density?: unknown;
+      };
       if (isStarTheme(parsed.theme)) theme = parsed.theme;
       if (isStarMotionLevel(parsed.motionLevel)) {
         motionLevel = parsed.motionLevel;
         hasStoredMotion = true;
       }
       if (isStarSurfaceStyle(parsed.surface)) surface = parsed.surface;
+      if (isStarDensity(parsed.density)) {
+        density = parsed.density;
+        hasStoredDensity = true;
+      }
     }
   } catch {
     // ignore storage errors
@@ -131,7 +189,7 @@ function readInitialPrefs(
   if (!hasStoredMotion && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
     motionLevel = "reduced";
   }
-  return { theme, motionLevel, surface, hasStoredMotion };
+  return { theme, motionLevel, surface, density, hasStoredMotion, hasStoredDensity };
 }
 
 export interface StarProviderProps {
@@ -139,6 +197,7 @@ export interface StarProviderProps {
   defaultTheme?: StarTheme;
   defaultMotionLevel?: StarMotionLevel;
   defaultSurface?: StarSurfaceStyle;
+  defaultDensity?: StarDensity;
 }
 
 export function StarProvider({
@@ -146,34 +205,65 @@ export function StarProvider({
   defaultTheme = "deep-space",
   defaultMotionLevel = "standard",
   defaultSurface = "glass",
+  defaultDensity = "standard",
 }: StarProviderProps) {
-  const [initial] = useState(() => readInitialPrefs(defaultTheme, defaultMotionLevel, defaultSurface));
+  const [initial] = useState(() =>
+    readInitialPrefs(defaultTheme, defaultMotionLevel, defaultSurface, defaultDensity),
+  );
   const [theme, setThemeState] = useState<StarTheme>(initial.theme);
   const [motionLevel, setMotionLevelState] = useState<StarMotionLevel>(initial.motionLevel);
   const [surface, setSurfaceState] = useState<StarSurfaceStyle>(initial.surface);
+  const [density, setDensityState] = useState<StarDensity>(initial.density);
   const [userOverrodeMotion, setUserOverrodeMotion] = useState<boolean>(initial.hasStoredMotion);
   const prefsRef = useRef({
     theme: initial.theme,
     motionLevel: initial.motionLevel,
     surface: initial.surface,
+    density: initial.density,
+    hasStoredDensity: initial.hasStoredDensity,
   });
 
-  const persist = useCallback((nextTheme: StarTheme, nextMotion: StarMotionLevel, nextSurface: StarSurfaceStyle) => {
-    try {
-      window.localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ theme: nextTheme, motionLevel: nextMotion, surface: nextSurface }),
-      );
-    } catch {
-      // ignore storage errors
-    }
-  }, []);
+  const persist = useCallback(
+    (
+      nextTheme: StarTheme,
+      nextMotion: StarMotionLevel,
+      nextSurface: StarSurfaceStyle,
+      nextDensity: StarDensity,
+      includeDensity: boolean,
+    ) => {
+      try {
+        const payload: {
+          theme: StarTheme;
+          motionLevel: StarMotionLevel;
+          surface: StarSurfaceStyle;
+          density?: StarDensity;
+        } = {
+          theme: nextTheme,
+          motionLevel: nextMotion,
+          surface: nextSurface,
+        };
+        if (includeDensity) {
+          payload.density = nextDensity;
+        }
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch {
+        // ignore storage errors
+      }
+    },
+    [],
+  );
 
   const setTheme = useCallback(
     (nextTheme: StarTheme) => {
       prefsRef.current.theme = nextTheme;
       setThemeState(nextTheme);
-      persist(prefsRef.current.theme, prefsRef.current.motionLevel, prefsRef.current.surface);
+      persist(
+        prefsRef.current.theme,
+        prefsRef.current.motionLevel,
+        prefsRef.current.surface,
+        prefsRef.current.density,
+        prefsRef.current.hasStoredDensity,
+      );
     },
     [persist],
   );
@@ -183,7 +273,13 @@ export function StarProvider({
       prefsRef.current.motionLevel = nextLevel;
       setUserOverrodeMotion(true);
       setMotionLevelState(nextLevel);
-      persist(prefsRef.current.theme, prefsRef.current.motionLevel, prefsRef.current.surface);
+      persist(
+        prefsRef.current.theme,
+        prefsRef.current.motionLevel,
+        prefsRef.current.surface,
+        prefsRef.current.density,
+        prefsRef.current.hasStoredDensity,
+      );
     },
     [persist],
   );
@@ -192,7 +288,29 @@ export function StarProvider({
     (nextSurface: StarSurfaceStyle) => {
       prefsRef.current.surface = nextSurface;
       setSurfaceState(nextSurface);
-      persist(prefsRef.current.theme, prefsRef.current.motionLevel, prefsRef.current.surface);
+      persist(
+        prefsRef.current.theme,
+        prefsRef.current.motionLevel,
+        prefsRef.current.surface,
+        prefsRef.current.density,
+        prefsRef.current.hasStoredDensity,
+      );
+    },
+    [persist],
+  );
+
+  const setDensity = useCallback(
+    (nextDensity: StarDensity) => {
+      prefsRef.current.density = nextDensity;
+      prefsRef.current.hasStoredDensity = true;
+      setDensityState(nextDensity);
+      persist(
+        prefsRef.current.theme,
+        prefsRef.current.motionLevel,
+        prefsRef.current.surface,
+        prefsRef.current.density,
+        true,
+      );
     },
     [persist],
   );
@@ -210,6 +328,10 @@ export function StarProvider({
   }, [surface]);
 
   useEffect(() => {
+    document.documentElement.dataset.starDensity = density;
+  }, [density]);
+
+  useEffect(() => {
     if (userOverrodeMotion || typeof window === "undefined" || !window.matchMedia) return;
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     const onChange = (event: MediaQueryListEvent) => {
@@ -222,8 +344,8 @@ export function StarProvider({
   }, [userOverrodeMotion]);
 
   const value = useMemo(
-    () => ({ theme, setTheme, motionLevel, setMotionLevel, surface, setSurface }),
-    [theme, setTheme, motionLevel, setMotionLevel, surface, setSurface],
+    () => ({ theme, setTheme, motionLevel, setMotionLevel, surface, setSurface, density, setDensity }),
+    [theme, setTheme, motionLevel, setMotionLevel, surface, setSurface, density, setDensity],
   );
 
   return (
@@ -282,5 +404,25 @@ export function useStarSurface() {
     surface: ctx.surface,
     setSurface: ctx.setSurface,
     surfaces: STAR_SURFACES,
+  };
+}
+
+export function useStarDensity() {
+  const ctx = useContext(StarContext);
+  if (!ctx) {
+    return {
+      density: "standard" as StarDensity,
+      setDensity: () => {},
+      densities: STAR_DENSITIES,
+      isCompact: false,
+      isRelaxed: false,
+    };
+  }
+  return {
+    density: ctx.density,
+    setDensity: ctx.setDensity,
+    densities: STAR_DENSITIES,
+    isCompact: ctx.density === "compact",
+    isRelaxed: ctx.density === "relaxed",
   };
 }

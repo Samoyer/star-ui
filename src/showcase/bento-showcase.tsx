@@ -1,6 +1,21 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Compass, Database, Orbit, Radio, Satellite, Search, Sparkles, Sun, Telescope } from "lucide-react";
-import { STAR_THEMES, useStarMotion, useStarTheme, type StarThemeMeta } from "@/components/star-ui/star-provider";
+import {
+  STAR_DENSITIES,
+  STAR_THEMES,
+  useStarDensity,
+  useStarMotion,
+  useStarTheme,
+  type StarThemeMeta,
+} from "@/components/star-ui/star-provider";
+import {
+  starElevationVar,
+  starSpaceVar,
+  type StarElevation,
+  type StarSpaceToken,
+} from "@/components/star-ui/star-layout-primitives";
+import { StarCol, StarGrid, type StarGridMode } from "@/components/star-ui/star-grid";
+import { ObservatoryScaffold } from "@/components/star-ui/observatory-scaffold";
 import { StarCard } from "@/components/star-ui/star-card";
 import { StarButton } from "@/components/star-ui/star-button";
 import { StarInput } from "@/components/star-ui/star-input";
@@ -632,6 +647,290 @@ function Fig22TelemetryPlate() {
             pressure: telemetrySnap.pressure,
             history: telemetrySnap.memHistory,
           }}
+        />
+      </div>
+    </Plate>
+  );
+}
+
+const FIG23_SPACE_TOKENS: Array<{ token: StarSpaceToken; label: string }> = [
+  { token: "1", label: "4" },
+  { token: "2", label: "8" },
+  { token: "3", label: "12" },
+  { token: "4", label: "16" },
+  { token: "6", label: "24" },
+  { token: "8", label: "32" },
+];
+
+const FIG23_ELEVATIONS: StarElevation[] = [0, 1, 2, 3, 4];
+
+const FIG23_GRID_MODES: Array<{ id: StarGridMode; label: string }> = [
+  { id: "wide", label: "wide" },
+  { id: "narrow", label: "narrow" },
+  { id: "condensed", label: "condensed" },
+];
+
+const FIG23_SUBGRID_CARDS = [
+  {
+    id: "sg-1",
+    title: "空间密度令牌",
+    tag: "DENSITY",
+    desc: "compact / standard / relaxed 统一驱动全局内边距与控件高度。",
+    meta: "--star-density",
+  },
+  {
+    id: "sg-2",
+    title: "24 栏星轨栅格",
+    tag: "SUBGRID",
+    desc: "Carbon wide / narrow / condensed 槽宽模式与 CSS Subgrid 等高行对齐，确保异构长短内容卡片的底栏与指标水平齐平。",
+    meta: "24-COL · @container",
+  },
+  {
+    id: "sg-3",
+    title: "M3 自适应骨架",
+    tag: "SCAFFOLD",
+    desc: "supporting-pane 在窄屏自动收起至 AirlockDrawer 抽屉。",
+    meta: "M3 Canonical",
+  },
+];
+
+function Fig23SpatialFoundationPlate() {
+  const { density, setDensity } = useStarDensity();
+  const [gridMode, setGridMode] = useState<StarGridMode>("wide");
+  const [showGuides, setShowGuides] = useState(true);
+  const [scaffoldMode, setScaffoldMode] = useState<"auto" | "expanded" | "compact">("auto");
+
+  return (
+    <Plate
+      fig="23"
+      title="星轨空间基建"
+      name="StarGrid · Density · Scaffold"
+      meta="P9 · 24-COL"
+      className="lg:col-span-12"
+      stageClassName="flex min-w-0 flex-col gap-6"
+    >
+      {/* Density Switcher + Spacing & Elevation Mini-Strip */}
+      <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-12">
+        <div className="flex min-w-0 flex-col gap-3 lg:col-span-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-star-mono text-[11px] uppercase tracking-[0.14em] text-[var(--star-text-faint)]">
+              Live Global Density
+            </span>
+            <span className="font-star-mono text-[11px] text-[var(--star-spark)]">
+              {density}
+            </span>
+          </div>
+          <div
+            role="radiogroup"
+            aria-label="切换全局界面密度"
+            className="grid grid-cols-3 gap-1.5 rounded-[var(--star-radius-control)] border border-[var(--star-hairline)] p-1"
+          >
+            {STAR_DENSITIES.map((item) => {
+              const active = density === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setDensity(item.id)}
+                  className={[
+                    "cursor-pointer rounded-[var(--star-radius-xs)] px-2 py-1.5 text-center text-xs whitespace-nowrap transition-[background-color,color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--star-accent)]",
+                    active
+                      ? "bg-[color-mix(in_oklab,var(--star-accent)_18%,transparent)] text-[var(--star-text)]"
+                      : "text-[var(--star-text-muted)] hover:text-[var(--star-text)]",
+                  ].join(" ")}
+                >
+                  {item.shortLabel} · {item.name}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-7">
+          <div className="min-w-0 space-y-2">
+            <span className="font-star-mono text-[11px] uppercase tracking-[0.14em] text-[var(--star-text-faint)]">
+              Spacing (--star-space-*)
+            </span>
+            <div className="flex flex-wrap items-end gap-2">
+              {FIG23_SPACE_TOKENS.map((item) => (
+                <div key={item.token} className="flex flex-col items-center gap-1">
+                  <div
+                    className="h-2.5 rounded-full"
+                    style={{
+                      width: starSpaceVar(item.token),
+                      backgroundColor: "color-mix(in oklab, var(--star-accent) 75%, transparent)",
+                    }}
+                  />
+                  <span className="font-star-mono text-[10px] text-[var(--star-text-faint)]">
+                    {item.label}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="min-w-0 space-y-2">
+            <span className="font-star-mono text-[11px] uppercase tracking-[0.14em] text-[var(--star-text-faint)]">
+              Elevation (0–4)
+            </span>
+            <div className="grid grid-cols-5 gap-2">
+              {FIG23_ELEVATIONS.map((lvl) => (
+                <div
+                  key={lvl}
+                  className="flex h-8 items-center justify-center rounded-[var(--star-radius-sm)] border border-[var(--star-hairline)] font-star-mono text-[11px] text-[var(--star-text-muted)]"
+                  style={{
+                    backgroundColor: "var(--star-bg-elevated)",
+                    boxShadow: starElevationVar(lvl),
+                  }}
+                >
+                  L{lvl}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div aria-hidden="true" className="star-fading-hairline" />
+
+      {/* Interactive 24-Col StarGrid with Subgrid */}
+      <div className="flex min-w-0 flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <span className="font-star-mono text-[11px] uppercase tracking-[0.14em] text-[var(--star-text-faint)]">
+            StarGrid · 24-Column &amp; Subgrid
+          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <div role="group" aria-label="切换栅格模式" className="flex flex-wrap items-center gap-1">
+              {FIG23_GRID_MODES.map((m) => {
+                const active = gridMode === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setGridMode(m.id)}
+                    className={[
+                      "cursor-pointer rounded-full border px-2.5 py-1 font-star-mono text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--star-accent)]",
+                      active
+                        ? "border-[var(--star-accent)] bg-[color-mix(in_oklab,var(--star-accent)_16%,transparent)] text-[var(--star-text)]"
+                        : "border-[var(--star-hairline)] text-[var(--star-text-muted)] hover:border-[var(--star-border-strong)] hover:text-[var(--star-text)]",
+                    ].join(" ")}
+                  >
+                    {m.label}
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              aria-pressed={showGuides}
+              onClick={() => setShowGuides((v) => !v)}
+              className={[
+                "cursor-pointer rounded-full border px-2.5 py-1 font-star-mono text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--star-accent)]",
+                showGuides
+                  ? "border-[var(--star-accent)] bg-[color-mix(in_oklab,var(--star-accent)_16%,transparent)] text-[var(--star-text)]"
+                  : "border-[var(--star-hairline)] text-[var(--star-text-muted)] hover:border-[var(--star-border-strong)] hover:text-[var(--star-text)]",
+              ].join(" ")}
+            >
+              辅助线
+            </button>
+          </div>
+        </div>
+
+        <StarGrid mode={gridMode} queryMode="container" showGuides={showGuides} className="min-w-0 p-1">
+          {FIG23_SUBGRID_CARDS.map((card) => (
+            <StarCol
+              key={card.id}
+              span={{ xs: 24, md: 12, lg: 8 }}
+              rowSpan={3}
+              subgrid="rows"
+              className="relative z-10 rounded-[var(--star-radius-lg)] border border-[var(--star-panel-border)] p-3.5"
+              style={{
+                backgroundColor: "color-mix(in oklab, var(--star-bg-elevated) 82%, transparent)",
+              }}
+            >
+              <div className="flex min-w-0 items-center justify-between gap-2">
+                <span className="truncate text-xs font-medium text-[var(--star-text)]">
+                  {card.title}
+                </span>
+                <StarBadge variant="spark" tone="accent" size="sm" className="shrink-0">
+                  {card.tag}
+                </StarBadge>
+              </div>
+              <p className="text-xs leading-relaxed text-[var(--star-text-muted)]">{card.desc}</p>
+              <div className="border-t border-[var(--star-hairline)] pt-2 font-star-mono text-[11px] text-[var(--star-text-faint)]">
+                {card.meta}
+              </div>
+            </StarCol>
+          ))}
+        </StarGrid>
+      </div>
+
+      <div aria-hidden="true" className="star-fading-hairline" />
+
+      {/* Compact ObservatoryScaffold supporting-pane demo */}
+      <div className="flex min-w-0 flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <span className="font-star-mono text-[11px] uppercase tracking-[0.14em] text-[var(--star-text-faint)]">
+            ObservatoryScaffold · supporting-pane
+          </span>
+          <div role="group" aria-label="切换骨架视口模式" className="flex flex-wrap items-center gap-1.5">
+            {(["auto", "expanded", "compact"] as const).map((mode) => {
+              const active = scaffoldMode === mode;
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setScaffoldMode(mode)}
+                  className={[
+                    "cursor-pointer rounded-full border px-2.5 py-1 font-star-mono text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--star-accent)]",
+                    active
+                      ? "border-[var(--star-accent)] bg-[color-mix(in_oklab,var(--star-accent)_16%,transparent)] text-[var(--star-text)]"
+                      : "border-[var(--star-hairline)] text-[var(--star-text-muted)] hover:border-[var(--star-border-strong)] hover:text-[var(--star-text)]",
+                  ].join(" ")}
+                >
+                  {mode}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <ObservatoryScaffold
+          pattern="supporting-pane"
+          previewMode={scaffoldMode}
+          supportingTitle="遥测检查器"
+          supportingWidth={240}
+          primary={
+            <div className="space-y-1.5">
+              <p className="text-xs font-medium text-[var(--star-text)]">主观测工作区</p>
+              <p className="text-xs leading-relaxed text-[var(--star-text-muted)]">
+                {scaffoldMode === "compact"
+                  ? "已切换为 Compact 模式，辅助检查面板折叠为 AirlockDrawer，点击右上按钮呼出。"
+                  : scaffoldMode === "auto"
+                    ? "Auto 模式随视口自动切换：宽屏并排展示，窄屏自动折叠辅助检查器至 AirlockDrawer。"
+                    : "Expanded 模式下主区与遥测检查器并排布局；切换为 compact 查看 AirlockDrawer 折叠。"}
+              </p>
+            </div>
+          }
+          supporting={
+            <div className="space-y-1.5">
+              <p className="font-star-mono text-[11px] uppercase tracking-[0.12em] text-[var(--star-text-faint)]">
+                Inspector
+              </p>
+              <div className="flex items-center justify-between gap-2 text-xs text-[var(--star-text-muted)]">
+                <span>导星残差</span>
+                <span className="font-star-mono text-[var(--star-text)]">0.18″</span>
+              </div>
+              <div className="flex items-center justify-between gap-2 text-xs text-[var(--star-text-muted)]">
+                <span>信噪比</span>
+                <span className="font-star-mono text-[var(--star-text)]">32.4 dB</span>
+              </div>
+            </div>
+          }
         />
       </div>
     </Plate>
@@ -1857,6 +2156,7 @@ export function BentoShowcase() {
         </Plate>
 
         <Fig22TelemetryPlate />
+        <Fig23SpatialFoundationPlate />
       </div>
 
       <WarpDialog

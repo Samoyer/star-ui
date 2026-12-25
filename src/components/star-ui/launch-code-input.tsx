@@ -58,7 +58,6 @@ export function LaunchCodeInput({
   const autoId = useId();
   const field = useStarField();
   const { isReduced } = useStarMotion();
-  const inputRef = useRef<HTMLInputElement>(null);
   const slotsRowRef = useRef<HTMLDivElement>(null);
 
   const slotCount = Math.max(1, length);
@@ -331,7 +330,6 @@ export function LaunchCodeInput({
         >
         {/* Single real <input> transparently overlaid over visual slots */}
         <input
-          ref={inputRef}
           id={inputId}
           name={name}
           type="text"

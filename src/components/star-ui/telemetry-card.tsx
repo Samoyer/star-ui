@@ -3,6 +3,7 @@ import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { OdometerEpoch } from "./odometer-epoch";
 import { StarCard } from "./star-card";
+import { useStarMotion } from "./star-provider";
 
 export interface TelemetryCardProps {
   label: string;
@@ -45,6 +46,43 @@ function parseNumericTelemetryValue(raw: string): ParsedNumericValue | null {
   };
 }
 
+function GuidingStarMarker({
+  xPct,
+  yPct,
+  isReduced,
+}: {
+  xPct: number;
+  yPct: number;
+  isReduced: boolean;
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-1/2 forced-colors:hidden"
+      style={{ left: `${xPct}%`, top: `${yPct}%` }}
+    >
+      <span
+        className={cn("block h-4 w-4 rounded-full", !isReduced && "star-breathe")}
+        style={{
+          background:
+            "radial-gradient(circle, color-mix(in oklab, var(--star-spark) 42%, transparent) 0%, color-mix(in oklab, var(--star-accent) 22%, transparent) 46%, transparent 72%)",
+        }}
+      />
+      <svg
+        viewBox="-8 -8 16 16"
+        className="absolute inset-0 h-4 w-4 overflow-visible"
+        style={{ filter: "drop-shadow(0 0 4px var(--star-accent))" }}
+      >
+        <path
+          d="M 0 -5.5 L 1.05 -1.05 L 5.5 0 L 1.05 1.05 L 0 5.5 L -1.05 1.05 L -5.5 0 L -1.05 -1.05 Z"
+          fill="var(--star-spark)"
+        />
+        <circle cx={0} cy={0} r={1.25} fill="white" />
+      </svg>
+    </span>
+  );
+}
+
 export function TelemetryCard({
   label,
   value,
@@ -57,6 +95,7 @@ export function TelemetryCard({
   interactiveSparkline = false,
   className,
 }: TelemetryCardProps) {
+  const { isReduced } = useStarMotion();
   const gradId = useId();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const safeSeries = series.filter((v) => Number.isFinite(v));
@@ -136,7 +175,12 @@ export function TelemetryCard({
     : "";
 
   return (
-    <StarCard interactive orbitalBorder className={cn("flex flex-col gap-4", className)}>
+    <StarCard
+      interactive
+      orbitalBorder
+      padding="none"
+      className={cn("flex flex-col gap-4 p-[var(--star-panel-pad,20px)]", className)}
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-1">
           <p className="text-sm font-medium text-[var(--star-text-muted)]">{label}</p>
@@ -166,9 +210,9 @@ export function TelemetryCard({
             className={cn(
               "inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[13px] font-medium",
               trendDirection === "up" &&
-                "border-emerald-400/35 bg-emerald-400/10 text-emerald-200",
+                "border-[color-mix(in_oklab,var(--star-success)_38%,transparent)] bg-[color-mix(in_oklab,var(--star-success)_10%,transparent)] text-[var(--star-success)] forced-colors:border-[CanvasText] forced-colors:text-[CanvasText]",
               trendDirection === "down" &&
-                "border-rose-400/35 bg-rose-400/10 text-rose-200",
+                "border-[color-mix(in_oklab,var(--star-danger)_38%,transparent)] bg-[color-mix(in_oklab,var(--star-danger)_10%,transparent)] text-[var(--star-danger)] forced-colors:border-[CanvasText] forced-colors:text-[CanvasText]",
               trendDirection === "flat" &&
                 "border-[var(--star-border)] bg-[var(--star-surface)] text-[var(--star-text-muted)]",
             )}
@@ -221,6 +265,74 @@ export function TelemetryCard({
               </span>
             ) : null}
 
+            <div className="relative h-10 w-full">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 100 38"
+                preserveAspectRatio="none"
+                className="h-10 w-full overflow-visible"
+              >
+                <defs>
+                  <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="var(--star-accent)" stopOpacity="0.35" />
+                    <stop offset="100%" stopColor="var(--star-accent)" stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+                {areaPath ? (
+                  <>
+                    <path d={areaPath} fill={`url(#${gradId})`} />
+                    <path
+                      d={linePath}
+                      fill="none"
+                      stroke="var(--star-accent)"
+                      strokeWidth="1.6"
+                      pathLength={100}
+                      strokeDasharray={isReduced ? undefined : "100"}
+                      vectorEffect="non-scaling-stroke"
+                      className={
+                        !isReduced
+                          ? "star-line-draw forced-colors:stroke-[Highlight]"
+                          : "forced-colors:stroke-[Highlight]"
+                      }
+                    />
+                  </>
+                ) : null}
+                {activePoint ? (
+                  <>
+                    <line
+                      x1={activePoint.x}
+                      y1={0}
+                      x2={activePoint.x}
+                      y2={38}
+                      stroke="var(--star-border-strong)"
+                      strokeWidth="1"
+                      strokeDasharray="2 2"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                    <circle
+                      cx={activePoint.x}
+                      cy={activePoint.y}
+                      r="3.2"
+                      fill="var(--star-spark)"
+                      stroke="var(--star-accent)"
+                      strokeWidth="1.2"
+                      vectorEffect="non-scaling-stroke"
+                      style={{ filter: "drop-shadow(0 0 6px var(--star-accent))" }}
+                    />
+                  </>
+                ) : null}
+              </svg>
+              {!activePoint && points.length > 0 ? (
+                <GuidingStarMarker
+                  xPct={points[points.length - 1].x}
+                  yPct={(points[points.length - 1].y / 38) * 100}
+                  isReduced={isReduced}
+                />
+              ) : null}
+            </div>
+          </div>
+        ) : (
+          <div className="relative h-10 w-full">
             <svg
               aria-hidden="true"
               viewBox="0 0 100 38"
@@ -241,79 +353,26 @@ export function TelemetryCard({
                     fill="none"
                     stroke="var(--star-accent)"
                     strokeWidth="1.6"
+                    pathLength={100}
+                    strokeDasharray={isReduced ? undefined : "100"}
                     vectorEffect="non-scaling-stroke"
+                    className={
+                      !isReduced
+                        ? "star-line-draw forced-colors:stroke-[Highlight]"
+                        : "forced-colors:stroke-[Highlight]"
+                    }
                   />
                 </>
-              ) : null}
-              {activePoint ? (
-                <>
-                  <line
-                    x1={activePoint.x}
-                    y1={0}
-                    x2={activePoint.x}
-                    y2={38}
-                    stroke="var(--star-border-strong)"
-                    strokeWidth="1"
-                    strokeDasharray="2 2"
-                    vectorEffect="non-scaling-stroke"
-                  />
-                  <circle
-                    cx={activePoint.x}
-                    cy={activePoint.y}
-                    r="3.2"
-                    fill="var(--star-spark)"
-                    stroke="var(--star-accent)"
-                    strokeWidth="1.2"
-                    vectorEffect="non-scaling-stroke"
-                    style={{ filter: "drop-shadow(0 0 6px var(--star-accent))" }}
-                  />
-                </>
-              ) : points.length > 0 ? (
-                <circle
-                  cx={points[points.length - 1].x}
-                  cy={points[points.length - 1].y}
-                  r="2.4"
-                  fill="var(--star-spark)"
-                  style={{ filter: "drop-shadow(0 0 6px var(--star-accent))" }}
-                />
               ) : null}
             </svg>
-          </div>
-        ) : (
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 100 38"
-            preserveAspectRatio="none"
-            className="h-10 w-full overflow-visible"
-          >
-            <defs>
-              <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--star-accent)" stopOpacity="0.35" />
-                <stop offset="100%" stopColor="var(--star-accent)" stopOpacity="0" />
-              </linearGradient>
-            </defs>
-            {areaPath ? (
-              <>
-                <path d={areaPath} fill={`url(#${gradId})`} />
-                <path
-                  d={linePath}
-                  fill="none"
-                  stroke="var(--star-accent)"
-                  strokeWidth="1.6"
-                  vectorEffect="non-scaling-stroke"
-                />
-              </>
-            ) : null}
             {points.length > 0 ? (
-              <circle
-                cx={points[points.length - 1].x}
-                cy={points[points.length - 1].y}
-                r="2.4"
-                fill="var(--star-spark)"
-                style={{ filter: "drop-shadow(0 0 6px var(--star-accent))" }}
+              <GuidingStarMarker
+                xPct={points[points.length - 1].x}
+                yPct={(points[points.length - 1].y / 38) * 100}
+                isReduced={isReduced}
               />
             ) : null}
-          </svg>
+          </div>
         )
       ) : null}
 

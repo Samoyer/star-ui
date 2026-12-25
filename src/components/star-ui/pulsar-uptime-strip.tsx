@@ -172,7 +172,7 @@ function DayBarVisual({ status, active }: { status: UptimeDayStatus; active: boo
         <span
           aria-hidden="true"
           className={cn(
-            "block w-full rounded-[2px] transition-[opacity,transform] duration-150",
+            "block w-full rounded-[2px] transition-[opacity,transform,box-shadow] duration-150",
             "h-7",
             active ? "opacity-100" : "opacity-85 group-hover/bar:opacity-100",
             "forced-colors:border forced-colors:border-[CanvasText] forced-colors:bg-[Highlight]",
@@ -180,6 +180,9 @@ function DayBarVisual({ status, active }: { status: UptimeDayStatus; active: boo
           style={{
             background:
               "linear-gradient(180deg, color-mix(in oklab, var(--star-success) 96%, white 4%), color-mix(in oklab, var(--star-success) 72%, transparent))",
+            boxShadow: active
+              ? "0 -2px 8px color-mix(in oklab, var(--star-success) 55%, transparent)"
+              : undefined,
           }}
         />
       );
@@ -196,17 +199,25 @@ function DayBarVisual({ status, active }: { status: UptimeDayStatus; active: boo
               "block h-[3px] w-full max-w-[6px] rounded-full forced-colors:bg-[CanvasText]",
               active ? "opacity-100" : "opacity-90",
             )}
-            style={{ backgroundColor: "var(--star-warning)" }}
+            style={{
+              backgroundColor: "var(--star-warning)",
+              boxShadow: active
+                ? "0 -1px 6px color-mix(in oklab, var(--star-warning) 60%, transparent)"
+                : undefined,
+            }}
           />
           <span
             className={cn(
-              "block h-5 w-full rounded-[2px] transition-opacity duration-150",
+              "block h-5 w-full rounded-[2px] transition-[opacity,box-shadow] duration-150",
               active ? "opacity-100" : "opacity-88",
               "forced-colors:border forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]",
             )}
             style={{
               background:
                 "linear-gradient(180deg, var(--star-warning), color-mix(in oklab, var(--star-warning) 68%, transparent))",
+              boxShadow: active
+                ? "0 -2px 8px color-mix(in oklab, var(--star-warning) 48%, transparent)"
+                : undefined,
             }}
           />
         </span>
@@ -228,6 +239,9 @@ function DayBarVisual({ status, active }: { status: UptimeDayStatus; active: boo
             style={{
               background:
                 "linear-gradient(180deg, var(--star-danger), color-mix(in oklab, var(--star-danger) 78%, transparent))",
+              boxShadow: active
+                ? "0 -2px 8px color-mix(in oklab, var(--star-danger) 55%, transparent)"
+                : undefined,
             }}
           />
           <span
@@ -249,13 +263,16 @@ function DayBarVisual({ status, active }: { status: UptimeDayStatus; active: boo
         <span
           aria-hidden="true"
           className={cn(
-            "block h-[18px] w-full rounded-[2px] transition-opacity duration-150",
+            "block h-[18px] w-full rounded-[2px] transition-[opacity,box-shadow] duration-150",
             active ? "opacity-100" : "opacity-85",
             "forced-colors:border forced-colors:border-dashed forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]",
           )}
           style={{
             backgroundImage:
               "repeating-linear-gradient(-45deg, color-mix(in oklab, var(--star-accent-2) 86%, transparent) 0px, color-mix(in oklab, var(--star-accent-2) 86%, transparent) 2px, color-mix(in oklab, var(--star-accent-2) 26%, transparent) 2px, color-mix(in oklab, var(--star-accent-2) 26%, transparent) 4px)",
+            boxShadow: active
+              ? "0 -2px 8px color-mix(in oklab, var(--star-accent-2) 55%, transparent)"
+              : undefined,
           }}
         />
       );
@@ -433,6 +450,10 @@ export function PulsarUptimeStrip({
       >
         {days.map((entry, index) => {
           const isActive = activeTooltipIndex === index;
+          const isNeighbor =
+            !isReduced &&
+            activeTooltipIndex !== null &&
+            Math.abs(index - activeTooltipIndex) === 1;
           const isTabTarget = index === safeRovingIndex;
           return (
             <button
@@ -460,7 +481,8 @@ export function PulsarUptimeStrip({
               className={cn(
                 "group/bar relative flex h-full min-w-0 flex-1 cursor-pointer items-end rounded-[2px] p-0 outline-none",
                 !isReduced && "transition-transform duration-150 ease-[var(--star-ease)]",
-                !isReduced && isActive && "-translate-y-[1.5px]",
+                !isReduced && isActive && "-translate-y-[2.5px]",
+                !isReduced && isNeighbor && "-translate-y-[1px]",
                 "focus-visible:ring-1 focus-visible:ring-[var(--star-accent)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--star-bg)]",
                 "forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-[Highlight]",
               )}

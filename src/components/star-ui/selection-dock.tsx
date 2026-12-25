@@ -50,13 +50,22 @@ export function SelectionDock({
         ? "pointer-events-none sticky bottom-4 z-30 flex justify-center px-2"
         : "flex justify-center";
 
+  const wrapperStyle: React.CSSProperties | undefined =
+    position === "fixed"
+      ? {
+          bottom: "max(1.5rem, calc(1rem + var(--star-safe-bottom)))",
+          paddingLeft: "max(1rem, var(--star-safe-left))",
+          paddingRight: "max(1rem, var(--star-safe-right))",
+        }
+      : undefined;
+
   return (
     <>
       <span role="status" aria-live="polite" aria-atomic="true" className="sr-only">
         {liveMessage}
       </span>
 
-      <div className={cn(wrapperClass, position === "inline" && className)}>
+      <div className={cn(wrapperClass, position === "inline" && className)} style={wrapperStyle}>
         <AnimatePresence>
           {count > 0 ? (
             <motion.div

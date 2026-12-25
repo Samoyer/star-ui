@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import { AlertCircle, Minus, Plus } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useStarField } from "./star-form-field";
+import { useStarMotion } from "./star-provider";
 
 export interface VernierNumberInputProps {
   value?: number;
@@ -90,6 +91,7 @@ export function VernierNumberInput({
 }: VernierNumberInputProps) {
   const autoId = useId();
   const field = useStarField();
+  const { isReduced } = useStarMotion();
   const effectiveShiftStep = shiftStep ?? step * 10;
   const effectivePrecision = precision !== undefined ? Math.max(0, Math.floor(precision)) : inferPrecision(step);
 
@@ -101,6 +103,17 @@ export function VernierNumberInput({
   const [draft, setDraft] = useState<string>(() => formatNumber(currentValue, effectivePrecision));
   const [isFocused, setIsFocused] = useState(false);
   const [isScrubbing, setIsScrubbing] = useState(false);
+  const [stepPulseKey, setStepPulseKey] = useState(0);
+  const [isStepPulsing, setIsStepPulsing] = useState(false);
+  const stepPulseTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (stepPulseTimerRef.current !== null) {
+        window.clearTimeout(stepPulseTimerRef.current);
+      }
+    };
+  }, []);
 
   const scrubStateRef = useRef<{
     active: boolean;
@@ -155,9 +168,21 @@ export function VernierNumberInput({
         : min !== undefined
           ? min
           : 0;
+      const next = clampAndRound(base + delta, min, max, effectivePrecision);
       commitNumber(base + delta);
+      if (!isReduced && next !== currentValue) {
+        setStepPulseKey((k) => k + 1);
+        setIsStepPulsing(true);
+        if (stepPulseTimerRef.current !== null) {
+          window.clearTimeout(stepPulseTimerRef.current);
+        }
+        stepPulseTimerRef.current = window.setTimeout(() => {
+          setIsStepPulsing(false);
+          stepPulseTimerRef.current = null;
+        }, 210);
+      }
     },
-    [commitNumber, currentValue, min, resolvedDisabled],
+    [commitNumber, currentValue, effectivePrecision, isReduced, max, min, resolvedDisabled],
   );
 
   const commitDraft = () => {
@@ -260,6 +285,10 @@ export function VernierNumberInput({
 
   const atMin = min !== undefined && currentValue !== undefined && currentValue <= min;
   const atMax = max !== undefined && currentValue !== undefined && currentValue >= max;
+  const tickOffsetPx =
+    currentValue !== undefined && Number.isFinite(currentValue)
+      ? -((currentValue / Math.max(0.001, step)) * 4) % 8
+      : 0;
 
   return (
     <div className={cn("flex w-full flex-col gap-1.5", className)}>
@@ -291,7 +320,12 @@ export function VernierNumberInput({
           aria-label="减少"
           disabled={resolvedDisabled || atMin}
           onClick={() => applyDelta(-step)}
-          className="inline-flex w-9 shrink-0 cursor-pointer items-center justify-center border-r border-[var(--star-hairline)] text-[var(--star-text-muted)] transition-colors hover:bg-[color-mix(in_oklab,var(--star-accent)_10%,transparent)] hover:text-[var(--star-text)] disabled:cursor-not-allowed disabled:opacity-40"
+          className={cn(
+            "inline-flex w-9 shrink-0 cursor-pointer items-center justify-center border-r border-[var(--star-hairline)] text-[var(--star-text-muted)] hover:bg-[color-mix(in_oklab,var(--star-accent)_10%,transparent)] hover:text-[var(--star-text)] disabled:cursor-not-allowed disabled:opacity-40",
+            isReduced
+              ? "transition-colors"
+              : "transition-[color,background-color,transform] duration-150 active:scale-90 disabled:active:scale-100",
+          )}
         >
           <Minus className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
@@ -339,8 +373,18 @@ export function VernierNumberInput({
             }}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={handleKeyDown}
-            className="font-star-mono min-w-0 flex-1 bg-transparent text-center text-sm text-[var(--star-text)] placeholder:text-[color-mix(in_oklab,var(--star-text-muted)_75%,transparent)] focus:outline-none disabled:cursor-not-allowed"
+            className={cn(
+              "font-star-mono min-w-0 flex-1 bg-transparent text-center text-sm text-[var(--star-text)] placeholder:text-[color-mix(in_oklab,var(--star-text-muted)_75%,transparent)] focus:outline-none disabled:cursor-not-allowed",
+              isStepPulsing && !isReduced && "star-step-pop",
+            )}
           />
+          {isStepPulsing && stepPulseKey > 0 && !isReduced ? (
+            <span
+              key={stepPulseKey}
+              aria-hidden="true"
+              className="star-step-pop pointer-events-none absolute inset-x-1.5 inset-y-1.5 rounded-[calc(var(--star-radius-control)-3px)] bg-[color-mix(in_oklab,var(--star-accent)_12%,transparent)] forced-colors:hidden"
+            />
+          ) : null}
 
           {suffix ? (
             <span
@@ -368,16 +412,20 @@ export function VernierNumberInput({
             onPointerUp={handleScrubPointerEnd}
             onPointerCancel={handleScrubPointerEnd}
             className={cn(
-              "absolute inset-x-1 bottom-0 h-1.5 transition-opacity duration-200",
+              "absolute inset-x-1 bottom-0 h-1.5 forced-colors:hidden",
+              isReduced || isScrubbing
+                ? "transition-opacity duration-200"
+                : "transition-[opacity,background-position] duration-200 ease-[var(--star-ease)]",
               canScrub ? "cursor-ew-resize touch-none" : "pointer-events-none",
               isFocused || isScrubbing ? "opacity-90" : "opacity-35 group-hover:opacity-60",
             )}
             style={{
               backgroundImage:
                 "repeating-linear-gradient(to right, currentColor 0px, currentColor 1px, transparent 1px, transparent 8px)",
-              backgroundSize: "100% 4px",
-              backgroundRepeat: "no-repeat",
-              backgroundPosition: "bottom",
+              backgroundSize: "8px 4px",
+              backgroundRepeat: "repeat-x",
+              backgroundPositionX: `${tickOffsetPx}px`,
+              backgroundPositionY: "bottom",
               color: isInvalid
                 ? "var(--star-danger)"
                 : isFocused || isScrubbing
@@ -393,7 +441,12 @@ export function VernierNumberInput({
           aria-label="增加"
           disabled={resolvedDisabled || atMax}
           onClick={() => applyDelta(step)}
-          className="inline-flex w-9 shrink-0 cursor-pointer items-center justify-center border-l border-[var(--star-hairline)] text-[var(--star-text-muted)] transition-colors hover:bg-[color-mix(in_oklab,var(--star-accent)_10%,transparent)] hover:text-[var(--star-text)] disabled:cursor-not-allowed disabled:opacity-40"
+          className={cn(
+            "inline-flex w-9 shrink-0 cursor-pointer items-center justify-center border-l border-[var(--star-hairline)] text-[var(--star-text-muted)] hover:bg-[color-mix(in_oklab,var(--star-accent)_10%,transparent)] hover:text-[var(--star-text)] disabled:cursor-not-allowed disabled:opacity-40",
+            isReduced
+              ? "transition-colors"
+              : "transition-[color,background-color,transform] duration-150 active:scale-90 disabled:active:scale-100",
+          )}
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
@@ -401,9 +454,13 @@ export function VernierNumberInput({
 
       {error ? (
         <p
+          key={error}
           id={ownDescId}
           role="alert"
-          className="flex items-center gap-1.5 text-[13px] text-[var(--star-danger)]"
+          className={cn(
+            "flex items-center gap-1.5 text-[13px] text-[var(--star-danger)]",
+            !isReduced && "star-alert-shake",
+          )}
         >
           <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{error}</span>

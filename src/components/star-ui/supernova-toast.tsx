@@ -409,7 +409,6 @@ export function StarToastProvider({
     >
       {children}
       {/* Persistent fallback live region for browsers without ariaNotify() */}
-      <p className="sr-only">星域通知播报</p>
       <div aria-live="polite" aria-atomic="true" className="sr-only">
         {announcement}
       </div>
@@ -552,12 +551,12 @@ function ToastCard({
 }
 
 const POSITION_STYLES: Record<StarToastPosition, React.CSSProperties> = {
-  "top-left": { inset: "1rem auto auto 1rem" },
-  "top-center": { inset: "1rem auto auto 50%", transform: "translateX(-50%)" },
-  "top-right": { inset: "1rem 1rem auto auto" },
-  "bottom-left": { inset: "auto auto 1rem 1rem" },
-  "bottom-center": { inset: "auto auto 1rem 50%", transform: "translateX(-50%)" },
-  "bottom-right": { inset: "auto 1rem 1rem auto" },
+  "top-left": { inset: "calc(1rem + var(--star-safe-top)) auto auto calc(1rem + var(--star-safe-left))" },
+  "top-center": { inset: "calc(1rem + var(--star-safe-top)) auto auto 50%", transform: "translateX(-50%)" },
+  "top-right": { inset: "calc(1rem + var(--star-safe-top)) calc(1rem + var(--star-safe-right)) auto auto" },
+  "bottom-left": { inset: "auto auto calc(1rem + var(--star-safe-bottom)) calc(1rem + var(--star-safe-left))" },
+  "bottom-center": { inset: "auto auto calc(1rem + var(--star-safe-bottom)) 50%", transform: "translateX(-50%)" },
+  "bottom-right": { inset: "auto calc(1rem + var(--star-safe-right)) calc(1rem + var(--star-safe-bottom)) auto" },
 };
 
 export interface SupernovaToasterProps {

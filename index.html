@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="zh-CN" data-star-theme="deep-space" data-star-motion="standard" data-star-surface="glass">
+<html lang="zh-CN" data-star-theme="deep-space" data-star-motion="standard" data-star-surface="glass" data-star-density="standard">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Star UI · 星域动效组件库</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -15,9 +15,11 @@
         var validThemes = { "deep-space": 1, observatory: 1, nebula: 1, orbital: 1 };
         var validMotions = { standard: 1, vivid: 1, reduced: 1 };
         var validSurfaces = { void: 1, glass: 1, plate: 1 };
+        var validDensities = { compact: 1, standard: 1, relaxed: 1 };
         var theme = "deep-space";
         var motion = "standard";
         var surface = "glass";
+        var density = "standard";
         try {
           var raw = localStorage.getItem("star-ui:prefs:v1");
           if (raw) {
@@ -25,6 +27,7 @@
             if (parsed && validThemes[parsed.theme]) theme = parsed.theme;
             if (parsed && validMotions[parsed.motionLevel]) motion = parsed.motionLevel;
             if (parsed && validSurfaces[parsed.surface]) surface = parsed.surface;
+            if (parsed && validDensities[parsed.density]) density = parsed.density;
           } else if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
             motion = "reduced";
           }
@@ -32,6 +35,7 @@
         document.documentElement.setAttribute("data-star-theme", theme);
         document.documentElement.setAttribute("data-star-motion", motion);
         document.documentElement.setAttribute("data-star-surface", surface);
+        document.documentElement.setAttribute("data-star-density", density);
       })();
     </script>
   </head>

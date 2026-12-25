@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { AlertCircle } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { cn } from "@/lib/cn";
 import { OrbitalLayer, useOrbitalFloating } from "@/lib/orbital-floating";
 import { StarBadge, type StarBadgeTone } from "./star-badge";
@@ -260,6 +261,7 @@ export function OrbitalMention({
 }: OrbitalMentionProps) {
   const autoId = useId();
   const listboxId = useId();
+  const highlightLayoutId = useId();
   const field = useStarField();
   const { isReduced } = useStarMotion();
 
@@ -302,6 +304,11 @@ export function OrbitalMention({
   const isDismissed =
     dismissedAt !== null && activeMatch !== null && activeMatch.start === dismissedAt;
   const menuOpen = Boolean(activeMatch && !isDismissed && filteredOptions.length > 0);
+  const [present, setPresent] = useState(menuOpen);
+
+  useEffect(() => {
+    if (menuOpen) setPresent(true);
+  }, [menuOpen]);
 
   const parsedMentions = useMemo(
     () => parseMentions(textValue, triggers),
@@ -560,79 +567,110 @@ export function OrbitalMention({
       </div>
 
       <OrbitalLayer
-        open={menuOpen}
+        open={menuOpen || present}
         floatingRef={floating.setFloatingRef}
         resolvedSide={floating.resolvedSide}
         style={floating.floatingStyle}
         dataState={menuOpen ? "open" : "closed"}
       >
-        <div
-          id={listboxId}
-          role="listbox"
-          aria-label={activeMatch?.trigger.label ?? "提及候选列表"}
-          className="relative max-h-60 w-[min(18rem,calc(100vw-16px))] overflow-y-auto rounded-[var(--star-radius)] border border-[var(--star-border-strong)] bg-[color-mix(in_oklab,var(--star-surface-elevated)_96%,black_4%)] p-1.5 text-sm text-[var(--star-text)] shadow-[0_20px_54px_-16px_rgba(0,0,0,0.82),0_0_0_1px_color-mix(in_oklab,var(--star-accent)_12%,transparent)] backdrop-blur-xl"
+        <AnimatePresence
+          onExitComplete={() => {
+            if (!menuOpen) setPresent(false);
+          }}
         >
-          {activeMatch?.trigger.label ? (
-            <div className="px-2 py-1 text-[11px] font-medium tracking-wide text-[var(--star-text-faint)]">
-              {activeMatch.trigger.label}
-            </div>
-          ) : null}
-          {filteredOptions.map((option, idx) => {
-            const isActive = idx === activeIndex;
-            const tone: StarBadgeTone = option.tone ?? "accent";
-            const initials = (option.avatarText ?? option.label.slice(0, 1)).toUpperCase();
-            return (
-              <div
-                key={`${activeMatch?.trigger.char}-${option.id}`}
-                ref={(el) => {
-                  optionRefs.current[idx] = el;
-                }}
-                id={getOptionId(idx)}
-                role="option"
-                aria-selected={isActive}
-                aria-disabled={option.disabled || undefined}
-                onMouseEnter={() => {
-                  if (!option.disabled) setActiveIndex(idx);
-                }}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                }}
-                onClick={() => insertOption(option)}
-                className={cn(
-                  "flex cursor-pointer items-center gap-2.5 rounded-[calc(var(--star-radius-control)-2px)] px-2 py-1.5 select-none",
-                  isActive
-                    ? "bg-[color-mix(in_oklab,var(--star-accent)_18%,transparent)] text-[var(--star-text)] forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]"
-                    : "text-[var(--star-text-muted)] hover:bg-[color-mix(in_oklab,var(--star-text)_6%,transparent)]",
-                  option.disabled && "cursor-not-allowed opacity-45",
-                )}
-              >
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[11px] font-semibold",
-                    AVATAR_TONE_CLASSES[tone],
-                  )}
-                >
-                  {initials}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-[13px] font-medium text-[var(--star-text)]">
-                    {option.label}
-                  </div>
-                  <div className="font-star-mono truncate text-[11px] text-[var(--star-text-faint)]">
-                    {activeMatch?.trigger.char}
-                    {option.handle}
-                  </div>
+          {menuOpen ? (
+            <motion.div
+              key="orbital-mention-listbox"
+              id={listboxId}
+              role="listbox"
+              aria-label={activeMatch?.trigger.label ?? "提及候选列表"}
+              initial={isReduced ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={
+                isReduced
+                  ? { opacity: 0, pointerEvents: "none", transition: { duration: 0 } }
+                  : { opacity: 0, y: -6, scale: 0.98, pointerEvents: "none", transition: { duration: 0.14 } }
+              }
+              transition={
+                isReduced
+                  ? { duration: 0 }
+                  : { duration: 0.16, ease: [0.22, 1, 0.36, 1] }
+              }
+              className="relative max-h-60 w-[min(18rem,calc(100vw-16px))] overflow-y-auto rounded-[var(--star-radius)] border border-[var(--star-border-strong)] bg-[color-mix(in_oklab,var(--star-surface-elevated)_96%,black_4%)] p-1.5 text-sm text-[var(--star-text)] shadow-[0_20px_54px_-16px_rgba(0,0,0,0.82),0_0_0_1px_color-mix(in_oklab,var(--star-accent)_12%,transparent)] backdrop-blur-xl"
+            >
+              {activeMatch?.trigger.label ? (
+                <div className="px-2 py-1 text-[11px] font-medium tracking-wide text-[var(--star-text-faint)]">
+                  {activeMatch.trigger.label}
                 </div>
-                {option.meta ? (
-                  <span className="font-star-mono shrink-0 text-[11px] text-[var(--star-text-faint)]">
-                    {option.meta}
-                  </span>
-                ) : null}
-              </div>
-            );
-          })}
-        </div>
+              ) : null}
+              {filteredOptions.map((option, idx) => {
+                const isActive = idx === activeIndex;
+                const tone: StarBadgeTone = option.tone ?? "accent";
+                const initials = (option.avatarText ?? option.label.slice(0, 1)).toUpperCase();
+                return (
+                  <div
+                    key={`${activeMatch?.trigger.char}-${option.id}`}
+                    ref={(el) => {
+                      optionRefs.current[idx] = el;
+                    }}
+                    id={getOptionId(idx)}
+                    role="option"
+                    aria-selected={isActive}
+                    aria-disabled={option.disabled || undefined}
+                    onMouseEnter={() => {
+                      if (!option.disabled) setActiveIndex(idx);
+                    }}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                    }}
+                    onClick={() => insertOption(option)}
+                    className={cn(
+                      "relative flex cursor-pointer items-center gap-2.5 rounded-[calc(var(--star-radius-control)-2px)] px-2 py-1.5 select-none",
+                      isActive
+                        ? isReduced
+                          ? "bg-[color-mix(in_oklab,var(--star-accent)_18%,transparent)] text-[var(--star-text)] forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]"
+                          : "text-[var(--star-text)] forced-colors:text-[HighlightText]"
+                        : "text-[var(--star-text-muted)] hover:bg-[color-mix(in_oklab,var(--star-text)_6%,transparent)]",
+                      option.disabled && "cursor-not-allowed opacity-45",
+                    )}
+                  >
+                    {isActive && !isReduced ? (
+                      <motion.span
+                        layoutId={highlightLayoutId}
+                        aria-hidden="true"
+                        transition={{ type: "spring", stiffness: 500, damping: 36 }}
+                        className="pointer-events-none absolute inset-0 rounded-[calc(var(--star-radius-control)-2px)] bg-[color-mix(in_oklab,var(--star-accent)_18%,transparent)] forced-colors:bg-[Highlight]"
+                      />
+                    ) : null}
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "relative z-10 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[11px] font-semibold",
+                        AVATAR_TONE_CLASSES[tone],
+                      )}
+                    >
+                      {initials}
+                    </span>
+                    <div className="relative z-10 min-w-0 flex-1">
+                      <div className="truncate text-[13px] font-medium text-[var(--star-text)]">
+                        {option.label}
+                      </div>
+                      <div className="font-star-mono truncate text-[11px] text-[var(--star-text-faint)]">
+                        {activeMatch?.trigger.char}
+                        {option.handle}
+                      </div>
+                    </div>
+                    {option.meta ? (
+                      <span className="font-star-mono relative z-10 shrink-0 text-[11px] text-[var(--star-text-faint)]">
+                        {option.meta}
+                      </span>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
       </OrbitalLayer>
 
       {showMentionsStrip && parsedMentions.length > 0 ? (
@@ -640,25 +678,44 @@ export function OrbitalMention({
           className="flex min-w-0 flex-wrap items-center gap-1.5"
           aria-label="已引用标记"
         >
-          {parsedMentions.map((entry) => {
-            const trig = triggers.find((t) => t.char === entry.trigger);
-            const opt = trig?.options.find((o) => o.id === entry.id);
-            const tone: StarBadgeTone = opt?.tone ?? "accent";
-            return (
-              <StarBadge
-                key={`${entry.trigger}:${entry.id}`}
-                size="sm"
-                variant="coordinate"
-                tone={tone}
-                removable={!resolvedDisabled}
-                removeLabel={`移除 ${entry.trigger}${entry.handle}`}
-                onRemove={() => removeMention(entry)}
-              >
-                {entry.trigger}
-                {entry.handle}
-              </StarBadge>
-            );
-          })}
+          <AnimatePresence initial={false}>
+            {parsedMentions.map((entry) => {
+              const trig = triggers.find((t) => t.char === entry.trigger);
+              const opt = trig?.options.find((o) => o.id === entry.id);
+              const tone: StarBadgeTone = opt?.tone ?? "accent";
+              return (
+                <motion.span
+                  key={`${entry.trigger}:${entry.id}`}
+                  layout={!isReduced}
+                  initial={isReduced ? false : { opacity: 0, scale: 0.86 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={
+                    isReduced
+                      ? { opacity: 0, pointerEvents: "none", transition: { duration: 0 } }
+                      : { opacity: 0, scale: 0.85, pointerEvents: "none", transition: { duration: 0.14 } }
+                  }
+                  transition={
+                    isReduced
+                      ? { duration: 0 }
+                      : { type: "spring", stiffness: 460, damping: 28 }
+                  }
+                  className="inline-flex"
+                >
+                  <StarBadge
+                    size="sm"
+                    variant="coordinate"
+                    tone={tone}
+                    removable={!resolvedDisabled}
+                    removeLabel={`移除 ${entry.trigger}${entry.handle}`}
+                    onRemove={() => removeMention(entry)}
+                  >
+                    {entry.trigger}
+                    {entry.handle}
+                  </StarBadge>
+                </motion.span>
+              );
+            })}
+          </AnimatePresence>
         </div>
       ) : null}
 

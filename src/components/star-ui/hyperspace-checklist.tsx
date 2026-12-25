@@ -1,4 +1,4 @@
-import { useCallback, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { SpectralBar } from "./spectral-bar";
@@ -30,6 +30,17 @@ export function HyperspaceChecklist({
   const { isReduced, isVivid } = useStarMotion();
   const baseId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const [internalChecked, setInternalChecked] = useState<Record<string, boolean>>({});
+  const [burst, setBurst] = useState<{ id: string; key: number } | null>(null);
+  const burstKeyRef = useRef(0);
+  const burstTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (burstTimerRef.current !== null) {
+        window.clearTimeout(burstTimerRef.current);
+      }
+    };
+  }, []);
 
   const isItemChecked = useCallback(
     (item: HyperspaceTask) => {
@@ -45,22 +56,42 @@ export function HyperspaceChecklist({
       if (item.checked === undefined) {
         setInternalChecked((prev) => ({ ...prev, [item.id]: nextChecked }));
       }
+      if (nextChecked && !isReduced) {
+        burstKeyRef.current += 1;
+        const nextKey = burstKeyRef.current;
+        if (burstTimerRef.current !== null) {
+          window.clearTimeout(burstTimerRef.current);
+        }
+        setBurst({ id: item.id, key: nextKey });
+        burstTimerRef.current = window.setTimeout(() => {
+          setBurst((prev) => (prev && prev.key === nextKey ? null : prev));
+          burstTimerRef.current = null;
+        }, 460);
+      }
       onToggle?.(item.id, nextChecked);
     },
-    [onToggle],
+    [isReduced, onToggle],
   );
 
   const totalCount = items.length;
   const completedCount = items.reduce((acc, item) => acc + (isItemChecked(item) ? 1 : 0), 0);
+  const allComplete = totalCount > 0 && completedCount === totalCount;
 
   return (
     <div
+      data-all-complete={allComplete ? "true" : undefined}
       className={cn(
-        "flex w-full flex-col gap-4 rounded-[var(--star-radius)] border border-[var(--star-border)] bg-[var(--star-plate)] p-5",
+        "relative flex w-full flex-col gap-4 overflow-hidden rounded-[var(--star-radius)] border border-[var(--star-border)] bg-[var(--star-plate)] p-5",
         "forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:text-[CanvasText]",
         className,
       )}
     >
+      {allComplete && !isReduced ? (
+        <span
+          aria-hidden="true"
+          className="star-shimmer-rail pointer-events-none absolute inset-x-0 top-0 h-px forced-colors:hidden"
+        />
+      ) : null}
       {title || showProgress ? (
         <div className="flex flex-col gap-2.5">
           {title ? (
@@ -89,6 +120,7 @@ export function HyperspaceChecklist({
       <ul className="flex flex-col divide-y divide-[var(--star-hairline)]">
         {items.map((item) => {
           const checked = isItemChecked(item);
+          const isBursting = !isReduced && burst !== null && burst.id === item.id;
           const inputId = `hyperspace-task-${baseId}-${item.id.replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
           return (
@@ -96,13 +128,45 @@ export function HyperspaceChecklist({
               <label
                 htmlFor={inputId}
                 className={cn(
-                  "group flex items-start gap-3 rounded-[var(--star-radius-control)] px-2 py-1.5 transition-colors",
+                  "group relative flex items-start gap-3 overflow-hidden rounded-[var(--star-radius-control)] px-2 py-1.5 transition-colors",
                   item.disabled
                     ? "cursor-not-allowed opacity-50"
                     : "cursor-pointer hover:bg-[var(--star-surface)]",
                 )}
               >
+                {isBursting && burst ? (
+                  <span
+                    key={`sheen-${burst.key}`}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 rounded-[var(--star-radius-control)] forced-colors:hidden"
+                    style={{
+                      background:
+                        "linear-gradient(90deg, color-mix(in oklab, var(--star-accent) 18%, transparent) 0%, color-mix(in oklab, var(--star-spark) 10%, transparent) 45%, transparent 100%)",
+                      opacity: isVivid ? 0.95 : 0.72,
+                    }}
+                  />
+                ) : null}
                 <span className="relative mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center">
+                  {isBursting && burst ? (
+                    <span
+                      key={burst.key}
+                      aria-hidden="true"
+                      onAnimationEnd={() => {
+                        const endedKey = burst.key;
+                        if (burstTimerRef.current !== null) {
+                          window.clearTimeout(burstTimerRef.current);
+                          burstTimerRef.current = null;
+                        }
+                        setBurst((prev) => (prev && prev.key === endedKey ? null : prev));
+                      }}
+                      className="star-flare-burst pointer-events-none absolute -inset-1.5 rounded-full forced-colors:hidden"
+                      style={{
+                        border: "1.5px solid color-mix(in oklab, var(--star-spark) 80%, var(--star-accent))",
+                        background:
+                          "radial-gradient(circle, color-mix(in oklab, var(--star-accent) 40%, transparent) 0%, transparent 72%)",
+                      }}
+                    />
+                  ) : null}
                   <input
                     id={inputId}
                     type="checkbox"

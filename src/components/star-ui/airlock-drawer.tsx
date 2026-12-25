@@ -129,8 +129,25 @@ export function AirlockDrawer({
 
   const sizeStyle: React.CSSProperties =
     side === "bottom"
-      ? { maxHeight: BOTTOM_MAX_HEIGHTS[size] }
-      : { width: HORIZONTAL_SIZES[size] };
+      ? {
+          maxHeight: BOTTOM_MAX_HEIGHTS[size],
+          paddingBottom: "var(--star-safe-bottom)",
+          paddingLeft: "var(--star-safe-left)",
+          paddingRight: "var(--star-safe-right)",
+        }
+      : side === "left"
+        ? {
+            width: HORIZONTAL_SIZES[size],
+            paddingTop: "var(--star-safe-top)",
+            paddingBottom: "var(--star-safe-bottom)",
+            paddingLeft: "var(--star-safe-left)",
+          }
+        : {
+            width: HORIZONTAL_SIZES[size],
+            paddingTop: "var(--star-safe-top)",
+            paddingBottom: "var(--star-safe-bottom)",
+            paddingRight: "var(--star-safe-right)",
+          };
 
   const edgeHairlineClass =
     side === "right"

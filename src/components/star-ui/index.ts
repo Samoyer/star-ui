@@ -1,5 +1,6 @@
-// Star UI Barrel Export — all 121 component modules + orbital floating layer utilities
+// Star UI Barrel Export — all 124 component modules + orbital floating & breakpoint utilities
 export * from "@/lib/orbital-floating";
+export * from "@/lib/star-breakpoints";
 
 export * from "./airlock-drawer";
 export * from "./ascend-beacon";
@@ -53,6 +54,7 @@ export * from "./mission-result";
 export * from "./nebula-backdrop";
 export * from "./nebula-headline";
 export * from "./nebula-skeleton";
+export * from "./observatory-scaffold";
 export * from "./odometer-epoch";
 export * from "./orbit-card-deck";
 export * from "./orbit-loader";
@@ -101,7 +103,9 @@ export * from "./star-context-menu";
 export * from "./star-cursor";
 export * from "./star-divider";
 export * from "./star-form-field";
+export * from "./star-grid";
 export * from "./star-input";
+export * from "./star-layout-primitives";
 export * from "./star-locale-provider";
 export * from "./star-menu";
 export * from "./star-provider";

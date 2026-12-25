@@ -1,4 +1,4 @@
-import React, { useCallback, useId, useState } from "react";
+import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { useStarMotion } from "./star-provider";
 
@@ -156,6 +156,17 @@ export function MagnitudeRating({
     clampValue(defaultValue, safeMax, allowHalf),
   );
   const [hoverValue, setHoverValue] = useState<number | null>(null);
+  const [burst, setBurst] = useState<{ key: number; index: number } | null>(null);
+  const burstKeyRef = useRef(0);
+  const burstTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (burstTimerRef.current !== null) {
+        window.clearTimeout(burstTimerRef.current);
+      }
+    };
+  }, []);
 
   const currentValue = clampValue(
     isControlled ? controlledValue : uncontrolledValue,
@@ -173,8 +184,22 @@ export function MagnitudeRating({
         setUncontrolledValue(normalized);
       }
       onValueChange?.(normalized);
+
+      if (!isReduced && normalized > 0 && normalized >= currentValue) {
+        const targetIndex = Math.max(0, Math.min(safeMax - 1, Math.ceil(normalized) - 1));
+        burstKeyRef.current += 1;
+        const nextKey = burstKeyRef.current;
+        if (burstTimerRef.current !== null) {
+          window.clearTimeout(burstTimerRef.current);
+        }
+        setBurst({ key: nextKey, index: targetIndex });
+        burstTimerRef.current = window.setTimeout(() => {
+          setBurst((prev) => (prev && prev.key === nextKey ? null : prev));
+          burstTimerRef.current = null;
+        }, 460);
+      }
     },
-    [allowHalf, interactive, isControlled, onValueChange, safeMax],
+    [allowHalf, currentValue, interactive, isControlled, isReduced, onValueChange, safeMax],
   );
 
   const resolvePointerValue = useCallback(
@@ -289,6 +314,27 @@ export function MagnitudeRating({
                 isPreviewed && !isReduced && "scale-110",
               )}
             >
+              {/* One-shot flare burst on commit */}
+              {!isReduced && burst && burst.index === index ? (
+                <span
+                  key={burst.key}
+                  aria-hidden="true"
+                  onAnimationEnd={() => {
+                    const endedKey = burst.key;
+                    if (burstTimerRef.current !== null) {
+                      window.clearTimeout(burstTimerRef.current);
+                      burstTimerRef.current = null;
+                    }
+                    setBurst((prev) => (prev && prev.key === endedKey ? null : prev));
+                  }}
+                  className="star-flare-burst pointer-events-none absolute -inset-2 rounded-full forced-colors:hidden"
+                  style={{
+                    border: `1.5px solid ${profile.spike}`,
+                    background: `radial-gradient(circle, color-mix(in oklab, ${profile.spike} 45%, transparent) 0%, ${profile.halo} 42%, transparent 72%)`,
+                  }}
+                />
+              ) : null}
+
               {/* Airy disk halo */}
               {isLit ? (
                 <span

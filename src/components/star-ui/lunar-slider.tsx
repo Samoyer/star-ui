@@ -1,4 +1,4 @@
-import React, { useId } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { useStarMotion } from "./star-provider";
 
@@ -90,10 +90,21 @@ export function LunarSlider({
   size = "md",
   className,
 }: LunarSliderProps) {
-  const { isReduced } = useStarMotion();
+  const { isReduced, isVivid } = useStarMotion();
+  const [isInteracting, setIsInteracting] = useState(false);
+  const [markPop, setMarkPop] = useState(false);
+  const popTimerRef = useRef<number | null>(null);
   const inputId = useId();
   const clipId = useId();
   const gradId = useId();
+
+  useEffect(() => {
+    return () => {
+      if (popTimerRef.current !== null) {
+        window.clearTimeout(popTimerRef.current);
+      }
+    };
+  }, []);
 
   const safeMax = max > min ? max : min + 1;
   const span = safeMax - min;
@@ -132,7 +143,41 @@ export function LunarSlider({
     } else {
       onChange?.(clampedMark);
     }
+
+    if (!isReduced) {
+      if (popTimerRef.current !== null) {
+        window.clearTimeout(popTimerRef.current);
+      }
+      setMarkPop(true);
+      popTimerRef.current = window.setTimeout(() => {
+        setMarkPop(false);
+        popTimerRef.current = null;
+      }, 220);
+    }
   };
+
+  const showTrackGlow = isInteracting && !disabled;
+  const trackInteractionHandlers = {
+    onPointerDown: () => {
+      if (!disabled) setIsInteracting(true);
+    },
+    onPointerUp: () => setIsInteracting(false),
+    onPointerCancel: () => setIsInteracting(false),
+    onFocus: () => {
+      if (!disabled) setIsInteracting(true);
+    },
+    onBlur: (event: React.FocusEvent<HTMLDivElement>) => {
+      if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+        setIsInteracting(false);
+      }
+    },
+  };
+
+  const moonlightGlowShadow = showTrackGlow
+    ? isVivid
+      ? "0 0 18px color-mix(in oklab, var(--star-accent) 72%, transparent), 0 0 6px color-mix(in oklab, var(--star-spark) 55%, transparent)"
+      : "0 0 12px color-mix(in oklab, var(--star-accent) 52%, transparent), 0 0 4px color-mix(in oklab, var(--star-spark) 38%, transparent)"
+    : undefined;
 
   const moonSphere = (
     <div
@@ -140,6 +185,18 @@ export function LunarSlider({
       className="relative flex shrink-0 items-center justify-center"
       style={{ width: px, height: px }}
     >
+      {!isReduced ? (
+        <span
+          aria-hidden="true"
+          className="star-breathe pointer-events-none absolute -inset-2 rounded-full forced-colors:hidden"
+          style={{
+            opacity: (0.2 + info.illumination * 0.34) * (isVivid ? 1.25 : 1),
+            background:
+              "radial-gradient(circle, color-mix(in oklab, var(--star-spark) 38%, var(--star-accent)) 0%, color-mix(in oklab, var(--star-accent) 24%, transparent) 52%, transparent 74%)",
+            border: "1px solid color-mix(in oklab, var(--star-accent) 28%, transparent)",
+          }}
+        />
+      ) : null}
       <span
         className={cn(
           "pointer-events-none absolute inset-0 rounded-full blur-xl forced-colors:hidden",
@@ -150,7 +207,16 @@ export function LunarSlider({
           background: "var(--star-accent)",
         }}
       />
-      <svg viewBox="0 0 100 100" className="relative h-full w-full overflow-visible">
+      <svg
+        viewBox="0 0 100 100"
+        className={cn(
+          "relative h-full w-full overflow-visible",
+          !isReduced && "transition-transform duration-200 ease-[var(--star-ease)]",
+        )}
+        style={{
+          transform: markPop && !isReduced ? "scale(1.08)" : "scale(1)",
+        }}
+      >
         <defs>
           <clipPath id={clipId}>
             <circle cx="50" cy="50" r="40" />
@@ -200,6 +266,7 @@ export function LunarSlider({
 
   const rangeTrack = (
     <div
+      {...trackInteractionHandlers}
       className={cn(
         "relative flex items-center",
         isVertical ? "h-44 w-10 justify-center" : "h-8 w-full",
@@ -217,7 +284,10 @@ export function LunarSlider({
       {/* Active segment between lo and hi */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute rounded-full bg-[var(--star-accent)] forced-colors:bg-[Highlight]"
+        className={cn(
+          "pointer-events-none absolute rounded-full bg-[var(--star-accent)] forced-colors:bg-[Highlight]",
+          !isReduced && "transition-shadow duration-200 ease-[var(--star-ease)]",
+        )}
         style={
           isVertical
             ? {
@@ -226,6 +296,7 @@ export function LunarSlider({
                 width: "0.375rem",
                 bottom: `${loPct}%`,
                 height: `${Math.max(0, hiPct - loPct)}%`,
+                boxShadow: moonlightGlowShadow,
               }
             : {
                 top: "50%",
@@ -233,6 +304,7 @@ export function LunarSlider({
                 height: "0.375rem",
                 left: `${loPct}%`,
                 width: `${Math.max(0, hiPct - loPct)}%`,
+                boxShadow: moonlightGlowShadow,
               }
         }
       />
@@ -291,24 +363,61 @@ export function LunarSlider({
   );
 
   const singleControl = (
-    <input
-      id={inputId}
-      type="range"
-      min={min}
-      max={safeMax}
-      step={step}
-      value={singleVal}
-      disabled={disabled}
-      aria-orientation={isVertical ? "vertical" : undefined}
-      aria-valuetext={`${info.name} · 照明 ${pct}%`}
-      onChange={(e) => onChange?.(Number(e.target.value))}
+    <div
+      {...trackInteractionHandlers}
       className={cn(
-        "star-range",
-        isVertical && "h-44 w-8 [writing-mode:vertical-lr] [direction:rtl]",
-        disabled && "cursor-not-allowed",
+        "relative flex items-center",
+        isVertical ? "h-44 w-8 justify-center" : "h-8 w-full",
       )}
-      style={{ "--slider-progress": `${singlePct}%` } as React.CSSProperties}
-    />
+    >
+      {/* Active track moonlight halo */}
+      <span
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute rounded-full forced-colors:hidden",
+          !isReduced && "transition-[opacity,box-shadow] duration-200 ease-[var(--star-ease)]",
+        )}
+        style={
+          isVertical
+            ? {
+                left: "50%",
+                transform: "translateX(-50%)",
+                width: "0.375rem",
+                bottom: 0,
+                height: `${singlePct}%`,
+                opacity: showTrackGlow ? 1 : 0,
+                boxShadow: moonlightGlowShadow,
+              }
+            : {
+                top: "50%",
+                transform: "translateY(-50%)",
+                height: "0.375rem",
+                left: 0,
+                width: `${singlePct}%`,
+                opacity: showTrackGlow ? 1 : 0,
+                boxShadow: moonlightGlowShadow,
+              }
+        }
+      />
+      <input
+        id={inputId}
+        type="range"
+        min={min}
+        max={safeMax}
+        step={step}
+        value={singleVal}
+        disabled={disabled}
+        aria-orientation={isVertical ? "vertical" : undefined}
+        aria-valuetext={`${info.name} · 照明 ${pct}%`}
+        onChange={(e) => onChange?.(Number(e.target.value))}
+        className={cn(
+          "star-range relative z-10",
+          isVertical && "h-44 w-8 [writing-mode:vertical-lr] [direction:rtl]",
+          disabled && "cursor-not-allowed",
+        )}
+        style={{ "--slider-progress": `${singlePct}%` } as React.CSSProperties}
+      />
+    </div>
   );
 
   const marksView =

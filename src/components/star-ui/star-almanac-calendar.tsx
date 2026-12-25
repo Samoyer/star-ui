@@ -183,7 +183,15 @@ function getLunarPhaseInfo(date: Date): { phase: number; label: string } {
   return { phase, label: "残月" };
 }
 
-function LunarMicroIcon({ date, compact = false }: { date: Date; compact?: boolean }) {
+function LunarMicroIcon({
+  date,
+  compact = false,
+  breathe = false,
+}: {
+  date: Date;
+  compact?: boolean;
+  breathe?: boolean;
+}) {
   const { phase, label } = useMemo(() => getLunarPhaseInfo(date), [date]);
   const r = 5.5;
   const cx = 7;
@@ -208,7 +216,11 @@ function LunarMicroIcon({ date, compact = false }: { date: Date; compact?: boole
         !compact && "rounded-full border border-[var(--star-hairline)] bg-[var(--star-surface)] px-2 py-0.5",
       )}
     >
-      <svg viewBox="0 0 14 14" className="h-3 w-3 shrink-0" aria-hidden="true">
+      <svg
+        viewBox="0 0 14 14"
+        className={cn("h-3 w-3 shrink-0", breathe && "star-breathe")}
+        aria-hidden="true"
+      >
         <circle
           cx={cx}
           cy={cy}
@@ -291,6 +303,7 @@ export function StarAlmanacCalendar({
     : toValidLocalDay(uncontrolledSelected) ?? null;
 
   const [focusedDate, setFocusedDate] = useState<Date>(() => selected ?? today);
+  const [monthDir, setMonthDir] = useState<"next" | "prev" | "jump" | null>(null);
   const cellRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const pendingFocusKeyRef = useRef<string | null>(null);
 
@@ -305,16 +318,25 @@ export function StarAlmanacCalendar({
   }, [viewYear, viewMonth, focusedDate]);
 
   const changeMonth = useCallback(
-    (next: Date) => {
+    (next: Date, forceJump = false) => {
       const valid = toValidLocalDay(next);
       if (!valid) return;
       const normalized = startOfMonth(valid);
+      const nextOrd = normalized.getFullYear() * 12 + normalized.getMonth();
+      const curOrd = viewYear * 12 + viewMonth;
+      if (forceJump || nextOrd === curOrd) {
+        setMonthDir("jump");
+      } else if (nextOrd > curOrd) {
+        setMonthDir("next");
+      } else {
+        setMonthDir("prev");
+      }
       if (!isMonthControlled) {
         setUncontrolledMonth(normalized);
       }
       onMonthChange?.(normalized);
     },
-    [isMonthControlled, onMonthChange],
+    [isMonthControlled, onMonthChange, viewYear, viewMonth],
   );
 
   const selectDay = useCallback(
@@ -347,8 +369,9 @@ export function StarAlmanacCalendar({
   );
 
   const handleGoToday = () => {
-    changeMonth(today);
+    changeMonth(today, true);
     selectDay(today);
+    setMonthDir("jump");
     pendingFocusKeyRef.current = dayKey(today);
   };
 
@@ -481,7 +504,7 @@ export function StarAlmanacCalendar({
           <h3 className="m-0 text-base font-semibold text-[var(--star-text)]">
             {monthTitle}
           </h3>
-          {showLunarPhase ? <LunarMicroIcon date={lunarRef} /> : null}
+          {showLunarPhase ? <LunarMicroIcon date={lunarRef} breathe={!isReduced} /> : null}
         </div>
 
         <div className="flex items-center gap-1.5">
@@ -528,7 +551,15 @@ export function StarAlmanacCalendar({
           ))}
         </div>
 
-        <div className="flex flex-col divide-y divide-[color-mix(in_oklab,var(--star-hairline)_62%,transparent)]">
+        <div
+          key={`${viewYear}-${viewMonth}`}
+          className={cn(
+            "flex flex-col divide-y divide-[color-mix(in_oklab,var(--star-hairline)_62%,transparent)]",
+            !isReduced && monthDir === "next" && "star-month-slide-next",
+            !isReduced && monthDir === "prev" && "star-month-slide-prev",
+            !isReduced && monthDir === "jump" && "star-aperture-in",
+          )}
+        >
           {weeks.map((week, wi) => (
             <div key={wi} role="row" className="grid grid-cols-7 divide-x divide-[color-mix(in_oklab,var(--star-hairline)_62%,transparent)]">
               {week.map((date) => {
@@ -578,7 +609,7 @@ export function StarAlmanacCalendar({
                     <div className="flex items-center justify-between gap-1">
                       <span
                         className={cn(
-                          "font-star-mono inline-flex h-6 min-w-[1.5rem] items-center justify-center rounded-full px-1 text-xs",
+                          "font-star-mono relative inline-flex h-6 min-w-[1.5rem] items-center justify-center rounded-full px-1 text-xs",
                           isSelected
                             ? "bg-[var(--star-accent)] font-semibold text-[var(--star-accent-fg)] forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]"
                             : isToday
@@ -588,6 +619,12 @@ export function StarAlmanacCalendar({
                                 : "text-[var(--star-text-faint)]",
                         )}
                       >
+                        {isToday && !isSelected && !isReduced ? (
+                          <span
+                            aria-hidden="true"
+                            className="star-breathe pointer-events-none absolute inset-0 rounded-full ring-1 ring-[var(--star-accent)] shadow-[0_0_8px_color-mix(in_oklab,var(--star-accent)_45%,transparent)] forced-colors:hidden"
+                          />
+                        ) : null}
                         {date.getDate()}
                       </span>
                       {showCellLunar ? <LunarMicroIcon date={date} compact /> : null}
@@ -607,7 +644,7 @@ export function StarAlmanacCalendar({
                               "forced-colors:border-[CanvasText] forced-colors:text-[CanvasText]",
                             )}
                           >
-                            <span>{marker.glyph}</span>
+                            <span className={cn(!isReduced && "star-breathe")}>{marker.glyph}</span>
                             <span className="hidden sm:inline">{marker.label}</span>
                           </span>
                         ))}

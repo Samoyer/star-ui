@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import { Menu, Search, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import {
+  STAR_DENSITIES,
   STAR_SURFACES,
   STAR_THEMES,
+  useStarDensity,
   useStarMotion,
   useStarSurface,
   useStarTheme,
@@ -36,6 +38,7 @@ export interface ShowcaseHeaderProps {
 export function ShowcaseHeader({ onOpenCommand }: ShowcaseHeaderProps) {
   const { theme, setTheme } = useStarTheme();
   const { surface, setSurface } = useStarSurface();
+  const { density, setDensity } = useStarDensity();
   const { motionLevel, setMotionLevel } = useStarMotion();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -197,6 +200,36 @@ export function ShowcaseHeader({ onOpenCommand }: ShowcaseHeaderProps) {
               );
             })}
           </div>
+
+          {/* Three-level UI density toggle (xl+ only to keep md/lg uncrowded) */}
+          <div
+            role="radiogroup"
+            aria-label="界面密度"
+            className="hidden items-center gap-0.5 rounded-[var(--star-radius-control)] border border-[var(--star-hairline)] p-0.5 xl:inline-flex"
+          >
+            {STAR_DENSITIES.map((item) => {
+              const active = density === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  title={`${item.zhName} (${item.name})`}
+                  aria-label={`${item.zhName} 密度`}
+                  onClick={() => setDensity(item.id)}
+                  className={cn(
+                    "cursor-pointer rounded-[4px] px-2 py-0.5 text-[12px] whitespace-nowrap transition-[background-color,color] duration-150",
+                    active
+                      ? "bg-[color-mix(in_oklab,var(--star-text)_10%,transparent)] text-[var(--star-text)]"
+                      : "text-[var(--star-text-muted)] hover:text-[var(--star-text)]",
+                  )}
+                >
+                  {item.shortLabel}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Mobile actions */}
@@ -328,6 +361,35 @@ export function ShowcaseHeader({ onOpenCommand }: ShowcaseHeaderProps) {
                       )}
                     >
                       <span>{SURFACE_SHORT_LABELS[item.id]}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <p className="font-star-mono text-[11px] uppercase tracking-[0.16em] text-[var(--star-text-faint)]">
+                界面密度
+              </p>
+              <div role="radiogroup" aria-label="界面密度" className="grid grid-cols-3 gap-2">
+                {STAR_DENSITIES.map((item) => {
+                  const active = density === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      aria-label={`${item.zhName} 密度`}
+                      onClick={() => setDensity(item.id)}
+                      className={cn(
+                        "inline-flex cursor-pointer items-center justify-center rounded-[var(--star-radius-control)] border px-2 py-2 text-[13px] whitespace-nowrap",
+                        active
+                          ? "border-[var(--star-hairline-strong)] bg-[color-mix(in_oklab,var(--star-text)_8%,transparent)] text-[var(--star-text)]"
+                          : "border-[var(--star-hairline)] text-[var(--star-text-muted)]",
+                      )}
+                    >
+                      <span>{item.shortLabel}</span>
                     </button>
                   );
                 })}

@@ -1,5 +1,6 @@
 import React from "react";
 import { cn } from "@/lib/cn";
+import { useStarMotion } from "./star-provider";
 
 export type DeepVoidEmptyPreset = "empty" | "search" | "404" | "success" | "error";
 export type DeepVoidEmptySize = "sm" | "md" | "lg";
@@ -41,9 +42,11 @@ const PRESET_DEFAULTS: Record<DeepVoidEmptyPreset, { title: string; description:
 function PresetIllustration({
   preset,
   className,
+  isReduced,
 }: {
   preset: DeepVoidEmptyPreset;
   className?: string;
+  isReduced: boolean;
 }) {
   switch (preset) {
     case "search":
@@ -80,6 +83,8 @@ function PresetIllustration({
             stroke="var(--star-hairline-strong)"
             strokeWidth="1"
             strokeDasharray="4 4"
+            className={isReduced ? undefined : "star-radar-sweep"}
+            style={{ transformOrigin: "56px 42px" }}
           />
           <line x1="56" y1="14" x2="56" y2="23" stroke="var(--star-accent)" strokeWidth="1.25" />
           <line x1="56" y1="61" x2="56" y2="70" stroke="var(--star-accent)" strokeWidth="1.25" />
@@ -100,6 +105,8 @@ function PresetIllustration({
             d="M56 36L57.5 40.5L62 42L57.5 43.5L56 48L54.5 43.5L50 42L54.5 40.5Z"
             fill="var(--star-accent)"
             opacity="0.6"
+            className={isReduced ? undefined : "star-breathe"}
+            style={{ transformOrigin: "56px 42px" }}
           />
         </svg>
       );
@@ -113,30 +120,35 @@ function PresetIllustration({
           className={cn("overflow-visible", className)}
         >
           {/* Broken outer warp ring */}
-          <path
-            d="M24 44A36 36 0 0 1 78 13"
-            stroke="var(--star-accent)"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-          />
-          <path
-            d="M96 44A36 36 0 0 1 42 75"
-            stroke="var(--star-accent-2)"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-          />
-          <path
-            d="M84 18A36 36 0 0 1 95 36"
-            stroke="var(--star-hairline-strong)"
-            strokeWidth="1"
-            strokeDasharray="3 4"
-          />
-          <path
-            d="M36 70A36 36 0 0 1 25 52"
-            stroke="var(--star-hairline-strong)"
-            strokeWidth="1"
-            strokeDasharray="3 4"
-          />
+          <g
+            className={isReduced ? undefined : "star-spin-slower-rev"}
+            style={{ transformOrigin: "60px 44px" }}
+          >
+            <path
+              d="M24 44A36 36 0 0 1 78 13"
+              stroke="var(--star-accent)"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+            <path
+              d="M96 44A36 36 0 0 1 42 75"
+              stroke="var(--star-accent-2)"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+            <path
+              d="M84 18A36 36 0 0 1 95 36"
+              stroke="var(--star-hairline-strong)"
+              strokeWidth="1"
+              strokeDasharray="3 4"
+            />
+            <path
+              d="M36 70A36 36 0 0 1 25 52"
+              stroke="var(--star-hairline-strong)"
+              strokeWidth="1"
+              strokeDasharray="3 4"
+            />
+          </g>
           {/* Inner tilted orbit */}
           <ellipse
             cx="60"
@@ -161,8 +173,23 @@ function PresetIllustration({
             404
           </text>
           {/* Drifting nodes */}
-          <circle cx="96" cy="24" r="2" fill="var(--star-accent-2)" />
-          <circle cx="22" cy="64" r="1.5" fill="var(--star-accent)" opacity="0.8" />
+          <circle
+            cx="96"
+            cy="24"
+            r="2"
+            fill="var(--star-accent-2)"
+            className={isReduced ? undefined : "star-breathe"}
+            style={{ transformOrigin: "96px 24px" }}
+          />
+          <circle
+            cx="22"
+            cy="64"
+            r="1.5"
+            fill="var(--star-accent)"
+            opacity="0.8"
+            className={isReduced ? undefined : "star-breathe"}
+            style={{ transformOrigin: "22px 64px", animationDelay: "1.4s" }}
+          />
         </svg>
       );
 
@@ -182,6 +209,8 @@ function PresetIllustration({
             stroke="var(--star-hairline-strong)"
             strokeWidth="1"
             strokeDasharray="4 4"
+            className={isReduced ? undefined : "star-breathe"}
+            style={{ transformOrigin: "60px 44px" }}
           />
           <circle
             cx="60"
@@ -205,8 +234,24 @@ function PresetIllustration({
             strokeLinejoin="round"
           />
           {/* Corner stars */}
-          <circle cx="28" cy="20" r="1.6" fill="var(--star-success)" opacity="0.7" />
-          <circle cx="94" cy="68" r="1.6" fill="var(--star-accent)" opacity="0.65" />
+          <circle
+            cx="28"
+            cy="20"
+            r="1.6"
+            fill="var(--star-success)"
+            opacity="0.7"
+            className={isReduced ? undefined : "star-breathe"}
+            style={{ transformOrigin: "28px 20px" }}
+          />
+          <circle
+            cx="94"
+            cy="68"
+            r="1.6"
+            fill="var(--star-accent)"
+            opacity="0.65"
+            className={isReduced ? undefined : "star-breathe"}
+            style={{ transformOrigin: "94px 68px", animationDelay: "1.6s" }}
+          />
         </svg>
       );
 
@@ -231,20 +276,25 @@ function PresetIllustration({
             strokeWidth="1.25"
             strokeLinecap="round"
           />
-          <path
-            d="M42 56A20 20 0 0 1 42 32"
-            stroke="var(--star-danger)"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            opacity="0.85"
-          />
-          <path
-            d="M78 32A20 20 0 0 1 78 56"
-            stroke="var(--star-danger)"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            opacity="0.85"
-          />
+          <g
+            className={isReduced ? undefined : "star-breathe"}
+            style={{ transformOrigin: "60px 44px" }}
+          >
+            <path
+              d="M42 56A20 20 0 0 1 42 32"
+              stroke="var(--star-danger)"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              opacity="0.85"
+            />
+            <path
+              d="M78 32A20 20 0 0 1 78 56"
+              stroke="var(--star-danger)"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              opacity="0.85"
+            />
+          </g>
           {/* Displaced waveform / red-shift spike */}
           <path
             d="M14 44H42L48 31L56 59L63 26L70 50L75 44H106"
@@ -253,7 +303,15 @@ function PresetIllustration({
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          <circle cx="98" cy="22" r="1.6" fill="var(--star-danger)" opacity="0.7" />
+          <circle
+            cx="98"
+            cy="22"
+            r="1.6"
+            fill="var(--star-danger)"
+            opacity="0.7"
+            className={isReduced ? undefined : "star-breathe"}
+            style={{ transformOrigin: "98px 22px" }}
+          />
           <circle cx="24" cy="68" r="1.4" fill="var(--star-hairline-strong)" />
         </svg>
       );
@@ -291,6 +349,8 @@ function PresetIllustration({
             stroke="var(--star-accent-2)"
             strokeWidth="1"
             opacity="0.7"
+            className={isReduced ? undefined : "star-breathe"}
+            style={{ transformOrigin: "60px 44px" }}
           />
           {/* Crosshair hairlines */}
           <line x1="16" y1="44" x2="104" y2="44" stroke="var(--star-hairline-strong)" strokeWidth="1" />
@@ -299,11 +359,36 @@ function PresetIllustration({
           <path
             d="M60 39L62 42L65 44L62 46L60 49L58 46L55 44L58 42Z"
             fill="var(--star-accent)"
+            className={isReduced ? undefined : "star-breathe"}
+            style={{ transformOrigin: "60px 44px" }}
           />
           {/* Distant quiet stars */}
-          <circle cx="26" cy="22" r="1.5" fill="var(--star-accent-2)" opacity="0.7" />
-          <circle cx="96" cy="26" r="1.2" fill="var(--star-accent)" opacity="0.6" />
-          <circle cx="88" cy="68" r="1.6" fill="var(--star-hairline-strong)" />
+          <circle
+            cx="26"
+            cy="22"
+            r="1.5"
+            fill="var(--star-accent-2)"
+            opacity="0.7"
+            className={isReduced ? undefined : "star-breathe"}
+            style={{ transformOrigin: "26px 22px", animationDelay: "0.9s" }}
+          />
+          <circle
+            cx="96"
+            cy="26"
+            r="1.2"
+            fill="var(--star-accent)"
+            opacity="0.6"
+            className={isReduced ? undefined : "star-breathe"}
+            style={{ transformOrigin: "96px 26px", animationDelay: "2.1s" }}
+          />
+          <circle
+            cx="88"
+            cy="68"
+            r="1.6"
+            fill="var(--star-hairline-strong)"
+            className={isReduced ? undefined : "star-breathe"}
+            style={{ transformOrigin: "88px 68px", animationDelay: "1.4s" }}
+          />
         </svg>
       );
   }
@@ -352,6 +437,7 @@ export function DeepVoidEmpty({
   secondaryAction,
   className,
 }: DeepVoidEmptyProps) {
+  const { isReduced } = useStarMotion();
   const defaults = PRESET_DEFAULTS[preset];
   const resolvedTitle = title ?? defaults.title;
   const resolvedDescription = description ?? defaults.description;
@@ -368,7 +454,13 @@ export function DeepVoidEmpty({
       )}
     >
       <div className="mb-1 flex items-center justify-center">
-        {illustration ?? <PresetIllustration preset={preset} className={styles.illustration} />}
+        {illustration ?? (
+          <PresetIllustration
+            preset={preset}
+            className={styles.illustration}
+            isReduced={isReduced}
+          />
+        )}
       </div>
 
       {resolvedTitle ? (

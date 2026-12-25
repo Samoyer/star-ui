@@ -1,11 +1,11 @@
 import React, { useCallback, useId, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown, Search, X } from "lucide-react";
+import { ArrowUp, ArrowUpDown, Search, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { ConstellationCheckbox } from "./constellation-checkbox";
 import { DeepVoidEmpty } from "./deep-void-empty";
 import { NebulaSkeletonRow } from "./nebula-skeleton";
 import { OrbitPagination } from "./orbit-pagination";
-import { useStarSurface, type StarSurfaceStyle } from "./star-provider";
+import { useStarMotion, useStarSurface, type StarSurfaceStyle } from "./star-provider";
 
 export interface CatalogSortState {
   key: string;
@@ -143,6 +143,7 @@ export function CatalogTable<T>({
   className,
 }: CatalogTableProps<T>) {
   const { surface: globalSurface } = useStarSurface();
+  const { isReduced } = useStarMotion();
   const effectiveSurface = surface ?? globalSurface;
   const isVoid = effectiveSurface === "void";
   const captionId = useId();
@@ -150,6 +151,7 @@ export function CatalogTable<T>({
   const [sortState, setSortState] = useState<CatalogSortState | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const [uncontrolledSelected, setUncontrolledSelected] = useState<string[]>(defaultSelectedKeys);
+  const [hasInteracted, setHasInteracted] = useState(false);
 
   const paginationConfig: CatalogTablePaginationConfig | null = useMemo(() => {
     if (!pagination) return null;
@@ -270,6 +272,7 @@ export function CatalogTable<T>({
 
   const handleSortClick = (col: CatalogColumn<T>) => {
     if (!col.sortable) return;
+    setHasInteracted(true);
     const colLabel = toColumnLabel(col);
 
     if (!sortState || sortState.key !== col.key) {
@@ -304,8 +307,13 @@ export function CatalogTable<T>({
   };
 
   const totalColCount = Math.max(1, columns.length + (selectable ? 1 : 0));
-  const cellPadClass = dense ? "px-3 py-2" : "px-4 py-3";
-  const headerPadClass = dense ? "px-3 py-2.5" : "px-4 py-3";
+  const cellPadClass = dense
+    ? "px-3 py-2"
+    : "px-[var(--star-cell-px,14px)] py-[var(--star-cell-py,10px)]";
+  const headerPadClass = dense
+    ? "px-3 py-2.5"
+    : "px-[var(--star-cell-px,14px)] py-[var(--star-cell-py,10px)]";
+  const viewTransitionKey = `${currentPage}-${pageSize}-${sortState?.key ?? "none"}-${sortState?.direction ?? "none"}`;
 
   return (
     <div className={cn("flex w-full min-w-0 flex-col gap-3", className)}>
@@ -436,21 +444,28 @@ export function CatalogTable<T>({
                         aria-description="可排序"
                         onClick={() => handleSortClick(col)}
                         className={cn(
-                          "inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--star-radius-control)] py-0.5 text-inherit uppercase transition-colors hover:text-[var(--star-text)] focus-visible:outline-2 focus-visible:outline-[var(--star-accent)]",
+                          "group inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--star-radius-control)] py-0.5 text-inherit uppercase transition-colors hover:text-[var(--star-text)] focus-visible:outline-2 focus-visible:outline-[var(--star-accent)]",
                           JUSTIFY_CLASSES[align],
-                          isSorted && "text-[var(--star-accent)]",
+                          isSorted &&
+                            "text-[var(--star-accent)] [text-shadow:0_0_12px_color-mix(in_oklab,var(--star-accent)_45%,transparent)]",
                         )}
                       >
                         <span>{col.header}</span>
                         {isSorted ? (
-                          sortState.direction === "ascending" ? (
-                            <ArrowUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          ) : (
-                            <ArrowDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          )
+                          <ArrowUp
+                            className={cn(
+                              "h-3.5 w-3.5 shrink-0 drop-shadow-[0_0_6px_color-mix(in_oklab,var(--star-accent)_55%,transparent)]",
+                              !isReduced && "transition-transform duration-150 ease-[var(--star-ease)]",
+                              sortState.direction === "descending" && "rotate-180",
+                            )}
+                            aria-hidden="true"
+                          />
                         ) : (
                           <ArrowUpDown
-                            className="h-3.5 w-3.5 shrink-0 opacity-45"
+                            className={cn(
+                              "h-3.5 w-3.5 shrink-0 opacity-45 group-hover:opacity-80",
+                              !isReduced && "transition-opacity duration-150",
+                            )}
                             aria-hidden="true"
                           />
                         )}
@@ -464,7 +479,13 @@ export function CatalogTable<T>({
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-[var(--star-hairline)]">
+          <tbody
+            key={hasInteracted ? viewTransitionKey : "initial"}
+            className={cn(
+              "divide-y divide-[var(--star-hairline)]",
+              hasInteracted && !isReduced && "star-aperture-in",
+            )}
+          >
             {loading ? (
               Array.from({ length: Math.max(1, loadingRows) }).map((_, idx) => (
                 <NebulaSkeletonRow key={`skeleton-${idx}`} columns={totalColCount} />
@@ -491,10 +512,11 @@ export function CatalogTable<T>({
                     key={key}
                     data-selected={isSelected ? "true" : undefined}
                     className={cn(
-                      "transition-colors duration-120",
+                      !isReduced &&
+                        "transition-[background-color,box-shadow] duration-150 ease-[var(--star-ease)]",
                       isSelected
-                        ? "bg-[color-mix(in_oklab,var(--star-accent)_9%,transparent)]"
-                        : "hover:bg-[var(--star-surface)]",
+                        ? "bg-[color-mix(in_oklab,var(--star-accent)_9%,transparent)] shadow-[inset_2px_0_0_var(--star-accent)]"
+                        : "hover:bg-[var(--star-surface)] hover:shadow-[inset_2px_0_0_color-mix(in_oklab,var(--star-accent)_60%,transparent)]",
                     )}
                   >
                     {selectable ? (
@@ -551,7 +573,10 @@ export function CatalogTable<T>({
           page={currentPage}
           total={sortedData.length}
           pageSize={pageSize}
-          onPageChange={setPage}
+          onPageChange={(nextPage) => {
+            setHasInteracted(true);
+            setPage(nextPage);
+          }}
           siblingCount={paginationConfig.siblingCount}
           showTotal={paginationConfig.showTotal ?? true}
           showQuickJumper={paginationConfig.showQuickJumper}
@@ -560,6 +585,7 @@ export function CatalogTable<T>({
           onPageSizeChange={
             paginationConfig.pageSizeOptions
               ? (nextSize) => {
+                  setHasInteracted(true);
                   setPageSize(nextSize);
                   setPage(1);
                 }

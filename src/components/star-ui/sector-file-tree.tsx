@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronRight, FileCode2, Folder, FolderOpen, Search, X } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { cn } from "@/lib/cn";
 import { type StarSurfaceStyle, useStarMotion } from "./star-provider";
 
@@ -395,14 +396,27 @@ export function SectorFileTree({
           </div>
 
           {/* Nested children with glowing hairline indent guide */}
-          {isFolder && isExpanded && children.length > 0 ? (
-            <div
-              role="group"
-              className="group/branch relative ml-3.5 flex flex-col gap-0.5 border-l border-[color-mix(in_oklab,var(--star-accent)_20%,var(--star-hairline))] pl-2.5 pt-0.5 transition-colors hover:border-[color-mix(in_oklab,var(--star-accent)_50%,var(--star-hairline-strong))] forced-colors:border-[CanvasText]"
-            >
-              {renderNodes(children, level + 1)}
-            </div>
-          ) : null}
+          <AnimatePresence initial={false}>
+            {isFolder && isExpanded && children.length > 0 ? (
+              <motion.div
+                key={`${node.id}-group`}
+                role="group"
+                initial={isReduced ? false : { height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={
+                  isReduced
+                    ? { opacity: 0, transition: { duration: 0 } }
+                    : { height: 0, opacity: 0, transition: { duration: 0.16 } }
+                }
+                transition={
+                  isReduced ? { duration: 0 } : { duration: 0.18, ease: [0.22, 1, 0.36, 1] }
+                }
+                className="group/branch relative ml-3.5 flex flex-col gap-0.5 overflow-hidden border-l border-[color-mix(in_oklab,var(--star-accent)_20%,var(--star-hairline))] pl-2.5 pt-0.5 transition-colors hover:border-[color-mix(in_oklab,var(--star-accent)_50%,var(--star-hairline-strong))] forced-colors:border-[CanvasText]"
+              >
+                {renderNodes(children, level + 1)}
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
         </div>
       );
     });

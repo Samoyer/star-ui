@@ -13,9 +13,9 @@ export interface StarCardProps extends React.HTMLAttributes<HTMLDivElement> {
 
 const PADDING_MAP = {
   none: "",
-  sm: "p-4",
-  md: "p-6",
-  lg: "p-7 sm:p-8",
+  sm: "p-[calc(16px*var(--star-density-scale,1))]",
+  md: "p-[calc(24px*var(--star-density-scale,1))]",
+  lg: "p-[calc(28px*var(--star-density-scale,1))] sm:p-[calc(32px*var(--star-density-scale,1))]",
 };
 
 export function StarCard({
