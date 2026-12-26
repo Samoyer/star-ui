@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
-import { Compass, Database, Orbit, Radio, Satellite, Search, Sparkles, Sun, Telescope } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { Compass, Database, Orbit, Pause, Play, Radio, RotateCcw, Satellite, Search, Sparkles, Sun, Telescope } from "lucide-react";
 import {
   STAR_DENSITIES,
   STAR_THEMES,
   useStarDensity,
   useStarMotion,
   useStarTheme,
+  type StarDensity,
   type StarThemeMeta,
 } from "@/components/star-ui/star-provider";
+import { PhaseSegmented } from "@/components/star-ui/phase-segmented";
 import {
   starElevationVar,
   starSpaceVar,
@@ -60,6 +62,7 @@ import { OrbitalSplitter } from "@/components/star-ui/orbital-splitter";
 import { StarContextMenu } from "@/components/star-ui/star-context-menu";
 import { GeodesicMap, type GeodesicNode } from "@/components/star-ui/geodesic-map";
 import { SplitFlapBoard } from "@/components/star-ui/split-flap-board";
+import type { AirlockDrawerReveal } from "@/components/star-ui/airlock-drawer";
 import {
   DeepSpaceInbox,
   type DeepSpaceNotification,
@@ -79,6 +82,7 @@ import {
   type StarChartRadarAxis,
   type StarChartSeries,
 } from "@/components/star-ui/star-charts";
+import { StarHistogram } from "@/components/star-ui/star-histogram";
 import { MagnitudeRating } from "@/components/star-ui/magnitude-rating";
 import { LaunchCodeInput } from "@/components/star-ui/launch-code-input";
 import { TelescopeImage } from "@/components/star-ui/telescope-image";
@@ -105,6 +109,30 @@ import {
 } from "@/components/star-ui/compute-telemetry-bar";
 import type { CpuCoreEntry } from "@/components/star-ui/core-load-matrix";
 import type { GpuTelemetryMetrics } from "@/components/star-ui/gpu-reactor-gauge";
+import {
+  StarNodeCanvas,
+  StarNodeEdgeLayer,
+  StarNodeHudPill,
+  StarNodeZoomControls,
+  type StarNodeCanvasHandle,
+  type StarNodeEdgeItem,
+  type StarNodeOutlineItem,
+} from "@/components/star-ui/star-node-canvas";
+import {
+  StarImageBatchOutputNode,
+  StarImagePreviewNode,
+  StarImageProcessNode,
+  StarImageSequenceNode,
+  StarImageSourceNode,
+  type StarImagePreviewFrame,
+} from "@/components/star-ui/star-node-presets";
+import type { StarNodeTone } from "@/components/star-ui/star-node-card";
+import {
+  StarCosmicBlackHole,
+  StarDarkForestCountdown,
+  StarSpacetimeRipple,
+  StarSupernova,
+} from "@/components/star-ui/star-node-cosmos";
 import { COMPONENT_REGISTRY } from "./registry";
 import { MESSIER_CATALOG, MESSIER_COLUMNS } from "./registry-p0";
 import { SectionHeading } from "./section-heading";
@@ -207,6 +235,12 @@ const COLLAB_CHART_CATEGORIES = ["18:00", "20:00", "22:00", "00:00", "02:00", "0
 const COLLAB_LINE_SERIES: StarChartSeries[] = [
   { id: "snr", label: "信噪比 (dB)", data: [76, 84, 92, 95, 89, 86] },
   { id: "guide", label: "导星稳定度", data: [64, 72, 81, 86, 82, 79] },
+];
+
+const COLLAB_HISTOGRAM_SAMPLES = [
+  11.4, 11.8, 12.1, 12.3, 12.5, 12.6, 12.7, 12.9, 13.0, 13.1, 13.2, 13.3, 13.3, 13.4, 13.5, 13.5,
+  13.6, 13.6, 13.7, 13.8, 13.8, 13.9, 14.0, 14.0, 14.1, 14.2, 14.3, 14.4, 14.5, 14.6, 14.8, 14.9,
+  15.1, 15.2, 15.4, 15.6, 15.8, 16.0, 16.3, 16.6, 16.9, 17.2, 13.4, 13.6, 13.7, 13.9, 14.1, 14.2,
 ];
 
 const COLLAB_RADAR_AXES: StarChartRadarAxis[] = [
@@ -741,27 +775,16 @@ function Fig04SaturnRingPlate() {
         <span className="font-star-mono text-[10px] tracking-[0.14em] text-[var(--star-text-faint)] uppercase">
           Load Profile
         </span>
-        <div role="group" aria-label="切换土星配额工况" className="inline-flex items-center gap-1 rounded-[var(--star-radius-control)] border border-[var(--star-hairline)] p-0.5">
-          {(["cruise", "peak", "idle"] as const).map((key) => {
-            const active = preset === key;
-            return (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setPreset(key)}
-                className={[
-                  "cursor-pointer rounded-[4px] px-2 py-0.5 text-[11px] whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--star-accent)]",
-                  active
-                    ? "bg-[color-mix(in_oklab,var(--star-accent)_22%,transparent)] text-[var(--star-text)]"
-                    : "text-[var(--star-text-muted)] hover:text-[var(--star-text)]",
-                ].join(" ")}
-              >
-                {SATURN_PRESETS[key].label}
-              </button>
-            );
-          })}
-        </div>
+        <PhaseSegmented
+          size="xs"
+          ariaLabel="切换土星配额工况"
+          value={preset}
+          onValueChange={(next) => setPreset(next as SaturnPresetKey)}
+          items={(["cruise", "peak", "idle"] as const).map((key) => ({
+            value: key,
+            label: SATURN_PRESETS[key].label,
+          }))}
+        />
       </div>
       <SaturnRingGauge
         size={248}
@@ -798,32 +821,18 @@ function Fig23SpatialFoundationPlate() {
               {density}
             </span>
           </div>
-          <div
-            role="radiogroup"
-            aria-label="切换全局界面密度"
-            className="grid grid-cols-3 gap-1.5 rounded-[var(--star-radius-control)] border border-[var(--star-hairline)] p-1"
-          >
-            {STAR_DENSITIES.map((item) => {
-              const active = density === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => setDensity(item.id)}
-                  className={[
-                    "cursor-pointer rounded-[var(--star-radius-xs)] px-2 py-1.5 text-center text-xs whitespace-nowrap transition-[background-color,color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--star-accent)]",
-                    active
-                      ? "bg-[color-mix(in_oklab,var(--star-accent)_18%,transparent)] text-[var(--star-text)]"
-                      : "text-[var(--star-text-muted)] hover:text-[var(--star-text)]",
-                  ].join(" ")}
-                >
-                  {item.shortLabel} · {item.name}
-                </button>
-              );
-            })}
-          </div>
+          <PhaseSegmented
+            size="xs"
+            fullWidth
+            ariaLabel="切换全局界面密度"
+            value={density}
+            onValueChange={(next) => setDensity(next as StarDensity)}
+            className="grid grid-cols-3"
+            items={STAR_DENSITIES.map((item) => ({
+              value: item.id,
+              label: `${item.shortLabel} · ${item.name}`,
+            }))}
+          />
         </div>
 
         <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-7">
@@ -880,27 +889,16 @@ function Fig23SpatialFoundationPlate() {
             StarGrid · 24-Column &amp; Subgrid
           </span>
           <div className="flex flex-wrap items-center gap-1.5">
-            <div role="group" aria-label="切换栅格模式" className="flex flex-wrap items-center gap-1">
-              {FIG23_GRID_MODES.map((m) => {
-                const active = gridMode === m.id;
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setGridMode(m.id)}
-                    className={[
-                      "cursor-pointer rounded-full border px-2.5 py-1 font-star-mono text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--star-accent)]",
-                      active
-                        ? "border-[var(--star-accent)] bg-[color-mix(in_oklab,var(--star-accent)_16%,transparent)] text-[var(--star-text)]"
-                        : "border-[var(--star-hairline)] text-[var(--star-text-muted)] hover:border-[var(--star-border-strong)] hover:text-[var(--star-text)]",
-                    ].join(" ")}
-                  >
-                    {m.label}
-                  </button>
-                );
-              })}
-            </div>
+            <PhaseSegmented
+              size="xs"
+              ariaLabel="切换栅格模式"
+              value={gridMode}
+              onValueChange={(next) => setGridMode(next as StarGridMode)}
+              items={FIG23_GRID_MODES.map((m) => ({
+                value: m.id,
+                label: <span className="font-star-mono text-[11px]">{m.label}</span>,
+              }))}
+            />
             <button
               type="button"
               aria-pressed={showGuides}
@@ -954,27 +952,16 @@ function Fig23SpatialFoundationPlate() {
           <span className="font-star-mono text-[11px] uppercase tracking-[0.14em] text-[var(--star-text-faint)]">
             ObservatoryScaffold · supporting-pane
           </span>
-          <div role="group" aria-label="切换骨架视口模式" className="flex flex-wrap items-center gap-1.5">
-            {(["auto", "expanded", "compact"] as const).map((mode) => {
-              const active = scaffoldMode === mode;
-              return (
-                <button
-                  key={mode}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setScaffoldMode(mode)}
-                  className={[
-                    "cursor-pointer rounded-full border px-2.5 py-1 font-star-mono text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--star-accent)]",
-                    active
-                      ? "border-[var(--star-accent)] bg-[color-mix(in_oklab,var(--star-accent)_16%,transparent)] text-[var(--star-text)]"
-                      : "border-[var(--star-hairline)] text-[var(--star-text-muted)] hover:border-[var(--star-border-strong)] hover:text-[var(--star-text)]",
-                  ].join(" ")}
-                >
-                  {mode}
-                </button>
-              );
-            })}
-          </div>
+          <PhaseSegmented
+            size="xs"
+            ariaLabel="切换骨架视口模式"
+            value={scaffoldMode}
+            onValueChange={(next) => setScaffoldMode(next as "auto" | "expanded" | "compact")}
+            items={(["auto", "expanded", "compact"] as const).map((mode) => ({
+              value: mode,
+              label: <span className="font-star-mono text-[11px]">{mode}</span>,
+            }))}
+          />
         </div>
 
         <ObservatoryScaffold
@@ -1015,6 +1002,379 @@ function Fig23SpatialFoundationPlate() {
   );
 }
 
+const FIG24_INITIAL_POS: Record<string, { x: number; y: number }> = {
+  source: { x: 28, y: 44 },
+  output: { x: 28, y: 304 },
+  proc1: { x: 338, y: 106 },
+  proc2: { x: 604, y: 106 },
+  proc3: { x: 338, y: 334 },
+  proc4: { x: 604, y: 334 },
+  preview: { x: 912, y: 56 },
+};
+
+const FIG24_PREVIEW_FRAMES: StarImagePreviewFrame[] = [
+  { id: "f1", name: "L_001", metric: "2.04″", status: "rendered", seed: 0 },
+  { id: "f2", name: "L_004", metric: "2.16″", status: "rendered", seed: 1 },
+  { id: "f3", name: "L_008", metric: "2.28″", status: "raw", seed: 2 },
+  { id: "f4", name: "L_011", metric: "2.11″", status: "raw", seed: 3 },
+  { id: "f5", name: "L_015", metric: "2.39″", status: "raw", seed: 4 },
+  { id: "f6", name: "L_018", metric: "2.19″", status: "raw", seed: 5 },
+];
+
+const FIG24_OUTPUT_ENTRIES = [
+  { id: "o1", sourcePattern: "M42_L_001..018.fits", targetPath: "M42/2026-12-24/Light/Ha/", count: 18, tone: "info" as const },
+  { id: "o2", sourcePattern: "Dark_300s_* / Flat_*", targetPath: "Calibration/Dark_Flat/", count: 30, tone: "info" as const },
+  { id: "o3", sourcePattern: "M42_bad_FWHM4.1.fits", targetPath: "_Rejected/FWHM_Over_3.5/", count: 3, tone: "danger" as const },
+];
+
+function Fig24StarryNodeGraphPlate() {
+  const { notify } = useStarToast();
+  const canvasRef = useRef<StarNodeCanvasHandle | null>(null);
+  const [positions, setPositions] = useState(FIG24_INITIAL_POS);
+  const [selectedId, setSelectedId] = useState<string>("proc1");
+  const [selectedFrameId, setSelectedFrameId] = useState<string>("f1");
+  const [filterBlur, setFilterBlur] = useState(true);
+  const [flowing, setFlowing] = useState(true);
+  const [warpKey, setWarpKey] = useState(0);
+  const [novas, setNovas] = useState<Array<{ id: number; x: number; y: number }>>([]);
+  const [ripples, setRipples] = useState<Array<{ id: number; x: number; y: number; tone: StarNodeTone }>>([]);
+  const cosmicIdRef = useRef(0);
+  const rippleClockRef = useRef<Record<string, number>>({});
+  const [params, setParams] = useState({
+    gradient: 80,
+    radius: 64,
+    sharpen: 70,
+    microContrast: 56,
+    denoise: 66,
+    detail: 82,
+    stretch: 2.4,
+    saturation: 128,
+  });
+
+  const updatePos = (id: string, x: number, y: number) => {
+    setPositions((prev) => ({ ...prev, [id]: { x, y } }));
+  };
+
+  /** 引力波：参数扰动时从节点中心发出时空涟漪（每节点 450ms 节流） */
+  const emitRipple = (nodeKey: string, tone: StarNodeTone) => {
+    const now = Date.now();
+    if (now - (rippleClockRef.current[nodeKey] ?? 0) < 450) return;
+    rippleClockRef.current[nodeKey] = now;
+    const pos = positions[nodeKey];
+    cosmicIdRef.current += 1;
+    const id = cosmicIdRef.current;
+    setRipples((prev) => [...prev, { id, x: pos.x + 120, y: pos.y + 96, tone }]);
+  };
+
+  const toggleFlow = () => {
+    setFlowing((prev) => {
+      if (!prev) setWarpKey((k) => k + 1);
+      return !prev;
+    });
+  };
+
+  const previewFilter = useMemo(() => {
+    const brightness = (0.74 + params.stretch * 0.12).toFixed(2);
+    const contrast = (0.86 + params.microContrast * 0.005).toFixed(2);
+    const saturate = (params.saturation / 100).toFixed(2);
+    return `brightness(${brightness}) contrast(${contrast}) saturate(${saturate})`;
+  }, [params.microContrast, params.saturation, params.stretch]);
+
+  const edges: StarNodeEdgeItem[] = useMemo(
+    () => [
+      { id: "e-src-p1", sourceAnchor: "source:seq-out", targetAnchor: "proc1:in", tone: "info" as StarNodeTone, active: flowing },
+      { id: "e-src-out", sourceAnchor: "source:meta-out", targetAnchor: "output:in-top", tone: "info" as StarNodeTone, kind: "vertical" },
+      { id: "e-p1-p2", sourceAnchor: "proc1:out", targetAnchor: "proc2:in", tone: "success" as StarNodeTone, active: flowing },
+      {
+        id: "e-p2-p3",
+        sourceAnchor: "proc2:out",
+        targetAnchor: "proc3:in",
+        tone: "success" as StarNodeTone,
+        active: flowing,
+        routeY: positions.proc3.y - 18,
+        showMidDot: true,
+      },
+      { id: "e-p3-p4", sourceAnchor: "proc3:out", targetAnchor: "proc4:in", tone: "success" as StarNodeTone, active: flowing },
+      {
+        id: "e-p4-prev",
+        sourceAnchor: "proc4:out",
+        targetAnchor: "preview:preview-in",
+        tone: "warning" as StarNodeTone,
+        active: flowing,
+        showMidDot: true,
+      },
+      {
+        id: "e-prev-horizon",
+        sourceAnchor: "preview:reject-out",
+        targetAnchor: "horizon:in",
+        tone: "danger" as StarNodeTone,
+        kind: "vertical",
+        dashed: true,
+        active: flowing,
+      },
+    ],
+    [flowing, positions],
+  );
+
+  const outlineItems: StarNodeOutlineItem[] = useMemo(
+    () => [
+      { id: "source", title: "图像序列载入", tone: "info", x: positions.source.x, y: positions.source.y },
+      { id: "proc1", title: "背景均衡", tone: "success", x: positions.proc1.x, y: positions.proc1.y },
+      { id: "proc2", title: "星点锐化", tone: "success", x: positions.proc2.x, y: positions.proc2.y },
+      { id: "proc3", title: "智能降噪", tone: "success", x: positions.proc3.x, y: positions.proc3.y },
+      { id: "proc4", title: "动态拉伸", tone: "warning", x: positions.proc4.x, y: positions.proc4.y },
+      { id: "preview", title: "图片预览", tone: "info", x: positions.preview.x, y: positions.preview.y },
+      { id: "output", title: "批处理导出预演", tone: "info", x: positions.output.x, y: positions.output.y },
+    ],
+    [positions],
+  );
+
+  const handleFit = () => {
+    canvasRef.current?.fitBounds({ x: 16, y: 30, width: 1240, height: 560 }, 20);
+  };
+
+  const handleReset = () => {
+    setPositions(FIG24_INITIAL_POS);
+    canvasRef.current?.resetView();
+  };
+
+  const proc = (id: "proc1" | "proc2" | "proc3" | "proc4") => ({
+    nodeId: id,
+    x: positions[id].x,
+    y: positions[id].y,
+    width: 240,
+    draggable: true,
+    selected: selectedId === id,
+    onSelect: () => setSelectedId(id),
+    onPositionChange: (nx: number, ny: number) => updatePos(id, nx, ny),
+    onSliderChange: (pid: string, val: number) => {
+      setParams((p) => ({ ...p, [pid]: val }));
+      emitRipple(id, id === "proc4" ? "warning" : "success");
+    },
+    status: flowing ? ("running" as const) : ("success" as const),
+  });
+
+  return (
+    <Plate
+      id="fig-24-nodes"
+      fig="24"
+      title="星图暗房 · 图像节点工作流"
+      name="StarNodeCanvas · Image Process · Sequence · Preview"
+      meta="P11 · Node Suite"
+      className="lg:col-span-12"
+      stageClassName="flex min-w-0 flex-col gap-3 p-4 sm:p-5"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[12px] text-[var(--star-text-muted)]">
+          工作流即一幅星图：连线是星座、序列是轨道、剔除帧坠入黑洞；拖动参数激起引力波，执行导出点燃超新星，启动彗星流触发曲率跃迁。
+        </p>
+        <div className="flex items-center gap-2">
+          <StarButton
+            variant="glass"
+            size="sm"
+            leftIcon={flowing ? <Pause className="h-3.5 w-3.5" aria-hidden="true" /> : <Play className="h-3.5 w-3.5" aria-hidden="true" />}
+            onClick={toggleFlow}
+          >
+            {flowing ? "暂停彗星流" : "启动彗星流"}
+          </StarButton>
+          <StarButton variant="glass" size="sm" leftIcon={<RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />} onClick={handleReset}>
+            重置布局
+          </StarButton>
+        </div>
+      </div>
+
+      <StarNodeCanvas
+        ref={canvasRef}
+        appearance="observatory"
+        height={540}
+        defaultViewport={{ x: 14, y: 4, scale: 0.88 }}
+        onFit={handleFit}
+        showZoomControls={false}
+        meteors
+        starship
+        threeBody
+        warpKey={warpKey}
+        hudTopLeft={
+          <StarNodeHudPill tone="warning" dot>
+            M42 · 猎户座大星云 · 宇宙倒计时 <StarDarkForestCountdown />
+          </StarNodeHudPill>
+        }
+        hudTopRight={<StarNodeZoomControls onFit={handleFit} />}
+        outlineItems={outlineItems}
+        onSelectOutlineItem={(id) => setSelectedId(id)}
+        edges={<StarNodeEdgeLayer edges={edges} />}
+      >
+        <StarImageSequenceNode
+          loopTag="FOR-EACH"
+          title="M42 图像序列 · 批处理轨道"
+          frameCounter="05 / 18 帧"
+          frameIndex={5}
+          frameTotal={18}
+          modeLabel="全量 18 帧"
+          running={flowing}
+          x={314}
+          y={40}
+          width={556}
+          height={510}
+        />
+
+        {ripples.map((r) => (
+          <StarSpacetimeRipple
+            key={r.id}
+            x={r.x}
+            y={r.y}
+            tone={r.tone}
+            onDone={() => setRipples((prev) => prev.filter((item) => item.id !== r.id))}
+          />
+        ))}
+
+        <StarCosmicBlackHole
+          nodeId="horizon"
+          x={positions.preview.x + 165}
+          y={positions.preview.y + 424}
+          size={168}
+          label="事件视界 · 剔除帧"
+          swallowed={3}
+        />
+
+        <StarImageSourceNode
+          nodeId="source"
+          title="图像序列载入"
+          folderName="2026-12-24_M42"
+          folderPath="/Volumes/AstroArchive"
+          buckets={[
+            { label: "Light", count: 18, tone: "info" },
+            { label: "Dark", count: 10, tone: "accent" },
+            { label: "Flat", count: 20, tone: "nebula" },
+          ]}
+          summaryLeft="412 FITS · 4.92 GB"
+          summaryRight="FWHM 2.21″"
+          filterLabel="自动过滤 FWHM > 3.5″"
+          filterEnabled={filterBlur}
+          onFilterChange={setFilterBlur}
+          x={positions.source.x}
+          y={positions.source.y}
+          width={248}
+          draggable
+          selected={selectedId === "source"}
+          onSelect={() => setSelectedId("source")}
+          onPositionChange={(nx, ny) => updatePos("source", nx, ny)}
+        />
+
+        <StarImageBatchOutputNode
+          nodeId="output"
+          title="深空归档 · Dry-Run"
+          badge="Plugin"
+          subtitleLeft="目录树路径 Diff (0 冲突)"
+          statusText="就绪"
+          entries={FIG24_OUTPUT_ENTRIES}
+          x={positions.output.x}
+          y={positions.output.y}
+          width={248}
+          draggable
+          selected={selectedId === "output"}
+          onSelect={() => setSelectedId("output")}
+          onPositionChange={(nx, ny) => updatePos("output", nx, ny)}
+          onSecondaryAction={() => notify({ title: "路径预演通过", description: "48 帧目标路径无命名冲突。", tone: "info" })}
+          onPrimaryAction={() => {
+            cosmicIdRef.current += 1;
+            const id = cosmicIdRef.current;
+            setNovas((prev) => [...prev, { id, x: positions.output.x + 124, y: positions.output.y + 214 }]);
+            notify({ title: "超新星归档", description: "48 帧已按序列目录写入 16-bit 成片。", tone: "success" });
+          }}
+          onUndoAction={() => notify({ title: "已撤销上次归档计划", tone: "warning" })}
+        />
+
+        <StarImageProcessNode
+          {...proc("proc1")}
+          title="背景均衡 · GXT"
+          engine="CoreML"
+          sliders={[
+            { id: "gradient", label: "梯度消除强度", value: params.gradient, min: 0, max: 100, unit: "%" },
+            { id: "radius", label: "背景采样半径", value: params.radius, min: 16, max: 128, step: 2, unit: "px" },
+          ]}
+          progressLabel="瓦片 64/64"
+          durationLabel="312 ms"
+        />
+        <StarImageProcessNode
+          {...proc("proc2")}
+          title="星点锐化 · BXT"
+          engine="CoreML"
+          sliders={[
+            { id: "sharpen", label: "PSF 星点锐化", value: params.sharpen, min: 0, max: 100, unit: "%" },
+            { id: "microContrast", label: "星云微反差", value: params.microContrast, min: 0, max: 100, unit: "%" },
+          ]}
+          progressLabel="瓦片 64/64"
+          durationLabel="486 ms"
+        />
+        <StarImageProcessNode
+          {...proc("proc3")}
+          title="智能降噪 · NXT"
+          engine="CoreML"
+          sliders={[
+            { id: "denoise", label: "AI 降噪强度", value: params.denoise, min: 0, max: 100, unit: "%" },
+            { id: "detail", label: "微细节保留", value: params.detail, min: 0, max: 100, unit: "%" },
+          ]}
+          progressLabel="瓦片 64/64"
+          durationLabel="394 ms"
+        />
+        <StarImageProcessNode
+          {...proc("proc4")}
+          tone="warning"
+          title="动态拉伸"
+          engine="Rust 32F"
+          sliders={[
+            { id: "stretch", label: "拉伸系数 D", value: params.stretch, min: 0.5, max: 4.0, step: 0.1 },
+            { id: "saturation", label: "色彩饱和度", value: params.saturation, min: 50, max: 180, step: 2, unit: "%" },
+          ]}
+          progressLabel="瓦片 64/64"
+          durationLabel="142 ms"
+        />
+
+        <StarImagePreviewNode
+          nodeId="preview"
+          title="图片预览"
+          badge="Live 3×2"
+          frames={FIG24_PREVIEW_FRAMES}
+          columns={3}
+          selectedFrameId={selectedFrameId}
+          onSelectFrame={setSelectedFrameId}
+          previewFilter={previewFilter}
+          footerSummary="已渲染 2/6 · 双击缩略图聚焦"
+          ports={[
+            { id: "preview-in", side: "left", label: "预览输入", offsetPercent: 50, tone: "warning" },
+            { id: "reject-out", side: "bottom", label: "剔除帧输出", offsetPercent: 50, tone: "danger" },
+          ]}
+          onFocusFrame={(fid) => {
+            const target = FIG24_PREVIEW_FRAMES.find((f) => f.id === fid);
+            notify({
+              title: `暗房聚焦 · ${target?.name ?? fid}`,
+              description: `拉伸 D=${params.stretch.toFixed(1)} · 饱和度 ${params.saturation}%`,
+              tone: "info",
+            });
+          }}
+          x={positions.preview.x}
+          y={positions.preview.y}
+          width={330}
+          draggable
+          selected={selectedId === "preview"}
+          onSelect={() => setSelectedId("preview")}
+          onPositionChange={(nx, ny) => updatePos("preview", nx, ny)}
+        />
+
+        {novas.map((n) => (
+          <StarSupernova
+            key={n.id}
+            x={n.x}
+            y={n.y}
+            onDone={() => setNovas((prev) => prev.filter((item) => item.id !== n.id))}
+          />
+        ))}
+      </StarNodeCanvas>
+    </Plate>
+  );
+}
+
 export function BentoShowcase() {
   const { theme, setTheme } = useStarTheme();
   const { motionLevel } = useStarMotion();
@@ -1043,9 +1403,10 @@ export function BentoShowcase() {
   const [deckPulse, setDeckPulse] = useState(true);
   const [deckCallsign, setDeckCallsign] = useState("SOL-HUB");
   const [collabInbox, setCollabInbox] = useState<DeepSpaceNotification[]>(COLLAB_NOTIFICATIONS);
+  const [collabDrawerReveal, setCollabDrawerReveal] = useState<AirlockDrawerReveal>("rift");
   const [collabNote, setCollabNote] = useState("已通知 @linxingyao 锁定 #M42 夜间窗口，请保持导星监控。");
   const [collabCards, setCollabCards] = useState<MissionKanbanCard[]>(COLLAB_KANBAN_CARDS);
-  const [collabChartMode, setCollabChartMode] = useState<"line" | "radar">("line");
+  const [collabChartMode, setCollabChartMode] = useState<"line" | "radar" | "histogram">("line");
   const [opticsMag, setOpticsMag] = useState(4.5);
   const [opticsEclipseOn, setOpticsEclipseOn] = useState(true);
   const [opticsPasscode, setOpticsPasscode] = useState("202");
@@ -1199,7 +1560,7 @@ export function BentoShowcase() {
         description="组件不是孤立的按钮，而是同一片夜空里的天体。下面每一件都在真实场景中运行，共享同一套星域令牌与动效节律。"
         aside={
           <span className="font-star-mono text-[12px] text-[var(--star-text-faint)]">
-            22 件陈列 · {COMPONENT_REGISTRY.length} 件馆藏
+            24 件陈列 · {COMPONENT_REGISTRY.length} 件馆藏
           </span>
         }
       />
@@ -1877,6 +2238,7 @@ export function BentoShowcase() {
                 notifications={collabInbox}
                 onNotificationsChange={setCollabInbox}
                 mode="drawer"
+                drawerReveal={collabDrawerReveal}
                 onAction={(item) =>
                   notify({
                     title: `已处理通知 · ${item.title}`,
@@ -1888,6 +2250,18 @@ export function BentoShowcase() {
                     值班收件箱
                   </StarButton>
                 }
+              />
+              <PhaseSegmented
+                size="xs"
+                ariaLabel="抽屉弹出模式"
+                value={collabDrawerReveal}
+                onValueChange={(v) => setCollabDrawerReveal(v as AirlockDrawerReveal)}
+                items={[
+                  { value: "rift", label: "裂缝", title: "星门裂缝展开 (rift)" },
+                  { value: "photon", label: "光点", title: "光点跃迁展开 (photon)" },
+                  { value: "eclipse", label: "星蚀", title: "引力透镜星蚀 (eclipse)" },
+                  { value: "hologram", label: "凝结", title: "望远镜对焦凝结 (hologram)" },
+                ]}
               />
               <StarBadge variant="pulsar" tone="emerald">
                 实时遥测链路已接入
@@ -1942,10 +2316,11 @@ export function BentoShowcase() {
                 <OrbitTabs
                   ariaLabel="切换遥测图表视图"
                   value={collabChartMode}
-                  onChange={(id) => setCollabChartMode(id as "line" | "radar")}
+                  onChange={(id) => setCollabChartMode(id as "line" | "radar" | "histogram")}
                   items={[
                     { id: "line", label: "趋势曲线" },
                     { id: "radar", label: "阵列雷达" },
+                    { id: "histogram", label: "分布直方图" },
                   ]}
                 />
               </div>
@@ -1961,12 +2336,26 @@ export function BentoShowcase() {
                     height={210}
                     showDataTableToggle
                   />
-                ) : (
+                ) : collabChartMode === "radar" ? (
                   <StarRadarChart
                     title="观测阵列综合效能"
                     axes={COLLAB_RADAR_AXES}
                     series={COLLAB_RADAR_SERIES}
                     size={210}
+                    showDataTableToggle
+                  />
+                ) : (
+                  <StarHistogram
+                    title="M42 星团视星等分布"
+                    values={COLLAB_HISTOGRAM_SAMPLES}
+                    unit="mag"
+                    binCount={10}
+                    colorMode="spectral"
+                    showDensityCurve
+                    showMean
+                    showMedian
+                    brushable
+                    height={200}
                     showDataTableToggle
                   />
                 )}
@@ -2230,6 +2619,7 @@ export function BentoShowcase() {
 
         <Fig22TelemetryPlate />
         <Fig23SpatialFoundationPlate />
+        <Fig24StarryNodeGraphPlate />
       </div>
 
       <WarpDialog

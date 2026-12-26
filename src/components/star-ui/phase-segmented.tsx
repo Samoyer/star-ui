@@ -8,11 +8,15 @@ export interface PhaseSegmentedItem {
   label: React.ReactNode;
   icon?: React.ReactNode;
   disabled?: boolean;
+  ariaLabel?: string;
+  title?: string;
 }
+
+export type PhaseSegmentedSize = "xs" | "sm" | "md" | "lg";
 
 interface PhaseSegmentedBaseProps {
   items: PhaseSegmentedItem[];
-  size?: "sm" | "md" | "lg";
+  size?: PhaseSegmentedSize;
   fullWidth?: boolean;
   ariaLabel?: string;
   disabled?: boolean;
@@ -35,10 +39,11 @@ export interface PhaseSegmentedMultipleProps extends PhaseSegmentedBaseProps {
 
 export type PhaseSegmentedProps = PhaseSegmentedSingleProps | PhaseSegmentedMultipleProps;
 
-const SEGMENT_SIZE_CLASSES: Record<"sm" | "md" | "lg", string> = {
-  sm: "h-7 px-2.5 text-[12px] gap-1.5",
-  md: "h-8 px-3.5 text-[13px] gap-1.5",
-  lg: "h-10 px-4 text-sm gap-2",
+const SEGMENT_SIZE_CLASSES: Record<PhaseSegmentedSize, string> = {
+  xs: "h-6 px-2 text-[12px] gap-1",
+  sm: "h-[calc(1.75rem*var(--star-density-scale))] px-2.5 text-[12px] gap-1.5",
+  md: "h-[var(--star-control-h-sm)] px-3.5 text-[13px] gap-1.5",
+  lg: "h-[var(--star-control-h-md)] px-4 text-sm gap-2",
 };
 
 function findNextEnabled(items: PhaseSegmentedItem[], start: number, dir: 1 | -1): number {
@@ -144,7 +149,8 @@ export function PhaseSegmented(props: PhaseSegmentedProps) {
       role={isMultiple ? "group" : "radiogroup"}
       aria-label={ariaLabel}
       className={cn(
-        "inline-flex items-center gap-0.5 rounded-[var(--star-radius-control)] border border-[var(--star-hairline-strong)] bg-[var(--star-surface)] p-1 backdrop-blur-md",
+        "inline-flex items-center gap-0.5 rounded-[var(--star-radius-control)] border border-[var(--star-hairline-strong)] bg-[var(--star-surface)] backdrop-blur-md",
+        size === "xs" ? "p-0.5" : "p-1",
         fullWidth ? "flex w-full" : "w-fit",
         disabled && "opacity-55",
         "forced-colors:border-[ButtonText]",
@@ -175,6 +181,8 @@ export function PhaseSegmented(props: PhaseSegmentedProps) {
             role={isMultiple ? undefined : "radio"}
             aria-checked={isMultiple ? undefined : isSelected}
             aria-pressed={isMultiple ? isSelected : undefined}
+            aria-label={item.ariaLabel}
+            title={item.title}
             tabIndex={tabIndex}
             disabled={isDisabled}
             data-state={isSelected ? "on" : "off"}
@@ -216,7 +224,7 @@ export function PhaseSegmented(props: PhaseSegmentedProps) {
               />
             ) : null}
 
-            <span className="relative z-10 inline-flex items-center gap-1.5">
+            <span className={cn("relative z-10 inline-flex items-center", size === "xs" ? "gap-1" : "gap-1.5")}>
               {item.icon ? <span aria-hidden="true">{item.icon}</span> : null}
               <span>{item.label}</span>
             </span>

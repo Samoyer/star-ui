@@ -3,7 +3,7 @@ import { ChevronDown, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { AirlockDrawer } from "./airlock-drawer";
 import { CoronaPopover } from "./corona-popover";
-import { useStarMotion } from "./star-provider";
+import { useStarMotion, type StarSurfaceStyle } from "./star-provider";
 import { StarTooltip } from "./star-tooltip";
 
 export interface BridgeNavItem {
@@ -35,6 +35,7 @@ export interface BridgeSidebarProps {
   onMobileOpenChange?: (open: boolean) => void;
   collapsible?: boolean;
   ariaLabel?: string;
+  surface?: StarSurfaceStyle;
   className?: string;
 }
 
@@ -140,8 +141,10 @@ function SidebarNavContent({
     );
 
     const sharedClasses = cn(
-      "group/navitem relative flex w-full items-center rounded-[var(--star-radius-control)] text-sm font-medium",
-      collapsed ? "h-10 justify-center px-0" : "h-9 gap-2.5 px-3",
+      "group/navitem relative flex w-full items-center rounded-[var(--star-radius-control)] py-[calc(0.5rem*var(--star-density-scale))] text-sm font-medium leading-5",
+      collapsed
+        ? "min-h-[calc(2.5rem*var(--star-density-scale))] justify-center px-0"
+        : "gap-2.5 px-3",
       depth > 0 && !collapsed && "pl-8 text-[13px]",
       !isReduced && "transition-colors duration-150 ease-[var(--star-ease)]",
       "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--star-accent)]",
@@ -178,7 +181,7 @@ function SidebarNavContent({
       );
 
     return (
-      <li key={item.id} className="flex flex-col gap-0.5">
+      <li key={item.id} className="flex flex-col gap-[calc(0.125rem*var(--star-density-scale))]">
         {collapsed ? (
           <StarTooltip content={item.label} side="right">
             {element}
@@ -188,7 +191,7 @@ function SidebarNavContent({
         )}
 
         {hasChildren && !collapsed && isExpanded ? (
-          <ul className="flex flex-col gap-0.5">
+          <ul className="flex flex-col gap-[calc(0.125rem*var(--star-density-scale))]">
             {item.children!.map((child) => renderItem(child, depth + 1))}
           </ul>
         ) : null}
@@ -197,20 +200,20 @@ function SidebarNavContent({
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-[calc(1rem*var(--star-density-scale))]">
       {groups.map((group, groupIdx) => (
-        <div key={group.id} className="flex flex-col gap-1">
+        <div key={group.id} className="flex flex-col gap-[calc(0.25rem*var(--star-density-scale))]">
           {groupIdx > 0 && collapsed ? (
             <hr
               aria-hidden="true"
-              className="mx-2 my-1 border-0 border-t border-[var(--star-hairline)]"
+              className="mx-2 my-[calc(0.25rem*var(--star-density-scale))] border-0 border-t border-[var(--star-hairline)]"
             />
           ) : group.title && !collapsed ? (
-            <p className="m-0 px-3 pb-1 text-[11px] font-medium tracking-[0.06em] text-[var(--star-text-faint)] uppercase">
+            <p className="m-0 px-3 pb-[calc(0.25rem*var(--star-density-scale))] text-[11px] font-medium tracking-[0.06em] text-[var(--star-text-faint)] uppercase">
               {group.title}
             </p>
           ) : null}
-          <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+          <ul className="m-0 flex list-none flex-col gap-[calc(0.125rem*var(--star-density-scale))] p-0">
             {group.items.map((item) => renderItem(item))}
           </ul>
         </div>
@@ -232,6 +235,7 @@ export function BridgeSidebar({
   onMobileOpenChange,
   collapsible = true,
   ariaLabel = "主导航",
+  surface,
   className,
 }: BridgeSidebarProps) {
   const { isReduced } = useStarMotion();
@@ -274,19 +278,27 @@ export function BridgeSidebar({
     <>
       <aside
         data-collapsed={isCollapsed ? "true" : "false"}
+        data-surface={surface}
         className={cn(
-          "relative flex h-full shrink-0 flex-col border-r border-[var(--star-hairline-strong)] bg-[color-mix(in_oklab,var(--star-bg-elevated)_90%,black_10%)] backdrop-blur-md",
+          "star-surface-panel relative flex h-full shrink-0 flex-col border-y-0! border-l-0!",
           isCollapsed ? "w-16" : "w-64",
-          !isReduced && "transition-[width] duration-200 ease-[var(--star-ease)]",
-          "forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]",
+          !isReduced &&
+            "transition-[width,background-color,border-color,box-shadow]! duration-200 ease-[var(--star-ease)]",
+          "forced-colors:border-[CanvasText]! forced-colors:bg-[Canvas]",
           className,
         )}
       >
+        {/* Subtle vertical divider hairline so void mode maintains a clean rail edge */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-3 right-0 w-px bg-gradient-to-b from-transparent via-[var(--star-hairline-strong)] to-transparent forced-colors:hidden"
+        />
+
         {header || collapsible ? (
           <div
             className={cn(
-              "flex shrink-0 items-center border-b border-[var(--star-hairline)]",
-              isCollapsed ? "justify-center px-2 py-3" : "justify-between gap-2 px-3 py-3",
+              "flex shrink-0 items-center border-b border-[var(--star-hairline)] py-[calc(0.75rem*var(--star-density-scale))]",
+              isCollapsed ? "justify-center px-2" : "justify-between gap-2 px-3",
             )}
           >
             {header && !isCollapsed ? (
@@ -312,7 +324,10 @@ export function BridgeSidebar({
 
         <nav
           aria-label={ariaLabel}
-          className={cn("flex-1 overflow-y-auto", isCollapsed ? "px-2 py-3" : "px-2.5 py-3")}
+          className={cn(
+            "flex-1 overflow-y-auto py-[calc(0.75rem*var(--star-density-scale))]",
+            isCollapsed ? "px-2" : "px-2.5",
+          )}
         >
           <SidebarNavContent
             groups={groups}
@@ -328,8 +343,8 @@ export function BridgeSidebar({
         {footer ? (
           <div
             className={cn(
-              "shrink-0 border-t border-[var(--star-hairline)]",
-              isCollapsed ? "px-2 py-3 text-center" : "px-3 py-3",
+              "shrink-0 border-t border-[var(--star-hairline)] py-[calc(0.75rem*var(--star-density-scale))]",
+              isCollapsed ? "px-2 text-center" : "px-3",
             )}
           >
             {footer}

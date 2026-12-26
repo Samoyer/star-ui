@@ -227,9 +227,12 @@ function measureCaretRect(
 const AVATAR_TONE_CLASSES: Record<StarBadgeTone, string> = {
   accent:
     "bg-[color-mix(in_oklab,var(--star-accent)_22%,transparent)] text-[var(--star-accent)] border-[color-mix(in_oklab,var(--star-accent)_40%,transparent)]",
-  emerald: "bg-emerald-400/15 text-emerald-300 border-emerald-400/35",
-  amber: "bg-amber-300/15 text-amber-200 border-amber-300/35",
-  rose: "bg-rose-400/15 text-rose-200 border-rose-400/35",
+  emerald:
+    "bg-[color-mix(in_oklab,var(--star-success)_15%,transparent)] text-[color-mix(in_oklab,var(--star-success)_82%,var(--star-text))] border-[color-mix(in_oklab,var(--star-success)_35%,transparent)]",
+  amber:
+    "bg-[color-mix(in_oklab,var(--star-warning)_15%,transparent)] text-[color-mix(in_oklab,var(--star-warning)_80%,var(--star-text))] border-[color-mix(in_oklab,var(--star-warning)_35%,transparent)]",
+  rose:
+    "bg-[color-mix(in_oklab,var(--star-danger)_15%,transparent)] text-[color-mix(in_oklab,var(--star-danger)_80%,var(--star-text))] border-[color-mix(in_oklab,var(--star-danger)_35%,transparent)]",
   neutral:
     "bg-[var(--star-surface-elevated)] text-[var(--star-text-muted)] border-[var(--star-border)]",
 };

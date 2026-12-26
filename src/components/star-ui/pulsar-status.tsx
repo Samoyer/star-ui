@@ -404,7 +404,7 @@ export function PulsarStatus({
           "forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]",
         ],
         variant === "coordinate" && [
-          "font-star-mono rounded-md border font-medium tracking-tight",
+          "font-star-mono rounded-[var(--star-radius-sm)] border font-medium tracking-tight",
           sizeStyle.coordinate,
           meta.coordinateClass,
           "forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]",

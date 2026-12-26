@@ -1,4 +1,12 @@
-import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { motion } from "motion/react";
 import {
   ChevronDown,
@@ -76,6 +84,10 @@ interface PaneProps {
   heightValue: string;
   isReduced: boolean;
   isReceiving?: boolean;
+  arrivingMap?: ReadonlyMap<string, number>;
+  arrivingFrom?: "left" | "right" | "top" | "bottom";
+  registerItemEl?: (id: string, el: HTMLLIElement | null) => void;
+  paneBodyRef?: React.RefObject<HTMLDivElement | null>;
   surface?: StarSurfaceStyle;
 }
 
@@ -95,6 +107,10 @@ function AssignerPane({
   heightValue,
   isReduced,
   isReceiving = false,
+  arrivingMap,
+  arrivingFrom = "left",
+  registerItemEl,
+  paneBodyRef,
   surface,
 }: PaneProps) {
   const filteredItems = useMemo(
@@ -201,7 +217,7 @@ function AssignerPane({
                   type="button"
                   aria-label={`清空${title}搜索`}
                   onClick={() => onQueryChange("")}
-                  className="absolute right-1.5 inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-sm text-[var(--star-text-faint)] hover:text-[var(--star-text)]"
+                  className="absolute right-1.5 inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-[var(--star-radius-xs)] text-[var(--star-text-faint)] hover:text-[var(--star-text)]"
                 >
                   <X className="h-3 w-3" aria-hidden="true" />
                 </button>
@@ -213,98 +229,200 @@ function AssignerPane({
       ) : null}
 
       {/* Pane List */}
-      <DeepScrollArea
-        maxHeight={heightValue}
-        ariaLabel={`${title}列表`}
-        className="flex-1 rounded-none p-2"
-        showFades
-      >
-        <div style={{ minHeight: "120px" }}>
-          {filteredItems.length === 0 ? (
-            <DeepVoidEmpty
-              preset={query.trim() ? "search" : "empty"}
-              size="sm"
-              title={query.trim() ? "无匹配单元" : `${title}暂无单元`}
-              description={query.trim() ? "请调整搜索关键词" : "可通过穿梭按钮分配单元"}
-              className="py-6"
-            />
-          ) : (
-            <ul className="m-0 flex list-none flex-col gap-1 p-0">
-              {filteredItems.map((item) => {
-                const isItemDisabled = disabled || Boolean(item.disabled);
-                const isChecked = !item.disabled && selectedKeys.has(item.id);
-                return (
-                  <li
-                    key={item.id}
-                    data-selected={isChecked ? "true" : undefined}
-                    data-disabled={isItemDisabled ? "true" : undefined}
-                    className={cn(
-                      "flex min-w-0 items-start justify-between gap-2 rounded-[calc(var(--star-radius-control)-1px)] border border-transparent px-2.5 py-2",
-                      !isReduced && "transition-[background-color,border-color] duration-150",
-                      isChecked
-                        ? "border-[color-mix(in_oklab,var(--star-accent)_34%,transparent)] bg-[color-mix(in_oklab,var(--star-accent)_11%,transparent)]"
-                        : !isItemDisabled &&
-                            "hover:bg-[color-mix(in_oklab,var(--star-text)_4%,transparent)]",
-                    )}
-                  >
-                    <ConstellationCheckbox
-                      id={`${paneId}-item-${item.id}`}
-                      size="sm"
-                      checked={isChecked}
-                      disabled={isItemDisabled}
-                      label={item.label}
-                      description={item.description}
-                      onCheckedChange={(checked) => onToggleItem(item.id, checked)}
-                      className="min-w-0 flex-1"
-                    />
-                    {(item.meta || item.badge) ? (
-                      <div className="flex shrink-0 flex-col items-end gap-1 pt-0.5">
-                        {item.badge}
-                        {item.meta ? (
-                          <span className="font-star-mono text-[10.5px] text-[var(--star-text-faint)] tabular-nums">
-                            {item.meta}
-                          </span>
-                        ) : null}
-                      </div>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
-      </DeepScrollArea>
+      <div ref={paneBodyRef} className="flex min-h-0 flex-1 flex-col">
+        <DeepScrollArea
+          maxHeight={heightValue}
+          ariaLabel={`${title}列表`}
+          className="flex-1 rounded-none p-2"
+          showFades
+        >
+          <div style={{ minHeight: "120px" }}>
+            {filteredItems.length === 0 ? (
+              <DeepVoidEmpty
+                preset={query.trim() ? "search" : "empty"}
+                size="sm"
+                title={query.trim() ? "无匹配单元" : `${title}暂无单元`}
+                description={query.trim() ? "请调整搜索关键词" : "可通过穿梭按钮分配单元"}
+                className="py-6"
+              />
+            ) : (
+              <ul className="m-0 flex list-none flex-col gap-1 p-0">
+                {filteredItems.map((item) => {
+                  const isItemDisabled = disabled || Boolean(item.disabled);
+                  const isChecked = !item.disabled && selectedKeys.has(item.id);
+                  const arrivalDelay = !isReduced ? arrivingMap?.get(item.id) : undefined;
+                  const isArriving = arrivalDelay !== undefined;
+                  const initialX =
+                    arrivingFrom === "left" ? -16 : arrivingFrom === "right" ? 16 : 0;
+                  const initialY =
+                    arrivingFrom === "top" ? -10 : arrivingFrom === "bottom" ? 10 : 0;
+                  const origin =
+                    arrivingFrom === "left"
+                      ? "8% 50%"
+                      : arrivingFrom === "right"
+                        ? "92% 50%"
+                        : arrivingFrom === "top"
+                          ? "50% 12%"
+                          : "50% 88%";
+                  const totalItemDuration = isArriving
+                    ? arrivalDelay + EXPAND_DURATION_S
+                    : 0;
+                  const arriveRatio =
+                    isArriving && totalItemDuration > 0
+                      ? Math.min(0.85, Math.max(0.05, arrivalDelay / totalItemDuration))
+                      : 0.5;
+
+                  return (
+                    <motion.li
+                      key={item.id}
+                      ref={(el) => registerItemEl?.(item.id, el)}
+                      data-selected={isChecked ? "true" : undefined}
+                      data-disabled={isItemDisabled ? "true" : undefined}
+                      data-arriving={isArriving ? "true" : undefined}
+                      initial={false}
+                      animate={
+                        isArriving
+                          ? {
+                              opacity: [0, 0, 1],
+                              scaleX: [0.18, 0.18, 1],
+                              scaleY: [0.36, 0.36, 1],
+                              x: [initialX, initialX, 0],
+                              y: [initialY, initialY, 0],
+                            }
+                          : {
+                              opacity: 1,
+                              scaleX: 1,
+                              scaleY: 1,
+                              x: 0,
+                              y: 0,
+                            }
+                      }
+                      transition={
+                        isArriving
+                          ? {
+                              duration: totalItemDuration,
+                              times: [0, arriveRatio, 1],
+                              ease: ["linear", [0.16, 1, 0.3, 1]],
+                            }
+                          : { duration: 0 }
+                      }
+                      style={{ transformOrigin: origin }}
+                      className={cn(
+                        "relative flex min-w-0 items-start justify-between gap-2 rounded-[calc(var(--star-radius-control)-1px)] border border-transparent px-2.5 py-2",
+                        !isReduced && "transition-[background-color,border-color] duration-150",
+                        isChecked
+                          ? "border-[color-mix(in_oklab,var(--star-accent)_34%,transparent)] bg-[color-mix(in_oklab,var(--star-accent)_11%,transparent)]"
+                          : !isItemDisabled &&
+                              "hover:bg-[color-mix(in_oklab,var(--star-text)_4%,transparent)]",
+                      )}
+                    >
+                      {isArriving ? (
+                        <motion.span
+                          aria-hidden="true"
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: [0, 0.9, 0] }}
+                          transition={{
+                            duration: 0.2,
+                            delay: arrivalDelay,
+                            ease: [0.22, 1, 0.36, 1],
+                          }}
+                          className="pointer-events-none absolute inset-0 rounded-[inherit] border border-[color-mix(in_oklab,var(--star-spark)_55%,var(--star-accent))] bg-[radial-gradient(ellipse_at_center,color-mix(in_oklab,var(--star-accent)_26%,transparent),transparent_72%)] forced-colors:hidden"
+                        />
+                      ) : null}
+                      <ConstellationCheckbox
+                        id={`${paneId}-item-${item.id}`}
+                        size="sm"
+                        checked={isChecked}
+                        disabled={isItemDisabled}
+                        label={item.label}
+                        description={item.description}
+                        onCheckedChange={(checked) => onToggleItem(item.id, checked)}
+                        className="min-w-0 flex-1"
+                      />
+                      {(item.meta || item.badge) ? (
+                        <div className="flex shrink-0 flex-col items-end gap-1 pt-0.5">
+                          {item.badge}
+                          {item.meta ? (
+                            <span className="font-star-mono text-[10.5px] text-[var(--star-text-faint)] tabular-nums">
+                              {item.meta}
+                            </span>
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </motion.li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        </DeepScrollArea>
+      </div>
     </section>
   );
+}
+
+interface CapturedRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+interface PhotonParticle {
+  key: string;
+  sLeft: number;
+  sx: number;
+  sy: number;
+  sw: number;
+  sh: number;
+  ex: number;
+  ey: number;
+  angleDeg: number;
+  tailLength: number;
+  flightDelay: number;
+  flightDuration: number;
+  arrivalTime: number;
+}
+
+interface PendingFlight {
+  id: number;
+  direction: "right" | "left";
+  movedKeys: string[];
+  sourceRects: Map<string, CapturedRect>;
+  sourceFallback: CapturedRect | null;
 }
 
 interface TransferBurstState {
   id: number;
   direction: "right" | "left";
-  count: number;
+  arrivingFrom: "left" | "right" | "top" | "bottom";
+  particles: PhotonParticle[];
+  arrivingMap: Map<string, number>;
+  boxWidth: number;
+  boxHeight: number;
 }
 
-function sampleQuadBezier(
-  p0: [number, number],
-  p1: [number, number],
-  p2: [number, number],
-  steps = 5,
-): { xs: number[]; ys: number[] } {
-  const xs: number[] = [];
-  const ys: number[] = [];
-  for (let i = 0; i < steps; i += 1) {
-    const t = i / (steps - 1);
-    const mt = 1 - t;
-    xs.push(mt * mt * p0[0] + 2 * mt * t * p1[0] + t * t * p2[0]);
-    ys.push(mt * mt * p0[1] + 2 * mt * t * p1[1] + t * t * p2[1]);
-  }
-  return { xs, ys };
+const MAX_PHOTON_PARTICLES = 6;
+const IMPLODE_DURATION_S = 0.065;
+const FLIGHT_DURATION_S = 0.145;
+const STAGGER_S = 0.016;
+const EXPAND_DURATION_S = 0.14;
+
+function toRelativeRect(el: HTMLElement, rootRect: DOMRect): CapturedRect {
+  const r = el.getBoundingClientRect();
+  return {
+    x: r.left - rootRect.left,
+    y: r.top - rootRect.top,
+    w: r.width,
+    h: r.height,
+  };
 }
 
-const DESKTOP_PROGRADE = sampleQuadBezier([0, 56], [32, 8], [64, 56]);
-const DESKTOP_RETROGRADE = sampleQuadBezier([64, 144], [32, 192], [0, 144]);
-const MOBILE_PROGRADE = sampleQuadBezier([62, 0], [10, 24], [62, 48]);
-const MOBILE_RETROGRADE = sampleQuadBezier([158, 48], [210, 24], [158, 0]);
+function clampYToPane(y: number, paneRect: CapturedRect | null): number {
+  if (!paneRect || paneRect.h <= 0) return y;
+  const pad = Math.min(20, paneRect.h * 0.25);
+  return Math.max(paneRect.y + pad, Math.min(paneRect.y + paneRect.h - pad, y));
+}
 
 export function FleetAssigner({
   items,
@@ -324,7 +442,7 @@ export function FleetAssigner({
   className,
 }: FleetAssignerProps) {
   const field = useStarField();
-  const { isReduced } = useStarMotion();
+  const { isReduced, isVivid } = useStarMotion();
   const baseId = useId();
   const sourceHeadingId = `${baseId}-source-heading`;
   const targetHeadingId = `${baseId}-target-heading`;
@@ -341,8 +459,24 @@ export function FleetAssigner({
   const [targetQuery, setTargetQuery] = useState("");
   const [announcement, setAnnouncement] = useState("");
   const [transferBurst, setTransferBurst] = useState<TransferBurstState | null>(null);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const sourcePaneBodyRef = useRef<HTMLDivElement | null>(null);
+  const targetPaneBodyRef = useRef<HTMLDivElement | null>(null);
+  const sourceItemElsRef = useRef<Map<string, HTMLLIElement>>(new Map());
+  const targetItemElsRef = useRef<Map<string, HTMLLIElement>>(new Map());
+  const pendingFlightRef = useRef<PendingFlight | null>(null);
   const burstTimerRef = useRef<number | null>(null);
   const burstIdRef = useRef(0);
+
+  const registerSourceItemEl = useCallback((id: string, el: HTMLLIElement | null) => {
+    if (el) sourceItemElsRef.current.set(id, el);
+    else sourceItemElsRef.current.delete(id);
+  }, []);
+
+  const registerTargetItemEl = useCallback((id: string, el: HTMLLIElement | null) => {
+    if (el) targetItemElsRef.current.set(id, el);
+    else targetItemElsRef.current.delete(id);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -418,19 +552,38 @@ export function FleetAssigner({
       }
 
       if (!isReduced && typeof window !== "undefined") {
-        if (burstTimerRef.current !== null) {
-          window.clearTimeout(burstTimerRef.current);
+        const rootEl = rootRef.current;
+        const rootRect = rootEl?.getBoundingClientRect();
+        const originEls =
+          direction === "right" ? sourceItemElsRef.current : targetItemElsRef.current;
+        const originPaneEl =
+          direction === "right" ? sourcePaneBodyRef.current : targetPaneBodyRef.current;
+        const sourceRects = new Map<string, CapturedRect>();
+        let sourceFallback: CapturedRect | null = null;
+
+        if (rootRect && rootRect.width > 0 && rootRect.height > 0) {
+          if (originPaneEl) {
+            sourceFallback = toRelativeRect(originPaneEl, rootRect);
+          }
+          for (const key of movedKeys.slice(0, MAX_PHOTON_PARTICLES)) {
+            const el = originEls.get(key);
+            if (el) {
+              const rel = toRelativeRect(el, rootRect);
+              if (rel.w > 0 && rel.h > 0) {
+                sourceRects.set(key, rel);
+              }
+            }
+          }
         }
+
         burstIdRef.current += 1;
-        setTransferBurst({
+        pendingFlightRef.current = {
           id: burstIdRef.current,
           direction,
-          count: Math.min(4, Math.max(1, movedKeys.length)),
-        });
-        burstTimerRef.current = window.setTimeout(() => {
-          setTransferBurst(null);
-          burstTimerRef.current = null;
-        }, 380);
+          movedKeys,
+          sourceRects,
+          sourceFallback,
+        };
       }
 
       onChange?.(nextTargetKeys, direction, movedKeys);
@@ -446,6 +599,142 @@ export function FleetAssigner({
       targetTitle,
     ],
   );
+
+  // Measure real destination row coordinates right after commit (before paint)
+  // and launch the collapse -> photon flight -> arrival expand sequence.
+  useLayoutEffect(() => {
+    const pending = pendingFlightRef.current;
+    if (!pending) return;
+    pendingFlightRef.current = null;
+
+    if (isReduced || typeof window === "undefined") return;
+
+    const rootEl = rootRef.current;
+    const rootRect = rootEl?.getBoundingClientRect();
+    const boxWidth = rootRect && rootRect.width > 0 ? rootRect.width : 640;
+    const boxHeight = rootRect && rootRect.height > 0 ? rootRect.height : 320;
+    const hasLiveLayout = Boolean(rootRect && rootRect.width > 0 && rootRect.height > 0);
+
+    const destEls =
+      pending.direction === "right" ? targetItemElsRef.current : sourceItemElsRef.current;
+    const destPaneEl =
+      pending.direction === "right" ? targetPaneBodyRef.current : sourcePaneBodyRef.current;
+    const destFallback =
+      hasLiveLayout && rootRect && destPaneEl ? toRelativeRect(destPaneEl, rootRect) : null;
+
+    const sourceCenterX = pending.sourceFallback
+      ? pending.sourceFallback.x + pending.sourceFallback.w * 0.5
+      : pending.direction === "right"
+        ? boxWidth * 0.22
+        : boxWidth * 0.78;
+    const sourceCenterY = pending.sourceFallback
+      ? pending.sourceFallback.y + pending.sourceFallback.h * 0.35
+      : boxHeight * 0.4;
+    const destCenterX = destFallback
+      ? destFallback.x + destFallback.w * 0.5
+      : pending.direction === "right"
+        ? boxWidth * 0.78
+        : boxWidth * 0.22;
+    const destCenterY = destFallback
+      ? destFallback.y + destFallback.h * 0.35
+      : boxHeight * 0.4;
+
+    const isHorizontal =
+      Math.abs(destCenterX - sourceCenterX) >= Math.abs(destCenterY - sourceCenterY);
+    const arrivingFrom: "left" | "right" | "top" | "bottom" = isHorizontal
+      ? pending.direction === "right"
+        ? "left"
+        : "right"
+      : pending.direction === "right"
+        ? "top"
+        : "bottom";
+
+    const arrivingMap = new Map<string, number>();
+    const particles: PhotonParticle[] = [];
+
+    pending.movedKeys.forEach((key, idx) => {
+      const particleIdx = Math.min(idx, MAX_PHOTON_PARTICLES - 1);
+      const stagger = particleIdx * STAGGER_S;
+      const flightDelay = 0.025 + stagger;
+      // Start expanding right as the photon touches down (~85% of flight)
+      const arrivalTime = flightDelay + FLIGHT_DURATION_S * 0.84;
+      arrivingMap.set(key, arrivalTime);
+
+      if (idx >= MAX_PHOTON_PARTICLES) return;
+
+      const sRect = pending.sourceRects.get(key);
+      const destEl = destEls.get(key);
+      const dRect =
+        hasLiveLayout && rootRect && destEl ? toRelativeRect(destEl, rootRect) : null;
+
+      const sx = sRect
+        ? sRect.x + (isHorizontal ? (pending.direction === "right" ? sRect.w * 0.58 : sRect.w * 0.42) : sRect.w * 0.5)
+        : sourceCenterX;
+      const sy = clampYToPane(
+        sRect ? sRect.y + sRect.h * 0.5 : sourceCenterY + idx * 24,
+        pending.sourceFallback,
+      );
+      const sw = sRect && sRect.w > 0 ? sRect.w : Math.min(240, boxWidth * 0.36);
+      const sh = sRect && sRect.h > 0 ? sRect.h : 42;
+      const sLeft = sRect ? sRect.x : sx - sw * 0.5;
+
+      const ex =
+        dRect && dRect.w > 0
+          ? dRect.x + (isHorizontal ? (pending.direction === "right" ? dRect.w * 0.34 : dRect.w * 0.66) : dRect.w * 0.5)
+          : destCenterX;
+      const ey = clampYToPane(
+        dRect && dRect.h > 0 ? dRect.y + dRect.h * 0.5 : destCenterY + idx * 24,
+        destFallback,
+      );
+
+      const dx = ex - sx;
+      const dy = ey - sy;
+      const dist = Math.hypot(dx, dy);
+      const angleDeg = Math.atan2(dy, dx) * (180 / Math.PI);
+      const tailLength = Math.min(72, Math.max(32, dist * 0.24));
+
+      particles.push({
+        key,
+        sLeft,
+        sx,
+        sy,
+        sw,
+        sh,
+        ex,
+        ey,
+        angleDeg,
+        tailLength,
+        flightDelay,
+        flightDuration: FLIGHT_DURATION_S,
+        arrivalTime,
+      });
+    });
+
+    const maxArrival = Math.max(
+      ...Array.from(arrivingMap.values()),
+      FLIGHT_DURATION_S,
+    );
+    const totalMs = Math.ceil((maxArrival + EXPAND_DURATION_S + 0.08) * 1000);
+
+    if (burstTimerRef.current !== null) {
+      window.clearTimeout(burstTimerRef.current);
+    }
+
+    setTransferBurst({
+      id: pending.id,
+      direction: pending.direction,
+      arrivingFrom,
+      particles,
+      arrivingMap,
+      boxWidth,
+      boxHeight,
+    });
+
+    burstTimerRef.current = window.setTimeout(() => {
+      setTransferBurst(null);
+      burstTimerRef.current = null;
+    }, totalMs);
+  }, [isReduced, targetKeys]);
 
   const toggleSourceItem = useCallback((id: string, checked: boolean) => {
     setSourceSelected((prev) => {
@@ -491,6 +780,7 @@ export function FleetAssigner({
 
   return (
     <div
+      ref={rootRef}
       id={field?.id}
       role="group"
       aria-label={field?.labelId ? undefined : ariaLabel}
@@ -499,7 +789,7 @@ export function FleetAssigner({
       aria-invalid={field?.invalid || undefined}
       data-disabled={resolvedDisabled ? "true" : undefined}
       className={cn(
-        "grid w-full min-w-0 grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:items-stretch",
+        "relative grid w-full min-w-0 grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:items-stretch",
         resolvedDisabled && "opacity-65",
         className,
       )}
@@ -520,153 +810,15 @@ export function FleetAssigner({
         heightValue={heightValue}
         isReduced={isReduced}
         isReceiving={!isReduced && transferBurst?.direction === "left"}
+        arrivingMap={transferBurst?.direction === "left" ? transferBurst.arrivingMap : undefined}
+        arrivingFrom={transferBurst?.arrivingFrom}
+        registerItemEl={registerSourceItemEl}
+        paneBodyRef={sourcePaneBodyRef}
         surface={surface}
       />
 
-      {/* Shuttle controls with Hohmann Transfer Orbit Bridge */}
-      <div className="relative flex flex-row items-center justify-center gap-2 py-2 md:flex-col md:px-2 md:py-0">
-        {/* Desktop horizontal Hohmann transfer arcs */}
-        <svg
-          aria-hidden="true"
-          data-hohmann-bridge="desktop"
-          viewBox="0 0 64 200"
-          className="pointer-events-none absolute top-1/2 left-1/2 hidden h-[200px] w-16 -translate-x-1/2 -translate-y-1/2 overflow-visible forced-colors:hidden md:block"
-        >
-          <path
-            d="M 0 100 L 64 100"
-            fill="none"
-            stroke="var(--star-hairline-strong)"
-            strokeWidth="0.75"
-            strokeDasharray="2 3"
-            opacity="0.5"
-          />
-          <path
-            d="M 0 56 Q 32 8 64 56"
-            fill="none"
-            stroke={
-              transferBurst?.direction === "right"
-                ? "var(--star-accent)"
-                : "color-mix(in oklab, var(--star-accent) 42%, var(--star-border-strong))"
-            }
-            strokeWidth={transferBurst?.direction === "right" ? "1.35" : "1"}
-            strokeDasharray="3.5 3"
-            opacity={transferBurst?.direction === "right" ? "0.95" : "0.55"}
-          />
-          <path
-            d="M 64 144 Q 32 192 0 144"
-            fill="none"
-            stroke={
-              transferBurst?.direction === "left"
-                ? "var(--star-accent)"
-                : "color-mix(in oklab, var(--star-accent) 42%, var(--star-border-strong))"
-            }
-            strokeWidth={transferBurst?.direction === "left" ? "1.35" : "1"}
-            strokeDasharray="3.5 3"
-            opacity={transferBurst?.direction === "left" ? "0.95" : "0.55"}
-          />
-          <circle cx="32" cy="32" r="1.5" fill="var(--star-accent)" opacity="0.5" />
-          <circle cx="32" cy="168" r="1.5" fill="var(--star-accent)" opacity="0.5" />
-
-          {transferBurst && !isReduced
-            ? Array.from({ length: transferBurst.count }).map((_, idx) => {
-                const path =
-                  transferBurst.direction === "right"
-                    ? DESKTOP_PROGRADE
-                    : DESKTOP_RETROGRADE;
-                return (
-                  <motion.g
-                    key={`db-${transferBurst.id}-${idx}`}
-                    initial={{ x: path.xs[0], y: path.ys[0], opacity: 0, scale: 0.6 }}
-                    animate={{
-                      x: path.xs,
-                      y: path.ys,
-                      opacity: [0, 1, 1, 0.9, 0],
-                      scale: [0.6, 1.15, 1.25, 1, 0.5],
-                    }}
-                    transition={{
-                      duration: 0.34,
-                      delay: idx * 0.032,
-                      ease: [0.22, 1, 0.36, 1],
-                    }}
-                  >
-                    <circle
-                      r="5.5"
-                      fill="color-mix(in oklab, var(--star-accent) 36%, transparent)"
-                    />
-                    <circle r="2.2" fill="var(--star-spark)" />
-                  </motion.g>
-                );
-              })
-            : null}
-        </svg>
-
-        {/* Mobile vertical Hohmann transfer arcs */}
-        <svg
-          aria-hidden="true"
-          data-hohmann-bridge="mobile"
-          viewBox="0 0 220 48"
-          className="pointer-events-none absolute top-1/2 left-1/2 h-12 w-[220px] max-w-full -translate-x-1/2 -translate-y-1/2 overflow-visible forced-colors:hidden md:hidden"
-        >
-          <path
-            d="M 62 0 Q 10 24 62 48"
-            fill="none"
-            stroke={
-              transferBurst?.direction === "right"
-                ? "var(--star-accent)"
-                : "color-mix(in oklab, var(--star-accent) 42%, var(--star-border-strong))"
-            }
-            strokeWidth={transferBurst?.direction === "right" ? "1.35" : "1"}
-            strokeDasharray="3.5 3"
-            opacity={transferBurst?.direction === "right" ? "0.95" : "0.55"}
-          />
-          <path
-            d="M 158 48 Q 210 24 158 0"
-            fill="none"
-            stroke={
-              transferBurst?.direction === "left"
-                ? "var(--star-accent)"
-                : "color-mix(in oklab, var(--star-accent) 42%, var(--star-border-strong))"
-            }
-            strokeWidth={transferBurst?.direction === "left" ? "1.35" : "1"}
-            strokeDasharray="3.5 3"
-            opacity={transferBurst?.direction === "left" ? "0.95" : "0.55"}
-          />
-          <circle cx="36" cy="24" r="1.5" fill="var(--star-accent)" opacity="0.5" />
-          <circle cx="184" cy="24" r="1.5" fill="var(--star-accent)" opacity="0.5" />
-
-          {transferBurst && !isReduced
-            ? Array.from({ length: transferBurst.count }).map((_, idx) => {
-                const path =
-                  transferBurst.direction === "right"
-                    ? MOBILE_PROGRADE
-                    : MOBILE_RETROGRADE;
-                return (
-                  <motion.g
-                    key={`mb-${transferBurst.id}-${idx}`}
-                    initial={{ x: path.xs[0], y: path.ys[0], opacity: 0, scale: 0.6 }}
-                    animate={{
-                      x: path.xs,
-                      y: path.ys,
-                      opacity: [0, 1, 1, 0.9, 0],
-                      scale: [0.6, 1.15, 1.25, 1, 0.5],
-                    }}
-                    transition={{
-                      duration: 0.34,
-                      delay: idx * 0.032,
-                      ease: [0.22, 1, 0.36, 1],
-                    }}
-                  >
-                    <circle
-                      r="5.5"
-                      fill="color-mix(in oklab, var(--star-accent) 36%, transparent)"
-                    />
-                    <circle r="2.2" fill="var(--star-spark)" />
-                  </motion.g>
-                );
-              })
-            : null}
-        </svg>
-
+      {/* Clean shuttle controls (no static dashed bridge lines) */}
+      <div className="relative flex flex-row items-center justify-center gap-2 py-2 md:flex-col md:px-1.5 md:py-0">
         {showMoveAll ? (
           <StarButton
             variant="glass"
@@ -740,8 +892,134 @@ export function FleetAssigner({
         heightValue={heightValue}
         isReduced={isReduced}
         isReceiving={!isReduced && transferBurst?.direction === "right"}
+        arrivingMap={transferBurst?.direction === "right" ? transferBurst.arrivingMap : undefined}
+        arrivingFrom={transferBurst?.arrivingFrom}
+        registerItemEl={registerTargetItemEl}
+        paneBodyRef={targetPaneBodyRef}
         surface={surface}
       />
+
+      {/* Ephemeral spatial photon-warp overlay: implode -> rapid starlight streak -> arrival bloom */}
+      {transferBurst && !isReduced ? (
+        <svg
+          aria-hidden="true"
+          data-photon-flight="true"
+          viewBox={`0 0 ${transferBurst.boxWidth} ${transferBurst.boxHeight}`}
+          className="pointer-events-none absolute inset-0 z-30 h-full w-full overflow-visible forced-colors:hidden"
+        >
+          <defs>
+            <radialGradient id={`${baseId}-photon-halo`} cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="var(--star-spark)" stopOpacity="0.95" />
+              <stop offset="38%" stopColor="var(--star-accent)" stopOpacity="0.58" />
+              <stop offset="100%" stopColor="var(--star-accent)" stopOpacity="0" />
+            </radialGradient>
+            <linearGradient
+              id={`${baseId}-tail-grad`}
+              x1="0%"
+              y1="50%"
+              x2="100%"
+              y2="50%"
+            >
+              <stop offset="0%" stopColor="var(--star-accent)" stopOpacity="0" />
+              <stop offset="55%" stopColor="var(--star-accent)" stopOpacity="0.58" />
+              <stop offset="100%" stopColor="var(--star-spark)" stopOpacity="0.98" />
+            </linearGradient>
+          </defs>
+
+          {transferBurst.particles.map((p, idx) => {
+            const tailLen = isVivid ? p.tailLength * 1.25 : p.tailLength;
+            const tailHalfW = isVivid ? 3.4 : 2.6;
+            return (
+              <g key={`pw-${transferBurst.id}-${p.key}-${idx}`}>
+                {/* Stage 1: Source card imploding rapidly into a pinpoint star */}
+                <motion.rect
+                  fill="color-mix(in oklab, var(--star-accent) 26%, transparent)"
+                  stroke="color-mix(in oklab, var(--star-spark) 76%, var(--star-accent))"
+                  strokeWidth={1}
+                  initial={{
+                    x: p.sLeft,
+                    y: p.sy - p.sh * 0.5,
+                    width: p.sw,
+                    height: p.sh,
+                    rx: 8,
+                    opacity: 0.78,
+                  }}
+                  animate={{
+                    x: p.sx - 3,
+                    y: p.sy - 3,
+                    width: 6,
+                    height: 6,
+                    rx: 3,
+                    opacity: [0.78, 0.95, 0],
+                  }}
+                  transition={{
+                    duration: IMPLODE_DURATION_S,
+                    delay: Math.max(0, p.flightDelay - 0.025),
+                    ease: [0.4, 0, 1, 1],
+                  }}
+                />
+
+                {/* Stage 2: Luminous starlight photon with velocity-locked tapered comet tail */}
+                <motion.g
+                  initial={{ x: p.sx, y: p.sy, opacity: 0, scale: 0.5 }}
+                  animate={{
+                    x: p.ex,
+                    y: p.ey,
+                    opacity: [0, 1, 1, 0],
+                    scale: [0.5, 1.18, 1.02, 0.45],
+                  }}
+                  transition={{
+                    duration: p.flightDuration,
+                    delay: p.flightDelay,
+                    ease: [0.16, 1, 0.3, 1],
+                    opacity: {
+                      duration: p.flightDuration,
+                      delay: p.flightDelay,
+                      times: [0, 0.14, 0.84, 1],
+                      ease: "linear",
+                    },
+                  }}
+                >
+                  <g transform={`rotate(${p.angleDeg.toFixed(1)})`}>
+                    <motion.path
+                      d={`M ${(-tailLen).toFixed(1)} 0 Q ${(-tailLen * 0.32).toFixed(1)} ${(-tailHalfW).toFixed(1)} 0 0 Q ${(-tailLen * 0.32).toFixed(1)} ${tailHalfW.toFixed(1)} ${(-tailLen).toFixed(1)} 0 Z`}
+                      fill={`url(#${baseId}-tail-grad)`}
+                      initial={{ scaleX: 0.2 }}
+                      animate={{ scaleX: [0.25, 1.15, 0.3] }}
+                      transition={{
+                        duration: p.flightDuration,
+                        delay: p.flightDelay,
+                        times: [0, 0.45, 1],
+                        ease: "easeOut",
+                      }}
+                    />
+                    <circle r={isVivid ? 12 : 9.5} fill={`url(#${baseId}-photon-halo)`} />
+                    <path
+                      d="M 0 -5.5 L 1.2 -1.2 L 5.5 0 L 1.2 1.2 L 0 5.5 L -1.2 1.2 L -5.5 0 L -1.2 -1.2 Z"
+                      fill="var(--star-spark)"
+                    />
+                    <circle r="2.1" fill="#ffffff" />
+                  </g>
+                </motion.g>
+
+                {/* Stage 3: Arrival starlight flash blooming at touchdown as card unfolds */}
+                <motion.circle
+                  cx={p.ex}
+                  cy={p.ey}
+                  fill={`url(#${baseId}-photon-halo)`}
+                  initial={{ r: 2, opacity: 0 }}
+                  animate={{ r: [2, 16, 22], opacity: [0, 0.95, 0] }}
+                  transition={{
+                    duration: 0.15,
+                    delay: p.arrivalTime,
+                    ease: [0.16, 1, 0.3, 1],
+                  }}
+                />
+              </g>
+            );
+          })}
+        </svg>
+      ) : null}
 
       <span role="status" aria-live="polite" className="sr-only">
         {announcement}

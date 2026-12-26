@@ -62,6 +62,8 @@ export interface LunarSliderProps {
   orientation?: "horizontal" | "vertical";
   label?: string;
   size?: "sm" | "md" | "lg";
+  showMoon?: boolean;
+  formatValue?: (value: number) => string;
   className?: string;
 }
 
@@ -88,6 +90,8 @@ export function LunarSlider({
   orientation = "horizontal",
   label = "月相盈亏调节",
   size = "md",
+  showMoon = true,
+  formatValue,
   className,
 }: LunarSliderProps) {
   const { isReduced, isVivid } = useStarMotion();
@@ -260,9 +264,15 @@ export function LunarSlider({
     </div>
   );
 
-  const readoutText = isRange
-    ? `${lo} – ${hi} · ${info.name}`
-    : `${info.name} · ${pct}%`;
+  const formatNum = (val: number) => (formatValue ? formatValue(val) : String(val));
+
+  const readoutText = showMoon
+    ? isRange
+      ? `${formatNum(lo)} – ${formatNum(hi)} · ${info.name}`
+      : `${info.name} · ${formatValue ? formatValue(singleVal) : `${pct}%`}`
+    : isRange
+      ? `${formatNum(lo)} – ${formatNum(hi)}`
+      : formatNum(singleVal);
 
   const rangeTrack = (
     <div
@@ -320,7 +330,7 @@ export function LunarSlider({
         disabled={disabled}
         aria-label={`${label} 最小值`}
         aria-orientation={orientation}
-        aria-valuetext={`${loInfo.name} · ${lo}`}
+        aria-valuetext={showMoon ? `${loInfo.name} · ${lo}` : formatNum(lo)}
         onChange={(e) => {
           const next = Math.min(Number(e.target.value), hi);
           onRangeChange?.([clampVal(next, min, safeMax), hi]);
@@ -345,7 +355,7 @@ export function LunarSlider({
         disabled={disabled}
         aria-label={`${label} 最大值`}
         aria-orientation={orientation}
-        aria-valuetext={`${info.name} · ${hi}`}
+        aria-valuetext={showMoon ? `${info.name} · ${hi}` : formatNum(hi)}
         onChange={(e) => {
           const next = Math.max(Number(e.target.value), lo);
           onRangeChange?.([lo, clampVal(next, min, safeMax)]);
@@ -408,7 +418,7 @@ export function LunarSlider({
         value={singleVal}
         disabled={disabled}
         aria-orientation={isVertical ? "vertical" : undefined}
-        aria-valuetext={`${info.name} · 照明 ${pct}%`}
+        aria-valuetext={showMoon ? `${info.name} · 照明 ${pct}%` : formatNum(singleVal)}
         onChange={(e) => onChange?.(Number(e.target.value))}
         className={cn(
           "star-range relative z-10",
@@ -466,7 +476,7 @@ export function LunarSlider({
           );
         })}
       </div>
-    ) : !isVertical ? (
+    ) : showMoon && !isVertical ? (
       <div className="flex justify-between text-[12px] text-[var(--star-text-muted)]">
         <span>新月</span>
         <span>上弦</span>
@@ -480,7 +490,8 @@ export function LunarSlider({
     <div
       data-orientation={orientation}
       className={cn(
-        "flex w-full gap-3",
+        "flex w-full",
+        showMoon ? "gap-3" : "gap-1.5",
         isVertical ? "flex-row items-center" : "flex-col",
         disabled && "opacity-55",
         className,
@@ -493,17 +504,19 @@ export function LunarSlider({
             {marksView}
           </div>
           <div className="flex flex-col items-start gap-2">
-            {moonSphere}
+            {showMoon ? moonSphere : null}
             <label htmlFor={inputId} className="text-sm font-medium text-[var(--star-text)]">
               {label}
             </label>
-            <span className="font-star-mono text-[13px] text-[var(--star-accent)]">
+            <span className="font-star-mono text-[13px] tabular-nums text-[var(--star-accent)]">
               {readoutText}
             </span>
-            <p className="text-[13px] text-[var(--star-text-muted)]">{info.enName}</p>
+            {showMoon ? (
+              <p className="text-[13px] text-[var(--star-text-muted)]">{info.enName}</p>
+            ) : null}
           </div>
         </>
-      ) : (
+      ) : showMoon ? (
         <>
           <div className="flex items-center gap-4">
             {moonSphere}
@@ -518,6 +531,32 @@ export function LunarSlider({
               </div>
               <p className="text-[13px] text-[var(--star-text-muted)]">{info.enName}</p>
             </div>
+          </div>
+
+          {isRange ? rangeTrack : singleControl}
+          {marksView}
+        </>
+      ) : (
+        <>
+          <div className="flex items-baseline justify-between gap-2">
+            <label
+              htmlFor={inputId}
+              className={cn(
+                size === "sm"
+                  ? "text-[12px] text-[var(--star-text-muted)]"
+                  : "text-sm font-medium text-[var(--star-text)]",
+              )}
+            >
+              {label}
+            </label>
+            <span
+              className={cn(
+                "font-star-mono tabular-nums text-[var(--star-accent)]",
+                size === "sm" ? "text-[12px]" : "text-[13px]",
+              )}
+            >
+              {readoutText}
+            </span>
           </div>
 
           {isRange ? rangeTrack : singleControl}

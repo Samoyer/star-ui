@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronLeft, ChevronRight, Pause, Play, Radio } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { useStarMotion } from "./star-provider";
+import { useStarMotion, type StarSurfaceStyle } from "./star-provider";
 
 const DECK_EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -24,6 +24,7 @@ export interface TransmissionDeckProps {
   onIndexChange?: (index: number) => void;
   autoRotate?: boolean;
   intervalMs?: number;
+  surface?: StarSurfaceStyle;
   className?: string;
 }
 
@@ -94,6 +95,7 @@ export function TransmissionDeck({
   onIndexChange,
   autoRotate = false,
   intervalMs = 5000,
+  surface,
   className,
 }: TransmissionDeckProps) {
   const { isReduced, isVivid } = useStarMotion();
@@ -159,8 +161,9 @@ export function TransmissionDeck({
   if (count === 0) {
     return (
       <div
+        data-surface={surface}
         className={cn(
-          "flex flex-col items-center justify-center gap-2 rounded-[var(--star-radius)] border border-[var(--star-border)] bg-[var(--star-plate)] px-6 py-10 text-center text-[13px] text-[var(--star-text-muted)]",
+          "star-surface-panel flex flex-col items-center justify-center gap-2 rounded-[var(--star-radius)] px-6 py-10 text-center text-[13px] text-[var(--star-text-muted)]",
           "forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:text-[CanvasText]",
           className,
         )}
@@ -233,6 +236,7 @@ export function TransmissionDeck({
       role="region"
       aria-roledescription="carousel"
       aria-label="深空电报卡片堆叠"
+      data-surface={surface}
       tabIndex={0}
       onKeyDown={handleKeyDown}
       className={cn(
@@ -246,32 +250,28 @@ export function TransmissionDeck({
         {count > 2 ? (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-6 top-3 bottom-0 rounded-[var(--star-radius)] border border-[var(--star-hairline)] bg-[var(--star-bg-elevated)] opacity-50 forced-colors:hidden"
+            className="pointer-events-none absolute inset-x-6 top-3 bottom-0 rounded-[var(--star-radius)] border border-[var(--star-card-inset-border)] bg-[var(--star-card-inset-bg)] opacity-45 forced-colors:hidden"
           />
         ) : null}
         {count > 1 ? (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-3 top-2 bottom-1.5 rounded-[var(--star-radius)] border border-[var(--star-border)] bg-[var(--star-surface-elevated)] opacity-75 forced-colors:hidden"
+            className="pointer-events-none absolute inset-x-3 top-2 bottom-1.5 rounded-[var(--star-radius)] border border-[var(--star-card-inset-border)] bg-[var(--star-card-inset-bg)] opacity-75 forced-colors:hidden"
           />
         ) : null}
 
         {/* Active dispatch card */}
         <div
+          data-surface={surface}
           className={cn(
-            "relative overflow-hidden rounded-[var(--star-radius)] border border-[var(--star-border-strong)] bg-[var(--star-plate)] p-5",
+            "star-surface-panel relative overflow-hidden rounded-[var(--star-radius)] p-5",
             "forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:text-[CanvasText]",
           )}
-          style={{
-            boxShadow: isReduced
-              ? undefined
-              : `0 18px 42px -24px rgba(0,0,0,0.85), inset 0 1px 0 color-mix(in oklab, ${toneColor} 26%, transparent)`,
-          }}
         >
           {/* Subtle top tone hairline */}
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] forced-colors:hidden"
+            className="pointer-events-none absolute inset-x-0 top-0 z-[2] h-[1.5px] forced-colors:hidden"
             style={{
               background: `linear-gradient(90deg, transparent 0%, ${toneColor} 50%, transparent 100%)`,
               opacity: isVivid ? 0.95 : 0.72,

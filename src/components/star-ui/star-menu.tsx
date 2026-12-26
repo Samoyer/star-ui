@@ -353,7 +353,7 @@ function StarMenuPanel({
       }
       transition={{ duration: isReduced ? 0.1 : 0.16, ease: [0.22, 1, 0.36, 1] }}
       className={cn(
-        "relative min-w-[208px] rounded-[var(--star-radius)] border border-[var(--star-border-strong)] bg-[color-mix(in_oklab,var(--star-surface-elevated)_95%,black_5%)] p-1.5 text-sm text-[var(--star-text)] shadow-[0_20px_54px_-16px_rgba(0,0,0,0.84),0_0_0_1px_color-mix(in_oklab,var(--star-accent)_12%,transparent)] backdrop-blur-xl outline-none",
+        "relative min-w-[208px] rounded-[var(--star-radius)] border border-[var(--star-border-strong)] bg-[color-mix(in_oklab,var(--star-surface-elevated)_95%,black_5%)] p-[calc(0.375rem*var(--star-density-scale))] text-sm text-[var(--star-text)] shadow-[0_20px_54px_-16px_rgba(0,0,0,0.84),0_0_0_1px_color-mix(in_oklab,var(--star-accent)_12%,transparent)] backdrop-blur-xl outline-none",
         contentClassName,
       )}
     >
@@ -370,7 +370,7 @@ function StarMenuPanel({
               <hr
                 key={`sep-${idx}`}
                 aria-hidden="true"
-                className="my-1 border-0 border-t border-[var(--star-border)]"
+                className="my-[calc(0.25rem*var(--star-density-scale))] border-0 border-t border-[var(--star-border)]"
               />
             );
           }
@@ -380,7 +380,7 @@ function StarMenuPanel({
               <div
                 key={`label-${idx}-${entry.label}`}
                 role="presentation"
-                className="px-2.5 py-1.5 text-[11px] font-medium tracking-wider text-[var(--star-text-faint)] uppercase select-none"
+                className="px-[calc(0.625rem*var(--star-density-scale))] py-[calc(0.375rem*var(--star-density-scale))] text-[11px] font-medium tracking-wider text-[var(--star-text-faint)] uppercase select-none"
               >
                 {entry.label}
               </div>
@@ -389,7 +389,7 @@ function StarMenuPanel({
 
           if (entry.type === "item") {
             const commonClass = cn(
-              "flex w-full cursor-pointer items-center gap-2 rounded-[var(--star-radius-control)] px-2.5 py-2 text-left text-[13px] transition-colors duration-120 outline-none select-none",
+              "flex w-full cursor-pointer items-center gap-2 rounded-[var(--star-radius-control)] px-[calc(0.625rem*var(--star-density-scale))] py-[calc(0.5rem*var(--star-density-scale))] text-left text-[13px] transition-colors duration-120 outline-none select-none",
               entry.danger
                 ? "text-[var(--star-danger)] hover:bg-[color-mix(in_oklab,var(--star-danger)_14%,transparent)] focus-visible:bg-[color-mix(in_oklab,var(--star-danger)_16%,transparent)] focus-visible:text-[var(--star-text)]"
                 : "text-[var(--star-text)] hover:bg-[color-mix(in_oklab,var(--star-accent)_14%,transparent)] focus-visible:bg-[color-mix(in_oklab,var(--star-accent)_16%,transparent)]",
@@ -488,7 +488,7 @@ function StarMenuPanel({
                 disabled={entry.disabled}
                 data-menu-label={entry.label}
                 className={cn(
-                  "flex w-full cursor-pointer items-center gap-2 rounded-[var(--star-radius-control)] px-2.5 py-2 text-left text-[13px] text-[var(--star-text)] transition-colors duration-120 outline-none select-none",
+                  "flex w-full cursor-pointer items-center gap-2 rounded-[var(--star-radius-control)] px-[calc(0.625rem*var(--star-density-scale))] py-[calc(0.5rem*var(--star-density-scale))] text-left text-[13px] text-[var(--star-text)] transition-colors duration-120 outline-none select-none",
                   "hover:bg-[color-mix(in_oklab,var(--star-accent)_14%,transparent)] focus-visible:bg-[color-mix(in_oklab,var(--star-accent)_16%,transparent)]",
                   entry.disabled && "cursor-not-allowed opacity-45 hover:bg-transparent",
                 )}
@@ -547,7 +547,7 @@ function StarMenuPanel({
               <div key={entry.id} role="group" aria-labelledby={groupLabelId} className="flex flex-col gap-0.5">
                 <div
                   id={groupLabelId}
-                  className="px-2.5 py-1 text-[11px] font-medium tracking-wider text-[var(--star-text-faint)] uppercase select-none"
+                  className="px-[calc(0.625rem*var(--star-density-scale))] py-[calc(0.25rem*var(--star-density-scale))] text-[11px] font-medium tracking-wider text-[var(--star-text-faint)] uppercase select-none"
                 >
                   {entry.label}
                 </div>
@@ -563,7 +563,7 @@ function StarMenuPanel({
                       disabled={opt.disabled}
                       data-menu-label={opt.label}
                       className={cn(
-                        "flex w-full cursor-pointer items-center gap-2 rounded-[var(--star-radius-control)] px-2.5 py-2 text-left text-[13px] text-[var(--star-text)] transition-colors duration-120 outline-none select-none",
+                        "flex w-full cursor-pointer items-center gap-2 rounded-[var(--star-radius-control)] px-[calc(0.625rem*var(--star-density-scale))] py-[calc(0.5rem*var(--star-density-scale))] text-left text-[13px] text-[var(--star-text)] transition-colors duration-120 outline-none select-none",
                         "hover:bg-[color-mix(in_oklab,var(--star-accent)_14%,transparent)] focus-visible:bg-[color-mix(in_oklab,var(--star-accent)_16%,transparent)]",
                         opt.disabled && "cursor-not-allowed opacity-45 hover:bg-transparent",
                       )}
@@ -735,7 +735,7 @@ function StarSubmenuItem({
           }
         }}
         className={cn(
-          "flex w-full cursor-pointer items-center gap-2 rounded-[var(--star-radius-control)] px-2.5 py-2 text-left text-[13px] text-[var(--star-text)] transition-colors duration-120 outline-none select-none",
+          "flex w-full cursor-pointer items-center gap-2 rounded-[var(--star-radius-control)] px-[calc(0.625rem*var(--star-density-scale))] py-[calc(0.5rem*var(--star-density-scale))] text-left text-[13px] text-[var(--star-text)] transition-colors duration-120 outline-none select-none",
           "hover:bg-[color-mix(in_oklab,var(--star-accent)_14%,transparent)] focus-visible:bg-[color-mix(in_oklab,var(--star-accent)_16%,transparent)]",
           open && "bg-[color-mix(in_oklab,var(--star-accent)_12%,transparent)]",
           entry.disabled && "cursor-not-allowed opacity-45 hover:bg-transparent",

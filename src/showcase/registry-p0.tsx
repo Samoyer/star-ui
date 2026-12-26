@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   AlignCenter,
   AlignLeft,
@@ -30,7 +30,7 @@ import { StarBadge } from "@/components/star-ui/star-badge";
 import { useStarToast } from "@/components/star-ui/supernova-toast";
 import { CoronaPopover } from "@/components/star-ui/corona-popover";
 import { StarMenu } from "@/components/star-ui/star-menu";
-import { AirlockDrawer } from "@/components/star-ui/airlock-drawer";
+import { AirlockDrawer, type AirlockDrawerReveal } from "@/components/star-ui/airlock-drawer";
 import {
   BeaconAlert,
   type BeaconAlertTone,
@@ -307,25 +307,36 @@ function StarMenuDemo() {
 function AirlockDrawerDemo({
   side,
   size,
+  reveal,
+  floating,
 }: {
   side: "left" | "right" | "bottom";
   size: "sm" | "md" | "lg";
+  reveal: AirlockDrawerReveal;
+  floating: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const triggerWrapRef = useRef<HTMLSpanElement | null>(null);
   return (
     <div className="flex flex-col items-center gap-3">
-      <StarButton variant="orbit" onClick={() => setOpen(true)}>
-        开启气闸抽屉 ({side})
-      </StarButton>
+      <span ref={triggerWrapRef} className="inline-flex">
+        <StarButton variant="orbit" onClick={() => setOpen(true)}>
+          开启星域抽屉 ({reveal})
+        </StarButton>
+      </span>
       <p className="text-[12px] text-[var(--star-text-muted)]">
-        原生 <code className="font-star-mono text-[var(--star-spark)]">&lt;dialog&gt;</code> +{" "}
-        <code className="font-star-mono text-[var(--star-spark)]">@starting-style</code> 边缘滑入
+        原生 <code className="font-star-mono text-[var(--star-spark)]">&lt;dialog&gt;</code> Top Layer ·{" "}
+        <code className="font-star-mono text-[var(--star-spark)]">{reveal}</code> 弹出 +{" "}
+        {floating ? "悬浮星穹舱" : "贴边停靠"}
       </p>
       <AirlockDrawer
         open={open}
         onOpenChange={setOpen}
         side={side}
         size={size}
+        reveal={reveal}
+        floating={floating}
+        triggerRef={triggerWrapRef}
         title="深空探测器检视面板"
         description="Voyager-IX · 当前距日心 164.2 AU"
         footer={
@@ -1024,7 +1035,7 @@ export function ActionMenu() {
     name: "AirlockDrawer",
     zhName: "气闸边缘抽屉",
     category: "overlays",
-    description: "基于原生 <dialog> 与 @starting-style 的三向侧滑抽屉，内嵌气闸光带边框与焦点隔离。",
+    description: "基于原生 <dialog> Top Layer 的星域悬浮抽屉，内置星门裂缝、光点跃迁、引力星蚀、望远镜凝结 4 套弹出动效与焦点隔离。",
     fileName: "airlock-drawer.tsx",
     loadSource: raw(() => import("@/components/star-ui/airlock-drawer.tsx?raw")),
     usageCode: `import { useState } from "react";
@@ -1033,12 +1044,24 @@ import { AirlockDrawer } from "@/components/star-ui/airlock-drawer";
 export function Inspector() {
   const [open, setOpen] = useState(false);
   return (
-    <AirlockDrawer open={open} onOpenChange={setOpen} side="right" title="检视面板">
+    <AirlockDrawer open={open} onOpenChange={setOpen} side="right" reveal="rift" title="检视面板">
       抽屉内容
     </AirlockDrawer>
   );
 }`,
     controls: [
+      {
+        key: "reveal",
+        label: "弹出动效",
+        type: "select",
+        options: [
+          { label: "星门裂缝 (rift)", value: "rift" },
+          { label: "光点跃迁 (photon)", value: "photon" },
+          { label: "引力星蚀 (eclipse)", value: "eclipse" },
+          { label: "望远镜凝结 (hologram)", value: "hologram" },
+        ],
+        defaultValue: "rift",
+      },
       {
         key: "side",
         label: "停靠边缘",
@@ -1061,11 +1084,19 @@ export function Inspector() {
         ],
         defaultValue: "md",
       },
+      {
+        key: "floating",
+        label: "悬浮星穹舱",
+        type: "boolean",
+        defaultValue: true,
+      },
     ],
     renderPreview: (p) => (
       <AirlockDrawerDemo
         side={p.side as "left" | "right" | "bottom"}
         size={p.size as "sm" | "md" | "lg"}
+        reveal={p.reveal as AirlockDrawerReveal}
+        floating={Boolean(p.floating)}
       />
     ),
   },

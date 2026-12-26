@@ -60,7 +60,7 @@ function DockIcon({
           initial={{ opacity: 0, y: 4 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.14 }}
-          className="pointer-events-none absolute -top-14 z-30 rounded-md border border-[var(--star-border-strong)] bg-[var(--star-surface-elevated)] px-2 py-1 text-[12px] whitespace-nowrap text-[var(--star-text)] shadow-lg"
+          className="pointer-events-none absolute -top-14 z-30 rounded-[var(--star-radius-sm)] border border-[var(--star-border-strong)] bg-[var(--star-surface-elevated)] px-2 py-1 text-[12px] whitespace-nowrap text-[var(--star-text)] shadow-lg"
         >
           {item.label}
         </motion.span>
@@ -83,7 +83,7 @@ function DockIcon({
           onFocus={() => setHovered(true)}
           onBlur={() => setHovered(false)}
           className={cn(
-            "relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-2xl border backdrop-blur-md outline-none will-change-transform",
+            "relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-[var(--star-radius-xl)] border backdrop-blur-md outline-none will-change-transform",
             "transition-[border-color,background-color,color,box-shadow] duration-200",
             "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--star-accent)]",
             hovered ? "z-20" : "z-10",
@@ -128,7 +128,7 @@ export function CelestialDock({ items, className }: CelestialDockProps) {
       onPointerMove={(e) => updatePointer(e.clientX)}
       onPointerLeave={() => mouseLocalX.set(Infinity)}
       className={cn(
-        "relative inline-flex items-end gap-3 rounded-2xl border border-[var(--star-border)] bg-[color-mix(in_oklab,var(--star-surface)_86%,black_14%)] px-3.5 pt-2.5 pb-1.5 backdrop-blur-xl",
+        "relative inline-flex items-end gap-3 rounded-[var(--star-radius-xl)] border border-[var(--star-border)] bg-[color-mix(in_oklab,var(--star-surface)_86%,black_14%)] px-3.5 pt-2.5 pb-1.5 backdrop-blur-xl",
         "shadow-[0_18px_48px_-20px_rgba(0,0,0,0.85),inset_0_1px_0_color-mix(in_oklab,var(--star-spark)_20%,transparent)]",
         className,
       )}

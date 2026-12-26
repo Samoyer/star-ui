@@ -1,8 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronDown, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { OrbitTabs } from "@/components/star-ui/orbit-tabs";
 import { EclipseSwitch } from "@/components/star-ui/eclipse-switch";
+import { StarInput } from "@/components/star-ui/star-input";
+import { DeepVoidEmpty } from "@/components/star-ui/deep-void-empty";
+import { OrbitSelect } from "@/components/star-ui/orbit-select";
+import { LunarSlider } from "@/components/star-ui/lunar-slider";
 import {
   CATEGORY_LABELS,
   COMPONENT_REGISTRY,
@@ -146,26 +150,29 @@ export function ComponentPlayground({ jumpRequest }: ComponentPlaygroundProps = 
           aria-label="组件列表"
           className="flex min-w-0 flex-col gap-3 lg:col-span-3 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto lg:pb-4"
         >
-          <search className="relative">
-            <Search
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--star-text-faint)]"
-            />
-            <input
+          <search>
+            <StarInput
+              size="sm"
               type="search"
+              leftIcon={<Search className="h-3.5 w-3.5" aria-hidden="true" />}
+              clearable
+              onClear={() => setSearchQuery("")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="检索组件..."
               aria-label="检索组件"
-              className="h-9 w-full rounded-[var(--star-radius-control)] border border-[var(--star-border)] bg-[var(--star-surface)] pr-3 pl-9 text-[13px] text-[var(--star-text)] placeholder:text-[var(--star-text-faint)] transition-colors focus:border-[var(--star-accent)] focus:bg-[var(--star-surface-elevated)] focus:outline-none"
+              className="[&::-webkit-search-cancel-button]:appearance-none"
             />
           </search>
 
           <div className="flex gap-1 overflow-x-auto pb-2 max-lg:[scrollbar-width:none] max-lg:[&::-webkit-scrollbar]:hidden lg:block lg:pb-0">
             {grouped.length === 0 ? (
-              <p className="py-4 pl-2 text-[13px] text-[var(--star-text-faint)]">
-                未找到匹配「{searchQuery}」的组件
-              </p>
+              <DeepVoidEmpty
+                preset="search"
+                size="sm"
+                title="未找到匹配组件"
+                description={`未找到匹配「${searchQuery}」的组件，试试更换关键词或切换全部分类。`}
+              />
             ) : (
               grouped.map((group) => (
                 <div key={group.cat} className="contents lg:block">
@@ -280,47 +287,30 @@ export function ComponentPlayground({ jumpRequest }: ComponentPlaygroundProps = 
                       }
                       if (ctrl.type === "select") {
                         return (
-                          <label key={ctrl.key} className="flex flex-col gap-1.5">
-                            <span className="text-[12px] text-[var(--star-text-muted)]">
-                              {ctrl.label}
-                            </span>
-                            <span className="star-select-wrap relative block w-full">
-                              <select
-                                name={ctrl.key}
-                                value={String(val)}
-                                onChange={(e) => updateProp(ctrl.key, e.target.value)}
-                                className="star-select"
-                              >
-                                {ctrl.options.map((opt) => (
-                                  <option key={opt.value} value={opt.value}>
-                                    {opt.label}
-                                  </option>
-                                ))}
-                              </select>
-                              <ChevronDown
-                                aria-hidden="true"
-                                className="star-select-fallback-icon pointer-events-none absolute top-1/2 right-2.5 h-4 w-4 -translate-y-1/2 text-[var(--star-text-muted)]"
-                              />
-                            </span>
-                          </label>
+                          <OrbitSelect
+                            key={ctrl.key}
+                            size="sm"
+                            label={ctrl.label}
+                            options={ctrl.options}
+                            value={String(val)}
+                            onValueChange={(v) => updateProp(ctrl.key, v)}
+                            className="[&>label]:text-[12px] [&>label]:font-normal [&>label]:text-[var(--star-text-muted)]"
+                          />
                         );
                       }
                       return (
-                        <label key={ctrl.key} className="flex flex-col gap-1.5">
-                          <div className="flex items-center justify-between text-[12px]">
-                            <span className="text-[var(--star-text-muted)]">{ctrl.label}</span>
-                            <span className="font-star-mono text-[var(--star-text)]">{String(val)}</span>
-                          </div>
-                          <input
-                            type="range"
-                            min={ctrl.min}
-                            max={ctrl.max}
-                            step={ctrl.step}
-                            value={Number(val)}
-                            onChange={(e) => updateProp(ctrl.key, Number(e.target.value))}
-                            className="h-1.5 w-full cursor-pointer accent-[var(--star-accent)]"
-                          />
-                        </label>
+                        <LunarSlider
+                          key={ctrl.key}
+                          size="sm"
+                          showMoon={false}
+                          label={ctrl.label}
+                          min={ctrl.min}
+                          max={ctrl.max}
+                          step={ctrl.step}
+                          value={Number(val)}
+                          onChange={(v) => updateProp(ctrl.key, v)}
+                          formatValue={(v) => String(v)}
+                        />
                       );
                     })}
                   </div>

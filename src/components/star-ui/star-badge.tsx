@@ -25,18 +25,18 @@ const TONE_MAP: Record<StarBadgeTone, { box: string; dot: string; solid: string 
     solid: "bg-[var(--star-accent)] text-[var(--star-bg)] border-[var(--star-bg)]",
   },
   emerald: {
-    box: "border-emerald-400/35 bg-emerald-400/10 text-emerald-200",
-    dot: "bg-emerald-400",
+    box: "border-[color-mix(in_oklab,var(--star-success)_34%,transparent)] bg-[color-mix(in_oklab,var(--star-success)_14%,transparent)] text-[color-mix(in_oklab,var(--star-success)_78%,var(--star-text))]",
+    dot: "bg-[var(--star-success)]",
     solid: "bg-[var(--star-success)] text-[var(--star-bg)] border-[var(--star-bg)]",
   },
   amber: {
-    box: "border-amber-300/35 bg-amber-300/10 text-amber-200",
-    dot: "bg-amber-300",
+    box: "border-[color-mix(in_oklab,var(--star-warning)_34%,transparent)] bg-[color-mix(in_oklab,var(--star-warning)_14%,transparent)] text-[color-mix(in_oklab,var(--star-warning)_78%,var(--star-text))]",
+    dot: "bg-[var(--star-warning)]",
     solid: "bg-[var(--star-warning)] text-[var(--star-bg)] border-[var(--star-bg)]",
   },
   rose: {
-    box: "border-rose-400/35 bg-rose-400/10 text-rose-200",
-    dot: "bg-rose-400",
+    box: "border-[color-mix(in_oklab,var(--star-danger)_34%,transparent)] bg-[color-mix(in_oklab,var(--star-danger)_14%,transparent)] text-[color-mix(in_oklab,var(--star-danger)_78%,var(--star-text))]",
+    dot: "bg-[var(--star-danger)]",
     solid: "bg-[var(--star-danger)] text-[var(--star-text)] border-[var(--star-bg)]",
   },
   neutral: {
@@ -72,7 +72,7 @@ export function StarBadge({
   const baseClass = cn(
     "inline-flex shrink-0 items-center rounded-full border leading-none font-medium whitespace-nowrap",
     SIZE_MAP[size],
-    variant === "coordinate" && "font-star-mono rounded-md tracking-tight",
+    variant === "coordinate" && "font-star-mono rounded-[var(--star-radius-sm)] tracking-tight",
     styles.box,
     selectable &&
       "transition-[border-color,background-color,box-shadow] duration-150 ease-[var(--star-ease)]",

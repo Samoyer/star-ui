@@ -145,6 +145,24 @@
   --star-card-inset-bg: color-mix(in oklab, var(--star-bg-elevated) 46%, transparent);
   --star-card-inset-border: color-mix(in oklab, var(--star-hairline-strong) 80%, transparent);
   --star-corner-opacity: 0.75;
+
+  /* P11 Star-Chart Darkroom node palette (independent deep-space palette) */
+  --star-node-space: #03050b;
+  --star-node-ink: #e7ecff;
+  --star-node-ink-muted: #9aa3c4;
+  --star-node-ink-faint: #646d8c;
+  --star-node-line: rgba(160, 180, 255, 0.13);
+  --star-node-line-strong: rgba(170, 190, 255, 0.26);
+  --star-node-gold: #ffd08a;
+  --star-node-c-info: #8fb8ff;
+  --star-node-c-success: #7fe0c8;
+  --star-node-c-warning: #ffd08a;
+  --star-node-c-danger: #ff8f80;
+  --star-node-c-accent: #c9b8ff;
+  --star-node-c-nebula: #e5a3ff;
+  --star-node-selected-ring: 0 0 0 3px rgba(255, 208, 138, 0.06), 0 0 28px -8px rgba(255, 208, 138, 0.3), 0 18px 40px -22px rgba(0, 0, 0, 0.9);
+  --star-node-running-border: rgba(127, 224, 200, 0.4);
+  --star-node-running-glow: 0 18px 40px -22px rgba(0, 0, 0, 0.9);
 }
 
 :root[data-star-theme="deep-space"] {
@@ -1012,25 +1030,21 @@ dialog.star-warp-dialog[data-variant="alert"][data-tone="danger"] {
     0 -14px 38px -18px color-mix(in oklab, var(--star-danger) 58%, transparent);
 }
 
-/* Native <dialog> Airlock Drawer (edge-aligned sheet) */
+/* Native <dialog> Airlock Drawer (floating star-cabin + 4 starry reveal modes) */
 dialog.star-airlock-drawer {
+  --star-drawer-radius: var(--star-radius-xl);
+  --star-drawer-margin: 12px;
+  --star-eclipse-ox: 94%;
+  --star-eclipse-oy: 16%;
   position: fixed;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--star-border-strong);
-  background: color-mix(in oklab, var(--star-surface-elevated) 95%, black 5%);
+  border: 0;
+  background: transparent;
   color: var(--star-text);
-  box-shadow:
-    0 24px 80px -18px rgba(0, 0, 0, 0.85),
-    0 0 0 1px color-mix(in oklab, var(--star-accent) 16%, transparent);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
-  overflow: auto;
+  overflow: visible;
   overscroll-behavior: contain;
-  opacity: 0;
   transition:
-    opacity 240ms var(--star-ease),
-    transform 300ms cubic-bezier(0.16, 1, 0.3, 1),
     overlay 300ms,
     display 300ms;
   transition-behavior: allow-discrete;
@@ -1040,75 +1054,299 @@ dialog.star-airlock-drawer:modal {
   overscroll-behavior: contain;
 }
 
+/* Floating Star-Cabin geometry (default: data-floating="true") */
 dialog.star-airlock-drawer:not([data-side]),
 dialog.star-airlock-drawer[data-side="right"] {
-  inset: 0 0 0 auto;
-  width: min(440px, calc(100vw - 1.5rem));
-  max-width: calc(100vw - 1.5rem);
-  height: 100dvh;
-  max-height: 100dvh;
-  border-right-width: 0;
-  border-radius: calc(var(--star-radius) + 4px) 0 0 calc(var(--star-radius) + 4px);
-  transform: translate3d(100%, 0, 0);
+  --star-eclipse-ox: 94%;
+  --star-eclipse-oy: 16%;
+  inset: var(--star-drawer-margin) var(--star-drawer-margin) var(--star-drawer-margin) auto;
+  width: min(440px, calc(100% - var(--star-drawer-margin) * 2));
+  max-width: calc(100% - var(--star-drawer-margin) * 2);
+  height: calc(100dvh - var(--star-drawer-margin) * 2);
+  max-height: calc(100dvh - var(--star-drawer-margin) * 2);
 }
 
 dialog.star-airlock-drawer[data-side="left"] {
-  inset: 0 auto 0 0;
-  width: min(440px, calc(100vw - 1.5rem));
-  max-width: calc(100vw - 1.5rem);
-  height: 100dvh;
-  max-height: 100dvh;
-  border-left-width: 0;
-  border-radius: 0 calc(var(--star-radius) + 4px) calc(var(--star-radius) + 4px) 0;
-  transform: translate3d(-100%, 0, 0);
+  --star-eclipse-ox: 6%;
+  --star-eclipse-oy: 16%;
+  inset: var(--star-drawer-margin) auto var(--star-drawer-margin) var(--star-drawer-margin);
+  width: min(440px, calc(100% - var(--star-drawer-margin) * 2));
+  max-width: calc(100% - var(--star-drawer-margin) * 2);
+  height: calc(100dvh - var(--star-drawer-margin) * 2);
+  max-height: calc(100dvh - var(--star-drawer-margin) * 2);
 }
 
 dialog.star-airlock-drawer[data-side="bottom"] {
-  inset: auto 0 0 0;
-  width: 100vw;
-  max-width: 100vw;
+  --star-eclipse-ox: 50%;
+  --star-eclipse-oy: 94%;
+  inset: auto var(--star-drawer-margin) var(--star-drawer-margin) var(--star-drawer-margin);
+  width: calc(100% - var(--star-drawer-margin) * 2);
+  max-width: calc(100% - var(--star-drawer-margin) * 2);
   max-height: min(86dvh, 720px);
+}
+
+@media (max-width: 480px) {
+  dialog.star-airlock-drawer {
+    --star-drawer-margin: 8px;
+  }
+}
+
+/* Edge-docked flush geometry override (floating={false}) */
+dialog.star-airlock-drawer[data-floating="false"] {
+  --star-drawer-margin: 0px;
+}
+
+dialog.star-airlock-drawer[data-floating="false"]:not([data-side]) .star-airlock-cabin,
+dialog.star-airlock-drawer[data-floating="false"][data-side="right"] .star-airlock-cabin {
+  border-right-width: 0;
+  border-radius: calc(var(--star-radius) + 4px) 0 0 calc(var(--star-radius) + 4px);
+}
+
+dialog.star-airlock-drawer[data-floating="false"][data-side="left"] .star-airlock-cabin {
+  border-left-width: 0;
+  border-radius: 0 calc(var(--star-radius) + 4px) calc(var(--star-radius) + 4px) 0;
+}
+
+dialog.star-airlock-drawer[data-floating="false"][data-side="bottom"] .star-airlock-cabin {
   border-bottom-width: 0;
   border-radius: calc(var(--star-radius) + 4px) calc(var(--star-radius) + 4px) 0 0;
-  transform: translate3d(0, 100%, 0);
 }
 
 dialog.star-airlock-drawer[open] {
   display: flex;
   flex-direction: column;
+}
+
+/* Inner Star-Cabin visual surface */
+.star-airlock-cabin {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--star-drawer-radius);
+  border: 1px solid color-mix(in oklab, var(--star-accent) 22%, var(--star-border-strong));
+  background:
+    radial-gradient(
+      120% 55% at 50% 0%,
+      color-mix(in oklab, var(--star-accent) 10%, transparent) 0%,
+      transparent 68%
+    ),
+    color-mix(in oklab, var(--star-surface-elevated) 92%, black 8%);
+  box-shadow:
+    0 28px 86px -18px rgba(0, 0, 0, 0.88),
+    0 0 0 1px color-mix(in oklab, var(--star-spark) 12%, transparent),
+    0 0 42px -20px color-mix(in oklab, var(--star-accent) 52%, transparent),
+    inset 0 1px 0 color-mix(in oklab, var(--star-spark) 14%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(1.18);
+  backdrop-filter: blur(22px) saturate(1.18);
+  will-change: clip-path, transform, opacity, filter;
+}
+
+.star-airlock-cabin[data-surface="void"],
+:root[data-star-surface="void"] .star-airlock-cabin:not([data-surface]) {
+  background:
+    radial-gradient(
+      115% 52% at 50% 0%,
+      color-mix(in oklab, var(--star-accent) 9%, transparent) 0%,
+      transparent 70%
+    ),
+    color-mix(in oklab, var(--star-bg) 82%, transparent);
+  border-color: color-mix(in oklab, var(--star-accent) 20%, var(--star-hairline-strong));
+  -webkit-backdrop-filter: blur(24px) saturate(1.22);
+  backdrop-filter: blur(24px) saturate(1.22);
+}
+
+.star-airlock-cabin[data-surface="plate"],
+:root[data-star-surface="plate"] .star-airlock-cabin:not([data-surface]) {
+  background: color-mix(in oklab, var(--star-bg-elevated) 96%, black 4%);
+  border-color: var(--star-border-strong);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 0 24px 72px -18px rgba(0, 0, 0, 0.86);
+}
+
+/* ---- Reveal Mode 1: Stargate Rift (default) ---- */
+dialog.star-airlock-drawer:not([data-reveal]) .star-airlock-cabin,
+dialog.star-airlock-drawer[data-reveal="rift"] .star-airlock-cabin {
+  transition:
+    clip-path 260ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 260ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 200ms var(--star-ease);
+}
+
+dialog.star-airlock-drawer:not([open]):not([data-reveal]):not([data-side]) .star-airlock-cabin,
+dialog.star-airlock-drawer:not([open]):not([data-reveal])[data-side="right"] .star-airlock-cabin,
+dialog.star-airlock-drawer:not([open])[data-reveal="rift"]:not([data-side]) .star-airlock-cabin,
+dialog.star-airlock-drawer:not([open])[data-reveal="rift"][data-side="right"] .star-airlock-cabin {
+  clip-path: inset(0 0 0 100% round var(--star-drawer-radius));
+  transform: scale(0.975);
+  opacity: 0.15;
+}
+
+dialog.star-airlock-drawer:not([open]):not([data-reveal])[data-side="left"] .star-airlock-cabin,
+dialog.star-airlock-drawer:not([open])[data-reveal="rift"][data-side="left"] .star-airlock-cabin {
+  clip-path: inset(0 100% 0 0 round var(--star-drawer-radius));
+  transform: scale(0.975);
+  opacity: 0.15;
+}
+
+dialog.star-airlock-drawer:not([open]):not([data-reveal])[data-side="bottom"] .star-airlock-cabin,
+dialog.star-airlock-drawer:not([open])[data-reveal="rift"][data-side="bottom"] .star-airlock-cabin {
+  clip-path: inset(100% 0 0 0 round var(--star-drawer-radius));
+  transform: scale(0.975);
+  opacity: 0.15;
+}
+
+dialog.star-airlock-drawer[open]:not([data-reveal]) .star-airlock-cabin,
+dialog.star-airlock-drawer[open][data-reveal="rift"] .star-airlock-cabin {
+  clip-path: inset(0 0 0 0 round var(--star-drawer-radius));
+  transform: scale(1);
   opacity: 1;
-  transform: translate3d(0, 0, 0);
+}
+
+/* ---- Reveal Mode 2: Photon Beam Warp ---- */
+dialog.star-airlock-drawer[data-reveal="photon"] .star-airlock-cabin {
+  transition:
+    clip-path 195ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 195ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 150ms var(--star-ease);
+}
+
+dialog.star-airlock-drawer:not([open])[data-reveal="photon"] .star-airlock-cabin {
+  clip-path: circle(0% at 50% 42%);
+  transform: scale(0.91);
+  opacity: 0;
+  transition-delay: 0ms;
+}
+
+dialog.star-airlock-drawer[open][data-reveal="photon"] .star-airlock-cabin {
+  clip-path: circle(145% at 50% 42%);
+  transform: scale(1);
+  opacity: 1;
+  transition-delay: 80ms;
+}
+
+/* ---- Reveal Mode 3: Gravitational Eclipse Iris ---- */
+dialog.star-airlock-drawer[data-reveal="eclipse"] .star-airlock-cabin {
+  transition:
+    clip-path 285ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 285ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 200ms var(--star-ease);
+}
+
+dialog.star-airlock-drawer:not([open])[data-reveal="eclipse"] .star-airlock-cabin {
+  clip-path: circle(0% at var(--star-eclipse-ox) var(--star-eclipse-oy));
+  transform: scale(0.975);
+  opacity: 0.12;
+}
+
+dialog.star-airlock-drawer[open][data-reveal="eclipse"] .star-airlock-cabin {
+  clip-path: circle(155% at var(--star-eclipse-ox) var(--star-eclipse-oy));
+  transform: scale(1);
+  opacity: 1;
+}
+
+/* ---- Reveal Mode 4: Observatory Hologram Materialize ---- */
+dialog.star-airlock-drawer[data-reveal="hologram"] .star-airlock-cabin {
+  transition:
+    filter 235ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 235ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 195ms var(--star-ease);
+}
+
+dialog.star-airlock-drawer:not([open])[data-reveal="hologram"] .star-airlock-cabin {
+  filter: blur(14px);
+  transform: scale(0.955);
+  opacity: 0;
+}
+
+dialog.star-airlock-drawer[open][data-reveal="hologram"] .star-airlock-cabin {
+  filter: blur(0px);
+  transform: scale(1);
+  opacity: 1;
 }
 
 @starting-style {
-  dialog.star-airlock-drawer[open]:not([data-side]),
-  dialog.star-airlock-drawer[open][data-side="right"] {
-    opacity: 0;
-    transform: translate3d(100%, 0, 0);
+  dialog.star-airlock-drawer[open]:not([data-reveal]):not([data-side]) .star-airlock-cabin,
+  dialog.star-airlock-drawer[open]:not([data-reveal])[data-side="right"] .star-airlock-cabin,
+  dialog.star-airlock-drawer[open][data-reveal="rift"]:not([data-side]) .star-airlock-cabin,
+  dialog.star-airlock-drawer[open][data-reveal="rift"][data-side="right"] .star-airlock-cabin {
+    clip-path: inset(0 0 0 100% round var(--star-drawer-radius));
+    transform: scale(0.975);
+    opacity: 0.15;
   }
 
-  dialog.star-airlock-drawer[open][data-side="left"] {
-    opacity: 0;
-    transform: translate3d(-100%, 0, 0);
+  dialog.star-airlock-drawer[open]:not([data-reveal])[data-side="left"] .star-airlock-cabin,
+  dialog.star-airlock-drawer[open][data-reveal="rift"][data-side="left"] .star-airlock-cabin {
+    clip-path: inset(0 100% 0 0 round var(--star-drawer-radius));
+    transform: scale(0.975);
+    opacity: 0.15;
   }
 
-  dialog.star-airlock-drawer[open][data-side="bottom"] {
+  dialog.star-airlock-drawer[open]:not([data-reveal])[data-side="bottom"] .star-airlock-cabin,
+  dialog.star-airlock-drawer[open][data-reveal="rift"][data-side="bottom"] .star-airlock-cabin {
+    clip-path: inset(100% 0 0 0 round var(--star-drawer-radius));
+    transform: scale(0.975);
+    opacity: 0.15;
+  }
+
+  dialog.star-airlock-drawer[open][data-reveal="photon"] .star-airlock-cabin {
+    clip-path: circle(0% at 50% 42%);
+    transform: scale(0.91);
     opacity: 0;
-    transform: translate3d(0, 100%, 0);
+  }
+
+  dialog.star-airlock-drawer[open][data-reveal="eclipse"] .star-airlock-cabin {
+    clip-path: circle(0% at var(--star-eclipse-ox) var(--star-eclipse-oy));
+    transform: scale(0.975);
+    opacity: 0.12;
+  }
+
+  dialog.star-airlock-drawer[open][data-reveal="hologram"] .star-airlock-cabin {
+    filter: blur(14px);
+    transform: scale(0.955);
+    opacity: 0;
   }
 }
 
+/* Deep-space radial twilight vignette backdrop */
 dialog.star-airlock-drawer::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background: rgba(3, 6, 18, 0.72);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  background:
+    radial-gradient(
+      62% 72% at 92% 48%,
+      color-mix(in oklab, var(--star-accent) 11%, rgba(4, 7, 20, 0.56)) 0%,
+      rgba(2, 4, 14, 0.78) 76%
+    );
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
   opacity: 0;
   transition:
     opacity 220ms var(--star-ease),
-    overlay 260ms allow-discrete,
-    display 260ms allow-discrete;
+    overlay 280ms allow-discrete,
+    display 280ms allow-discrete;
+}
+
+dialog.star-airlock-drawer[data-side="left"]::backdrop {
+  background:
+    radial-gradient(
+      62% 72% at 8% 48%,
+      color-mix(in oklab, var(--star-accent) 11%, rgba(4, 7, 20, 0.56)) 0%,
+      rgba(2, 4, 14, 0.78) 76%
+    );
+}
+
+dialog.star-airlock-drawer[data-side="bottom"]::backdrop {
+  background:
+    radial-gradient(
+      76% 58% at 50% 92%,
+      color-mix(in oklab, var(--star-accent) 11%, rgba(4, 7, 20, 0.56)) 0%,
+      rgba(2, 4, 14, 0.78) 76%
+    );
 }
 
 dialog.star-airlock-drawer[open]::backdrop {
@@ -1785,13 +2023,92 @@ details.star-accordion-details[open]::details-content {
 
 .star-airlock-seal-top {
   transform-origin: center bottom;
-  animation: star-airlock-seal-top 760ms var(--star-ease) forwards;
+  animation: star-airlock-seal-top 460ms var(--star-ease) forwards;
   will-change: transform, opacity;
 }
 
 .star-airlock-seal-bottom {
   transform-origin: center top;
-  animation: star-airlock-seal-bottom 760ms var(--star-ease) forwards;
+  animation: star-airlock-seal-bottom 460ms var(--star-ease) forwards;
+  will-change: transform, opacity;
+}
+
+/* Stargate Rift optical wavefront sweep across cabin */
+@keyframes star-airlock-wavefront-rtl {
+  0% {
+    opacity: 0;
+    transform: translate3d(100%, 0, 0);
+  }
+  20% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-120%, 0, 0);
+  }
+}
+
+@keyframes star-airlock-wavefront-ltr {
+  0% {
+    opacity: 0;
+    transform: translate3d(-100%, 0, 0);
+  }
+  20% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(120%, 0, 0);
+  }
+}
+
+@keyframes star-airlock-wavefront-btt {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 100%, 0);
+  }
+  20% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -120%, 0);
+  }
+}
+
+.star-airlock-wavefront-rtl {
+  animation: star-airlock-wavefront-rtl 300ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.star-airlock-wavefront-ltr {
+  animation: star-airlock-wavefront-ltr 300ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.star-airlock-wavefront-btt {
+  animation: star-airlock-wavefront-btt 300ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+/* Observatory Hologram vertical optical focus scanline */
+@keyframes star-airlock-focus-scan {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10%, 0) scaleX(0.86);
+  }
+  24% {
+    opacity: 0.9;
+    transform: translate3d(0, 28%, 0) scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 105%, 0) scaleX(0.96);
+  }
+}
+
+.star-airlock-focus-scan {
+  animation: star-airlock-focus-scan 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
   will-change: transform, opacity;
 }
 
@@ -2099,6 +2416,18 @@ details.star-accordion-details[open]::details-content {
 /* P9 Touch target expansion utility */
 .star-hit-target {
   position: relative;
+}
+
+.star-hit-target.absolute {
+  position: absolute;
+}
+
+.star-hit-target.fixed {
+  position: fixed;
+}
+
+.star-hit-target.sticky {
+  position: sticky;
 }
 
 .star-hit-target::after {
@@ -2748,6 +3077,360 @@ details.star-accordion-details[open]::details-content {
   flex-wrap: balance;
 }
 
+/* P11 Star-Chart Darkroom — deep-space observatory plates */
+.star-node-card {
+  --node-tone: var(--star-node-c-info);
+  position: relative;
+  color: var(--star-node-ink);
+  background: linear-gradient(
+    180deg,
+    rgba(22, 28, 54, 0.74) 0%,
+    rgba(9, 12, 25, 0.9) 42%,
+    rgba(5, 7, 15, 0.94) 100%
+  );
+  border: 1px solid var(--star-node-line);
+  -webkit-backdrop-filter: blur(10px) saturate(1.1);
+  backdrop-filter: blur(10px) saturate(1.1);
+  box-shadow:
+    0 18px 40px -22px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0 rgba(200, 215, 255, 0.05);
+  transition:
+    border-color 180ms var(--star-ease),
+    box-shadow 220ms var(--star-ease),
+    opacity 180ms var(--star-ease);
+}
+
+.star-node-card::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 16px;
+  right: 16px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in oklab, var(--node-tone) 70%, white 30%) 50%,
+    transparent 100%
+  );
+  opacity: 0.5;
+}
+
+.star-node-card:hover {
+  border-color: var(--star-node-line-strong);
+}
+
+.star-node-card[data-selected="true"] {
+  border-color: rgba(255, 208, 138, 0.62);
+  box-shadow: var(--star-node-selected-ring);
+}
+
+.star-node-card[data-node-appearance="constellation"] {
+  background: rgba(5, 7, 15, 0.5);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  box-shadow: none;
+}
+
+.star-node-card[data-surface="plate"],
+:root[data-star-surface="plate"] .star-node-card:not([data-surface]) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: #070a15;
+}
+
+.star-node-toolbar-slot {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(4px);
+  transition:
+    opacity var(--star-duration-fast) var(--star-ease),
+    transform var(--star-duration-fast) var(--star-ease);
+}
+
+.star-node-card[data-selected="true"] > .star-node-toolbar-slot,
+.star-node-card:focus-within > .star-node-toolbar-slot,
+.star-node-toolbar-slot[data-visible="true"] {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+@media (hover: none) {
+  .star-node-toolbar-slot {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
+}
+
+.star-node-toolbar {
+  color: var(--star-node-ink-muted);
+  background: rgba(8, 11, 22, 0.86);
+  border: 1px solid var(--star-node-line-strong);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 26px -14px rgba(0, 0, 0, 0.9);
+}
+
+/* Native <input type="range"> precision hairline node slider (WebKit & Firefox) */
+.star-node-range {
+  --node-range-track-h: 2px;
+  --node-range-thumb-size: 9px;
+  --node-range-pct: clamp(
+    0%,
+    calc((var(--control-value, 50) - var(--attr-min, 0)) / (var(--attr-max, 100) - var(--attr-min, 0)) * 100%),
+    100%
+  );
+  --node-range-track-bg: rgba(150, 170, 230, 0.14);
+  --node-range-thumb: var(--node-range-accent, var(--star-node-gold));
+  --node-range-fill: color-mix(in oklab, var(--node-range-thumb) 55%, transparent);
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  inline-size: 100%;
+  block-size: 18px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.star-node-range:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.star-node-range:focus-visible {
+  outline: 2px solid var(--star-accent);
+  outline-offset: 2px;
+  border-radius: var(--star-radius-xs);
+}
+
+.star-node-range::-webkit-slider-runnable-track {
+  inline-size: 100%;
+  block-size: var(--node-range-track-h);
+  border-radius: var(--star-radius-full);
+  border: 0;
+  background: linear-gradient(
+    to right,
+    var(--node-range-fill) 0%,
+    var(--node-range-fill) var(--node-range-pct),
+    var(--node-range-track-bg) var(--node-range-pct),
+    var(--node-range-track-bg) 100%
+  );
+}
+
+.star-node-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  inline-size: var(--node-range-thumb-size);
+  block-size: var(--node-range-thumb-size);
+  margin-block-start: calc((var(--node-range-track-h) - var(--node-range-thumb-size)) / 2);
+  border-radius: var(--star-radius-full);
+  border: 0;
+  background: radial-gradient(circle, #ffffff 0 28%, var(--node-range-thumb) 62%);
+  box-shadow:
+    0 0 0 3px color-mix(in oklab, var(--node-range-thumb) 16%, transparent),
+    0 0 10px color-mix(in oklab, var(--node-range-thumb) 75%, transparent);
+  transition: transform var(--star-duration-fast) var(--star-ease);
+}
+
+.star-node-range:not(:disabled):hover::-webkit-slider-thumb {
+  transform: scale(1.22);
+}
+
+.star-node-range::-moz-range-track {
+  inline-size: 100%;
+  block-size: var(--node-range-track-h);
+  border-radius: var(--star-radius-full);
+  border: 0;
+  background: var(--node-range-track-bg);
+}
+
+.star-node-range::-moz-range-progress {
+  block-size: var(--node-range-track-h);
+  border-radius: var(--star-radius-full);
+  background: var(--node-range-fill);
+}
+
+.star-node-range::-moz-range-thumb {
+  inline-size: var(--node-range-thumb-size);
+  block-size: var(--node-range-thumb-size);
+  border-radius: var(--star-radius-full);
+  border: 0;
+  background: radial-gradient(circle, #ffffff 0 28%, var(--node-range-thumb) 62%);
+  box-shadow:
+    0 0 0 3px color-mix(in oklab, var(--node-range-thumb) 16%, transparent),
+    0 0 10px color-mix(in oklab, var(--node-range-thumb) 75%, transparent);
+  transition: transform var(--star-duration-fast) var(--star-ease);
+}
+
+.star-node-range:not(:disabled):hover::-moz-range-thumb {
+  transform: scale(1.22);
+}
+
+/* Compositor-only node animations (transform / opacity / stroke-dashoffset) */
+@keyframes star-node-pipe-flow {
+  from {
+    stroke-dashoffset: 32;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes star-node-running-pulse {
+  0%, 100% {
+    opacity: 0.42;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.92;
+    transform: scale(1.008);
+  }
+}
+
+@keyframes star-node-ghost-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes star-node-port-pulse {
+  0% {
+    opacity: 0.82;
+    transform: scale(0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.1);
+  }
+}
+
+.star-node-pipe-flow {
+  animation: star-node-pipe-flow 1.35s linear infinite;
+}
+
+.star-node-running-pulse {
+  animation: star-node-running-pulse 2.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.star-node-ghost-enter {
+  animation: star-node-ghost-enter 260ms var(--star-ease-enter) both;
+  will-change: transform, opacity;
+}
+
+.star-node-port-pulse {
+  animation: star-node-port-pulse 1.5s var(--star-ease) infinite;
+  will-change: transform, opacity;
+}
+
+/* P11 Cosmos elements: meteors, supernova, gravitational waves, warp, starship */
+@keyframes star-cosmos-meteor {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(148deg);
+  }
+  1.5% {
+    opacity: 1;
+  }
+  7% {
+    opacity: 0;
+    transform: translate3d(-340px, 212px, 0) rotate(148deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-340px, 212px, 0) rotate(148deg);
+  }
+}
+
+@keyframes star-cosmos-nova-core {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  12% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+}
+
+@keyframes star-cosmos-expand {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.12);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+@keyframes star-cosmos-warp {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+@keyframes star-cosmos-ship {
+  from {
+    left: -6%;
+  }
+  to {
+    left: 106%;
+  }
+}
+
+.star-cosmos-meteor {
+  transform-origin: 100% 50%;
+  animation: star-cosmos-meteor var(--meteor-cycle, 11s) linear infinite;
+  animation-delay: var(--meteor-delay, 0s);
+  opacity: 0;
+}
+
+.star-cosmos-nova-core {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: star-cosmos-nova-core 1.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.star-cosmos-nova-shell,
+.star-cosmos-ripple {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: star-cosmos-expand 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.star-cosmos-warp {
+  transform-origin: center;
+  animation: star-cosmos-warp 0.9s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.star-cosmos-ship {
+  animation: star-cosmos-ship 56s linear infinite;
+}
+
 /* Reduced motion: both user toggle and OS setting */
 :root[data-star-motion="reduced"] {
   --star-duration-instant: 0ms;
@@ -2796,9 +3479,12 @@ details.star-accordion-details[open]::details-content {
 [data-star-motion="reduced"] dialog.star-warp-dialog,
 [data-star-motion="reduced"] dialog.star-warp-dialog::backdrop,
 [data-star-motion="reduced"] dialog.star-airlock-drawer,
-[data-star-motion="reduced"] dialog.star-airlock-drawer::backdrop {
-  transition: opacity 140ms ease-out, overlay 140ms, display 140ms;
+[data-star-motion="reduced"] dialog.star-airlock-drawer::backdrop,
+[data-star-motion="reduced"] dialog.star-airlock-drawer .star-airlock-cabin {
+  transition: opacity 120ms ease-out, overlay 120ms, display 120ms;
+  transition-delay: 0ms;
   transition-behavior: allow-discrete;
+  clip-path: none;
   transform: none;
   filter: none;
 }
@@ -2859,7 +3545,11 @@ details.star-accordion-details[open]::details-content {
 [data-star-motion="reduced"] .star-diamond-ring-glint,
 [data-star-motion="reduced"] .star-waveguide-sweep,
 [data-star-motion="reduced"] .star-airlock-seal-top,
-[data-star-motion="reduced"] .star-airlock-seal-bottom {
+[data-star-motion="reduced"] .star-airlock-seal-bottom,
+[data-star-motion="reduced"] .star-airlock-wavefront-rtl,
+[data-star-motion="reduced"] .star-airlock-wavefront-ltr,
+[data-star-motion="reduced"] .star-airlock-wavefront-btt,
+[data-star-motion="reduced"] .star-airlock-focus-scan {
   animation: none;
   opacity: 0;
 }
@@ -2891,6 +3581,36 @@ details.star-accordion-details[open]::details-content {
 [data-star-motion="reduced"] .star-month-slide-next,
 [data-star-motion="reduced"] .star-month-slide-prev {
   animation: none;
+}
+
+[data-star-motion="reduced"] .star-node-pipe-flow,
+[data-star-motion="reduced"] .star-node-running-pulse,
+[data-star-motion="reduced"] .star-node-ghost-enter,
+[data-star-motion="reduced"] .star-node-port-pulse,
+[data-star-motion="reduced"] .star-node-orbit-aura {
+  animation: none;
+}
+
+[data-star-motion="reduced"] .star-node-toolbar-slot {
+  transition: none;
+}
+
+[data-star-motion="reduced"] .star-node-range::-webkit-slider-thumb {
+  transition: none;
+}
+
+[data-star-motion="reduced"] .star-node-range::-moz-range-thumb {
+  transition: none;
+}
+
+[data-star-motion="reduced"] .star-cosmos-meteor,
+[data-star-motion="reduced"] .star-cosmos-nova-core,
+[data-star-motion="reduced"] .star-cosmos-nova-shell,
+[data-star-motion="reduced"] .star-cosmos-ripple,
+[data-star-motion="reduced"] .star-cosmos-warp,
+[data-star-motion="reduced"] .star-cosmos-ship {
+  animation: none;
+  opacity: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2930,9 +3650,12 @@ details.star-accordion-details[open]::details-content {
   dialog.star-warp-dialog,
   dialog.star-warp-dialog::backdrop,
   dialog.star-airlock-drawer,
-  dialog.star-airlock-drawer::backdrop {
-    transition: opacity 140ms ease-out, overlay 140ms, display 140ms;
+  dialog.star-airlock-drawer::backdrop,
+  dialog.star-airlock-drawer .star-airlock-cabin {
+    transition: opacity 120ms ease-out, overlay 120ms, display 120ms;
+    transition-delay: 0ms;
     transition-behavior: allow-discrete;
+    clip-path: none;
     transform: none;
     filter: none;
   }
@@ -3005,7 +3728,11 @@ details.star-accordion-details[open]::details-content {
   .star-diamond-ring-glint,
   .star-waveguide-sweep,
   .star-airlock-seal-top,
-  .star-airlock-seal-bottom {
+  .star-airlock-seal-bottom,
+  .star-airlock-wavefront-rtl,
+  .star-airlock-wavefront-ltr,
+  .star-airlock-wavefront-btt,
+  .star-airlock-focus-scan {
     animation: none;
     opacity: 0;
   }
@@ -3038,9 +3765,50 @@ details.star-accordion-details[open]::details-content {
   .star-month-slide-prev {
     animation: none;
   }
+
+  .star-node-pipe-flow,
+  .star-node-running-pulse,
+  .star-node-ghost-enter,
+  .star-node-port-pulse,
+  .star-node-orbit-aura {
+    animation: none;
+  }
+
+  .star-node-toolbar-slot {
+    transition: none;
+  }
+
+  .star-node-range::-webkit-slider-thumb {
+    transition: none;
+  }
+
+  .star-node-range::-moz-range-thumb {
+    transition: none;
+  }
+  .star-cosmos-meteor,
+  .star-cosmos-nova-core,
+  .star-cosmos-nova-shell,
+  .star-cosmos-ripple,
+  .star-cosmos-warp,
+  .star-cosmos-ship {
+    animation: none;
+    opacity: 0;
+  }
+
 }
 
 /* Forced Colors / High Contrast Mode support */
+@media (forced-colors: active) {
+  .star-cosmos-meteor,
+  .star-cosmos-nova-core,
+  .star-cosmos-nova-shell,
+  .star-cosmos-ripple,
+  .star-cosmos-warp,
+  .star-cosmos-ship {
+    display: none;
+  }
+}
+
 @media (forced-colors: active) {
   .star-orbit-ring,
   .star-orbit-ring-slow {
@@ -3072,10 +3840,19 @@ details.star-accordion-details[open]::details-content {
   }
 
   dialog.star-airlock-drawer {
+    border: 0;
+    background: transparent;
+    color: CanvasText;
+    box-shadow: none;
+  }
+
+  dialog.star-airlock-drawer .star-airlock-cabin {
     border: 2px solid CanvasText;
     background: Canvas;
     color: CanvasText;
     box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
   details.star-accordion-details {
@@ -3206,7 +3983,11 @@ details.star-accordion-details[open]::details-content {
   .star-protostar-glint,
   .star-waveguide-sweep,
   .star-airlock-seal-top,
-  .star-airlock-seal-bottom {
+  .star-airlock-seal-bottom,
+  .star-airlock-wavefront-rtl,
+  .star-airlock-wavefront-ltr,
+  .star-airlock-wavefront-btt,
+  .star-airlock-focus-scan {
     animation: none;
     display: none;
   }
@@ -3233,5 +4014,60 @@ details.star-accordion-details[open]::details-content {
   .star-ambient-stars {
     display: none;
     animation: none;
+  }
+
+  .star-node-pipe-flow,
+  .star-node-running-pulse,
+  .star-node-ghost-enter,
+  .star-node-port-pulse,
+  .star-node-orbit-aura {
+    animation: none;
+  }
+
+  .star-node-card {
+    background: Canvas !important;
+    border-color: CanvasText !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+
+  .star-node-pipe-flow {
+    stroke: CanvasText;
+  }
+
+  .star-node-toolbar {
+    background: Canvas;
+    color: CanvasText;
+    border-color: CanvasText;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  .star-node-range::-webkit-slider-runnable-track {
+    background: CanvasText;
+    border: 1px solid CanvasText;
+  }
+
+  .star-node-range::-webkit-slider-thumb {
+    background: Highlight;
+    border-color: CanvasText;
+    box-shadow: none;
+  }
+
+  .star-node-range::-moz-range-track {
+    background: Canvas;
+    border: 1px solid CanvasText;
+  }
+
+  .star-node-range::-moz-range-progress {
+    background: Highlight;
+  }
+
+  .star-node-range::-moz-range-thumb {
+    background: Highlight;
+    border-color: CanvasText;
+    box-shadow: none;
   }
 }

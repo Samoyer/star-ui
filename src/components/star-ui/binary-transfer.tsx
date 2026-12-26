@@ -320,8 +320,8 @@ void main() {
   float diskOuter = mix(0.36, 0.52, uMassRatio) * breathe;
 
   // Real 2D Lubow & Shu (1975) ballistic Coriolis-deflected Roche-lobe overflow trajectory:
-  // Collinear exit off Rigel A's L1 teardrop cusp -> downward (-Y) Coriolis bend -> CCW merge into bottom of Sirius B's disk
-  vec2 sp0 = c1 + vec2(r1 * 1.00, 0.0);
+  // Rooted deep inside Rigel A's dissolving L1 throat -> downward (-Y) Coriolis bend -> CCW merge into bottom of Sirius B's disk
+  vec2 sp0 = c1 + vec2(r1 * 0.88, 0.0);
   vec2 sp1 = c1 + vec2(r1 * 1.72, -0.05);
   vec2 sp2 = c2 + vec2(-diskOuter * 0.58, -diskOuter * 1.02);
   vec2 sp3 = c2 + vec2(diskOuter * 0.54, -diskOuter * 0.56);
@@ -333,31 +333,40 @@ void main() {
   float hsU = clamp(length(impactRel) / max(diskOuter, 0.05), 0.72, 0.94);
 
   // -------------------------------------------------------------------------
-  // 1) Left Donor Star (Rigel A) — Tidally-Locked 2D Roche Teardrop + Boiling Convection
+  // 1) Left Donor Star (Rigel A) — Tidally-Locked 2D Roche Teardrop + Diffuse Giant Atmosphere
   // -------------------------------------------------------------------------
   vec2 rel1 = p - c1;
   float d1 = length(rel1);
   float r1Norm = donorTeardropR(rel1, r1);
 
-  if (r1Norm < 1.98) {
-    float guard1 = smoothstep(1.94, 1.06, r1Norm);
+  if (r1Norm < 2.05) {
+    float guard1 = smoothstep(2.00, 1.04, r1Norm);
     vec2 dir1 = rel1 / max(d1, 1e-4);
+    vec2 loc = rel1 / max(r1, 0.05);
 
-    // Breathing 2D fibrous solar corona hugging the Roche teardrop (no artificial wheel spin!)
-    float distOut = max(0.0, r1Norm - 0.94);
-    float flareNoise = fbm3(vec3(dir1 * 3.4, distOut * 1.6 - uTime * 0.22));
-    float flareRays = fbm3(vec3(dir1 * 7.4, distOut * 2.2 - uTime * 0.34 + 4.2));
-    float coronaFalloff = exp(-distOut * (4.5 - flareNoise * 1.35)) * guard1;
-    float halo = coronaFalloff * (0.38 + flareNoise * 0.54 + pow(flareRays, 2.0) * 0.44);
-    float l1Side = smoothstep(0.35, 1.0, dir1.x);
-    vec3 haloCol = mix(uWarm, uOuter, smoothstep(0.0, 0.54, distOut));
-    col += haloCol * halo * (0.48 + 0.26 * l1Side * uActive);
+    // Effective gravity -> 0 at the L1 saddle: photosphere loses sharp boundary and shreds into outflow
+    float l1Nozzle = smoothstep(0.54, 1.24, loc.x) * exp(-loc.y * loc.y * 2.65);
 
-    // Tidally-locked boiling photosphere: churns organically + right hemisphere funnels smoothly into L1
-    if (r1Norm <= 1.015) {
-      float rc = min(r1Norm, 1.0);
+    // Organic boiling atmospheric limb undulation (subtle on far side, shredded wisps at L1 nozzle)
+    float atmoBroad = fbm3(vec3(dir1 * 3.8 + vec2(uTime * 0.03, 0.0), uTime * 0.14 - r1Norm * 0.7));
+    float atmoFine = fbm3(vec3(dir1 * 8.2 - vec2(uStreamTime * 0.22 * l1Nozzle, 0.0), -uTime * 0.22 + 3.1));
+    float atmoPerturb = ((atmoBroad - 0.5) * 0.055 + (atmoFine - 0.5) * 0.030) * (1.0 + l1Nozzle * 2.4);
+    float rEff = r1Norm - atmoPerturb;
+
+    // Breathing 2D fibrous stellar wind corona hugging the soft Roche envelope
+    float distOut = max(0.0, rEff - 0.85);
+    float flareNoise = fbm3(vec3(dir1 * 3.4, distOut * 1.55 - uTime * 0.22));
+    float flareRays = fbm3(vec3(dir1 * 7.4, distOut * 2.15 - uTime * 0.34 + 4.2));
+    float coronaFalloff = exp(-distOut * (3.9 - flareNoise * 1.35)) * guard1;
+    float halo = coronaFalloff * (0.40 + flareNoise * 0.54 + pow(flareRays, 2.0) * 0.42);
+    float l1Side = smoothstep(0.28, 1.0, dir1.x);
+    vec3 haloCol = mix(uWarm, uOuter, smoothstep(0.0, 0.58, distOut));
+    col += haloCol * halo * (0.48 + 0.30 * l1Side * uActive);
+
+    // Tidally-locked boiling photosphere: diffuse limb-darkened atmosphere melting seamlessly into L1 stream
+    if (rEff <= 1.22) {
+      float rc = clamp(rEff / (1.0 + l1Nozzle * 0.14), 0.0, 1.0);
       float z = sqrt(max(0.0, 1.0 - rc * rc));
-      vec2 loc = rel1 / max(r1, 0.05);
 
       float siphonWeight = smoothstep(-0.30, 1.18, loc.x) * (0.35 + 0.65 * uActive);
       float cyc1 = uStreamTime * 0.38 + uTime * 0.045;
@@ -370,22 +379,26 @@ void main() {
       float granules = cA.x * wA + cB.x * wB;
       float ridge = cA.y * wA + cB.y * wB;
 
-      float limb = pow(z, 0.56);
-      float chromoRim = pow(1.0 - z, 3.0) * 0.72;
+      // Stronger limb darkening + soft sub-limb chromospheric glow (completely suppressed at L1 nozzle — no hard shell)
+      float limb = pow(z, 0.68);
+      float softChromo = exp(-pow((rc - 0.87) * 6.2, 2.0)) * 0.24 * (1.0 - l1Nozzle * 0.94);
 
-      // Deeper chromospheric donor palette vs. hotter ionized stream & Sirius B
-      vec3 surf = mix(uOuter * 0.42, uWarm, smoothstep(0.18, 0.68, granules));
-      surf = mix(surf, mix(uWarm, uHot, 0.68), clamp(smoothstep(0.62, 0.95, granules) * limb + ridge * 0.28 * limb, 0.0, 0.88));
-      surf = surf * (0.44 + 0.84 * limb) + mix(uWarm, uHot, 0.48) * chromoRim;
+      vec3 surf = mix(uOuter * 0.40, uWarm, smoothstep(0.18, 0.68, granules));
+      surf = mix(surf, mix(uWarm, uHot, 0.66), clamp(smoothstep(0.62, 0.95, granules) * limb + ridge * 0.26 * limb, 0.0, 0.86));
+      surf = surf * (0.36 + 0.92 * limb) + mix(uWarm, uHot, 0.42) * softChromo;
 
-      // Physical von Zeipel gravity darkening approaching L1 saddle + ionized chromospheric funnel at cusp
-      float gravDark = 1.0 - 0.30 * smoothstep(0.72, 1.28, loc.x);
+      // Physical von Zeipel gravity darkening approaching L1 + wispy ionized plasma funnel
+      float gravDark = 1.0 - 0.28 * smoothstep(0.68, 1.26, loc.x);
       surf *= gravDark;
-      float l1Funnel = smoothstep(0.88, 1.28, loc.x) * exp(-loc.y * loc.y * 5.2);
-      surf += mix(uWarm, uIon, 0.55) * l1Funnel * (0.34 + 0.46 * uActive);
+      float l1Funnel = smoothstep(0.80, 1.26, loc.x) * exp(-loc.y * loc.y * 4.4);
+      surf += mix(uWarm, uIon, 0.58) * l1Funnel * (0.28 + 0.42 * uActive) * (0.65 + 0.35 * atmoFine);
 
-      float edgeAA = smoothstep(1.01, 0.955, r1Norm);
-      col = mix(col, surf, edgeAA);
+      // Soft giant-star atmospheric fade around perimeter, dissolving widely into pulled gas at the L1 tip
+      float outerCut = mix(1.05, 1.18, l1Nozzle);
+      float innerCore = mix(0.86, 0.56, l1Nozzle);
+      float wispBreak = mix(1.0, 0.62 + 0.52 * smoothstep(0.24, 0.84, granules * 0.55 + atmoFine * 0.55), l1Nozzle * smoothstep(0.62, 1.08, rEff));
+      float edgeAlpha = pow(smoothstep(outerCut, innerCore, rEff), mix(1.18, 1.65, l1Nozzle)) * clamp(wispBreak, 0.0, 1.0);
+      col = mix(col, surf, edgeAlpha);
     }
   }
 
@@ -493,8 +506,8 @@ void main() {
     prevPt = curPt;
   }
 
-  // Flared L1 funnel (0.125) -> focused supersonic jet (0.048) -> fanning shock merge (0.086)
-  float widthStart = mix(0.125, 0.048, smoothstep(0.0, 0.40, bestS));
+  // Flared L1 funnel (0.155) -> focused supersonic jet (0.048) -> fanning shock merge (0.086)
+  float widthStart = mix(0.155, 0.048, smoothstep(0.0, 0.42, bestS));
   float streamWidth = mix(widthStart, 0.086, smoothstep(0.56, 1.0, bestS));
   float distRough = sqrt(bestD2);
 
@@ -508,9 +521,9 @@ void main() {
 
     float streamVis = mix(0.32, 1.0, uActive) * (0.92 + 0.08 * clamp(uRate, 0.25, 1.8));
     float alongProj = dot(p - curvePt, tang);
-    float startCap = bestS <= 0.001 ? smoothstep(-0.032, 0.010, alongProj) : 1.0;
+    float startCap = bestS <= 0.001 ? smoothstep(-0.040, 0.012, alongProj) : 1.0;
     float endCap = bestS >= 0.999 ? smoothstep(0.032, -0.010, alongProj) : 1.0;
-    float startFade = smoothstep(0.04, 0.16, bestS) * startCap;
+    float startFade = smoothstep(0.0, 0.14, bestS) * startCap;
     float finishFade = smoothstep(1.0, 0.72, bestS) * endCap;
     float radialGuard = smoothstep(3.75, 2.35, abs(vNorm));
     float envFade = startFade * finishFade * radialGuard;

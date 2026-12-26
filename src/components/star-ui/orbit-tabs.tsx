@@ -107,7 +107,7 @@ export function OrbitTabs({
     <div
       data-orientation={orientation}
       className={cn(
-        "flex gap-4",
+        "flex gap-[calc(1rem*var(--star-density-scale))]",
         isVertical ? "flex-col sm:flex-row sm:items-start" : "flex-col",
         className,
       )}
@@ -129,7 +129,7 @@ export function OrbitTabs({
                 ? "relative inline-flex w-full min-w-[140px] flex-col items-stretch gap-1 border-r border-[var(--star-hairline)] pr-0 forced-colors:border-[CanvasText]"
                 : "relative inline-flex w-full min-w-[140px] flex-col items-stretch gap-0.5 rounded-[var(--star-radius)] border border-[var(--star-hairline)] p-1 forced-colors:border-[CanvasText]"
               : variant === "underline"
-                ? "relative inline-flex w-fit items-center gap-6 overflow-hidden"
+                ? "relative inline-flex w-fit items-center gap-[calc(1.5rem*var(--star-density-scale))] overflow-hidden"
                 : "relative inline-flex w-fit items-center gap-0.5 overflow-hidden rounded-full border border-[var(--star-hairline)] p-0.5 forced-colors:border-[CanvasText]",
             listClassName,
           )}
@@ -185,13 +185,13 @@ export function OrbitTabs({
                   "relative inline-flex cursor-pointer items-center gap-1.5 text-[13px] font-medium whitespace-nowrap outline-none",
                   isVertical
                     ? variant === "underline"
-                      ? "flex-1 justify-start px-3 py-2 text-left"
-                      : "flex-1 justify-start rounded-[var(--star-radius-control)] px-3 py-1.5 text-left"
+                      ? "flex-1 justify-start px-[calc(0.75rem*var(--star-density-scale))] py-[calc(0.5rem*var(--star-density-scale))] text-left"
+                      : "flex-1 justify-start rounded-[var(--star-radius-control)] px-[calc(0.75rem*var(--star-density-scale))] py-[calc(0.375rem*var(--star-density-scale))] text-left"
                     : variant === "underline"
-                      ? "pt-1 pb-3"
+                      ? "pt-[calc(0.25rem*var(--star-density-scale))] pb-[calc(0.75rem*var(--star-density-scale))]"
                       : hasClose
-                        ? "rounded-full py-1.5 pr-1 pl-3.5"
-                        : "rounded-full px-3.5 py-1.5",
+                        ? "rounded-full py-[calc(0.375rem*var(--star-density-scale))] pr-1 pl-[calc(0.875rem*var(--star-density-scale))]"
+                        : "rounded-full px-[calc(0.875rem*var(--star-density-scale))] py-[calc(0.375rem*var(--star-density-scale))]",
                   !isReduced && "transition-colors duration-200 ease-[var(--star-ease)]",
                   isActive
                     ? "text-[var(--star-text)]"
@@ -239,7 +239,7 @@ export function OrbitTabs({
                     "hover:bg-[color-mix(in_oklab,var(--star-text)_12%,transparent)] hover:text-[var(--star-text)]",
                     "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--star-accent)]",
                     isDisabled && "cursor-not-allowed opacity-45",
-                    variant === "underline" && !isVertical && "mb-2",
+                    variant === "underline" && !isVertical && "mb-[calc(0.5rem*var(--star-density-scale))]",
                   )}
                 >
                   <X className="h-3 w-3" aria-hidden="true" />

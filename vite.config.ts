@@ -49,6 +49,17 @@ export default defineConfig({
           ) {
             return "star-ui-shaders";
           }
+          if (
+            id.includes("/src/components/star-ui/star-node-card") ||
+            id.includes("/src/components/star-ui/star-node-canvas") ||
+            id.includes("/src/components/star-ui/star-node-presets") ||
+            id.includes("/src/components/star-ui/star-node-cosmos")
+          ) {
+            return "star-node-core";
+          }
+          if (id.includes("/src/showcase/registry-p11-nodes")) {
+            return "showcase-p11-nodes";
+          }
           if (id.includes("/src/showcase/registry-p9")) {
             return "showcase-p9";
           }

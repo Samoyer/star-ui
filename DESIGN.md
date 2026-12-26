@@ -76,7 +76,19 @@ Star UI 是一套面向 **React 19 + Tailwind CSS v4** 的**深空天文台精�
 | 多普勒红移底色 | `--star-doppler-red-bg` | `color-mix(in oklab, #fb7185 14%, transparent)` | 红移弱背景 |
 | 多普勒红移强调 | `--star-doppler-red-strong` | `color-mix(in oklab, #fb7185 30%, transparent)` | 红移强高亮 |
 
-### 2.3 混色规则与 WCAG 对比度底线
+### 2.3 图像工作流节点状态 Token 与克制材质（`--star-node-*`）
+
+图像工作流节点套件（Image Node Suite）遵循暗夜观测仪器的极简克制美学：静谧黑曜半透底板、1px 语义细线、单行标题、边缘空心环端口与 2px 精密滑块，全部颜色通过 `var()` 与 `color-mix(in oklab, ...)` 派生（定义于 [`src/styles/star-tokens.css`](src/styles/star-tokens.css#L150-L153)）：
+
+| 类别 | Token / 模式 | 定义值 / 表现 | 用途 |
+| --- | --- | --- | --- |
+| 节点状态 | `--star-node-selected-ring` | `0 0 0 1px color-mix(in oklab, var(--star-warning) 75%, var(--star-spark) 25%), 0 10px 28px -16px rgba(0, 0, 0, 0.85)` | 选中态星金细边框与克制投影 |
+| 节点状态 | `--star-node-running-border` | `color-mix(in oklab, var(--star-success) 52%, var(--star-border-strong))` | 运行中节点细边框提示 |
+| 节点状态 | `--star-node-running-glow` | `0 10px 28px -16px rgba(0, 0, 0, 0.85)` | 克制深度投影（无炫光噪点） |
+| 风格 1 | `observatory`（默认黑曜玻璃） | 静谧深空半透底板 + 1px 语义细框 + 单行标题 + 2px 精密滑块与细进度条 | 默认生产态，高信息密度且不喧宾夺主 |
+| 风格 2 | `constellation`（极简星图线框） | 更轻透的线框卡片底色，适合纯拓扑审阅 | 轻量化视图备选 |
+
+### 2.4 混色规则与 WCAG 对比度底线
 
 - **唯一允许的混色函数**：全仓库 CSS 只能使用 `color-mix(in oklab, ...)`，**严禁使用 `color-mix(in oklch, ...)`**（避免极端色相插值偏移与跨浏览器色域不一致）。
 - **WCAG AA 对比度底线**：
@@ -195,21 +207,22 @@ innerRadius = max(0px, outerRadius - padding)
 | `--star-ease-exit` | `cubic-bezier(0.4, 0, 1, 1)` | 元素退场（干脆利落离开视口） |
 | `--star-ease-orbital` | `cubic-bezier(0.34, 1.45, 0.64, 1)` | 弹性微过冲（仅用于徽标弹出与星轨卡扣） |
 
-### 4.5 组件速查目录（8 大分类 · 121 既有模块 + P9 布局套件）
+### 4.5 组件速查目录（8 大分类 · 129 模块 · 含 P9 布局套件与 P11 星图暗房图像工作流套件）
 
-[`src/components/star-ui/index.ts`](src/components/star-ui/index.ts) 导出 121 个既有组件模块（Showcase 注册表 120 项 + `StarProvider`），另含浮层定位工具 `@/lib/orbital-floating` 与 P9 新增布局套件：
+[`src/components/star-ui/index.ts`](src/components/star-ui/index.ts) 导出 129 个组件模块（Showcase 注册表 126 项 + `StarProvider` + `star-node-presets` + `star-node-cosmos`），另含浮层定位工具 `@/lib/orbital-floating` 与响应式断点工具 `@/lib/star-breakpoints`：
 
 | 分类（`ComponentCategory`） | 数量 | 模块列表 |
 | --- | --- | --- |
 | **环境星场 `ambient`** | 7 | `Starfield`, `MeteorShower`, `DeepSpaceShader`, `AuroraCurtain`, `NebulaBackdrop`, `StarCursor`, `SpacetimeGrid` |
-| **基础交互 `core`** | 14 (+1) | `StarProvider`（根配置器）, `ParallaxAccordion`, `StarButtonGroup`, `DeepScrollArea`, `StarToolbar`, `OrbitalSplitter`, `CelestialFrame`, `StarLocaleProvider`, `PulsarStatus`, `StarButton`, `StarCard`, `StarBadge`, `OrbitTabs`, `SpectralBar`, `CometScrollTrack` |
+| **基础交互 `core`** | 17 (+1) | `StarProvider`（根配置器）, `ParallaxAccordion`, `StarButtonGroup`, `DeepScrollArea`, `StarToolbar`, `OrbitalSplitter`, `CelestialFrame`, `StarLocaleProvider`, `PulsarStatus`, `StarButton`, `StarCard`, `StarBadge`, `OrbitTabs`, `SpectralBar`, `CometScrollTrack`, `StarLayoutPrimitives`, `StarGrid`, `StarNodeCard` |
 | **表单控件 `forms`** | 21 | `StarFormField`, `ConstellationCheckbox`, `OrbitalRadioGroup`, `StarTextarea`, `OrbitSelect`, `PhaseSegmented`, `LaunchCodeInput`, `StarfieldCombobox`, `VernierNumberInput`, `EphemerisPicker`, `MagnitudeRating`, `SiderealTimePicker`, `SpectrumColorPicker`, `ConstellationTagsInput`, `InlineStarEdit`, `SectorTreeSelect`, `QuadrantCascader`, `OrbitalMention`, `StarInput`, `EclipseSwitch`, `LunarSlider` |
 | **浮层反馈 `overlays`** | 17 | `CoronaPopover`, `StarMenu`, `AirlockDrawer`, `BeaconAlert`, `NebulaSkeleton`, `DeepVoidEmpty`, `RichStarPreview`, `ConstellationTour`, `StarContextMenu`, `AscendBeacon`, `SelectionDock`, `DeepSpaceInbox`, `MissionResult`, `WarpDialog`, `SupernovaToast`, `StarCommand`, `StarTooltip` |
-| **数据导航 `data`** | 21 | `CatalogTable`, `OrbitPagination`, `ConstellationBreadcrumb`, `BridgeSidebar`, `StarmapTimeline`, `EphemerisSpecs`, `SectorFileTree`, `StarChartCode`, `StarMapToc`, `OrbitalCarousel`, `TelescopeImage`, `StarAlmanacCalendar`, `SpectrumDiffViewer`, `FleetAssigner`, `OrbitalSortable`, `MissionKanban`, `StarCharts`, `PulsarUptimeStrip`, `CoreLoadMatrix`, `GpuReactorGauge`, `ComputeTelemetryBar` |
+| **数据导航 `data`** | 23 | `CatalogTable`, `OrbitPagination`, `ConstellationBreadcrumb`, `BridgeSidebar`, `StarmapTimeline`, `EphemerisSpecs`, `SectorFileTree`, `StarChartCode`, `StarMapToc`, `OrbitalCarousel`, `TelescopeImage`, `StarAlmanacCalendar`, `SpectrumDiffViewer`, `FleetAssigner`, `OrbitalSortable`, `MissionKanban`, `StarCharts`, `StarHistogram`, `PulsarUptimeStrip`, `CoreLoadMatrix`, `GpuReactorGauge`, `ComputeTelemetryBar`, `ObservatoryScaffold` |
 | **AI 星核 `ai`** | 6 | `MissionPromptBox`, `ThoughtNebula`, `StreamingTransmitter`, `PulsarWaveform`, `ProbeExecutionLog`, `SolarOrb` |
 | **动效排版 `motion`** | 19 | `TelemetryCipher`, `NebulaHeadline`, `OdometerEpoch`, `DopplerWordCycle`, `GyroCard`, `OrbitalMarquee`, `EclipseCompare`, `LaserTransitBeam`, `GravityMagnet`, `SplitFlapBoard`, `CelestialLensCard`, `HorizonExpandCard`, `OrbitCardDeck`, `StellarScrollStage`, `ProgressiveNebulaMask`, `TransmissionDeck`, `HyperspaceChecklist`, `SpectralFocusText`, `ScrubToReveal` |
-| **星空招牌 `signature`** | 15 | `GeodesicMap`, `BlackHoleDropzone`, `HyperspaceWarp`, `AstrolabeDial`, `PulsarChart`, `ConstellationStepper`, `OrbitLoader`, `CelestialDock`, `TelemetryCard`, `StarDivider`, `SaturnRingGauge`, `BinaryTransfer`, `CelestialGlobe`, `OrrerySchedule`, `EclipseCorona` |
+| **星空招牌 `signature`** | 16 | `GeodesicMap`, `BlackHoleDropzone`, `HyperspaceWarp`, `AstrolabeDial`, `PulsarChart`, `ConstellationStepper`, `OrbitLoader`, `CelestialDock`, `TelemetryCard`, `StarDivider`, `SaturnRingGauge`, `BinaryTransfer`, `CelestialGlobe`, `OrrerySchedule`, `EclipseCorona`, `StarNodeCanvas` |
 | **P9 布局套件（Layout Suite）** | 4 文件 | `src/lib/star-breakpoints.ts`（断点与容器 Hook）、`StarBox` / `StarStack` / `StarInline` / `StarContainer`（原子布局原语）、`StarGrid` / `StarRow` / `StarCol`（24 列栅格与 Subgrid）、`ObservatoryScaffold`（M3 经典工作台脚手架） |
+| **P11 星图暗房图像工作流套件（Star-Chart Darkroom Suite）** | 4 模块 | [`star-node-card.tsx`](src/components/star-ui/star-node-card.tsx)（独立深空色板 `StarNodeCard`、四芒星标记 `StarGlyph`、星插座 `StarNodePort` 与发光星核参数行）、[`star-node-presets.tsx`](src/components/star-ui/star-node-presets.tsx)（5 类图像工作流节点：`StarImageSourceNode` 序列载入 / `StarImageProcessNode` 图像处理 / `StarImageSequenceNode` 18 星帧轨与巡轨彗星批处理容器 / `StarImagePreviewNode` 矩形图片预览网格 / `StarImageBatchOutputNode` 批处理归档预演）、[`star-node-canvas.tsx`](src/components/star-ui/star-node-canvas.tsx)（银河与视差星场 `StarNodeCanvas`、DOM 端口锚定星座连线 `StarNodeEdgeLayer`、严格贴合弯折轨迹的分段光尾 `StarCometTrail` 与曲率跃迁星轨）、[`star-node-cosmos.tsx`](src/components/star-ui/star-node-cosmos.tsx)（`StarCosmicBlackHole` 事件视界与爱因斯坦引力透镜环、`StarSupernova` 超新星激波爆发、`StarSpacetimeRipple` 引力波涟漪、`StarMeteorLayer` 流星、`StarStarshipLayer` 巡航星舰、`StarThreeBodyGlyph` 三日凌空 8 字周期轨道、`StarDarkForestCountdown` 宇宙倒计时） |
 
 ---
 

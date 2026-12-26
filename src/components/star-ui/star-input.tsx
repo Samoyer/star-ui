@@ -24,15 +24,15 @@ export interface StarInputProps
 }
 
 const SIZE_HEIGHT_CLASSES: Record<StarInputSize, string> = {
-  sm: "h-9 text-[13px]",
-  md: "h-11 text-sm",
-  lg: "h-12 text-[15px]",
+  sm: "h-[var(--star-control-h-sm)] text-[13px]",
+  md: "h-[var(--star-control-h-md)] text-sm",
+  lg: "h-[var(--star-control-h-lg)] text-[15px]",
 };
 
 const ADDON_SIZE_CLASSES: Record<StarInputSize, string> = {
-  sm: "h-9 px-2.5 text-[12px]",
-  md: "h-11 px-3 text-[13px]",
-  lg: "h-12 px-3.5 text-sm",
+  sm: "h-[var(--star-control-h-sm)] px-[calc(0.625rem*var(--star-density-scale))] text-[12px]",
+  md: "h-[var(--star-control-h-md)] px-[calc(0.75rem*var(--star-density-scale))] text-[13px]",
+  lg: "h-[var(--star-control-h-lg)] px-[calc(0.875rem*var(--star-density-scale))] text-sm",
 };
 
 export function StarInput({
@@ -142,7 +142,7 @@ export function StarInput({
         <span
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute left-3.5 text-[var(--star-text-muted)] group-focus-within:text-[var(--star-accent)]",
+            "pointer-events-none absolute left-3.5 z-20 text-[var(--star-text-muted)] group-focus-within:text-[var(--star-accent)]",
             !isReduced && "transition-colors duration-200",
           )}
         >
@@ -162,7 +162,7 @@ export function StarInput({
         aria-invalid={isInvalid}
         aria-describedby={mergedDescribedBy || undefined}
         className={cn(
-          "w-full border bg-[var(--star-surface)] px-3.5 text-[var(--star-text)] backdrop-blur-md",
+          "w-full border bg-[var(--star-surface)] text-[var(--star-text)] backdrop-blur-md",
           SIZE_HEIGHT_CLASSES[size],
           hasPrefix && hasSuffix
             ? "rounded-none"
@@ -179,7 +179,7 @@ export function StarInput({
             ? "border-[color-mix(in_oklab,var(--star-danger)_78%,transparent)] focus:border-[var(--star-danger)] focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--star-danger)_22%,transparent)]"
             : "border-[var(--star-border)] hover:border-[var(--star-border-strong)] focus:border-[var(--star-accent)] focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--star-accent)_22%,transparent),0_0_24px_-10px_var(--star-accent)]",
           "forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:text-[CanvasText] forced-colors:focus:outline-2 forced-colors:focus:outline-[Highlight]",
-          leftIcon ? "pl-10" : "",
+          leftIcon ? "pl-10" : "pl-[calc(0.875rem*var(--star-density-scale))]",
           rightPaddingClass,
           className,
         )}
@@ -230,7 +230,7 @@ export function StarInput({
         <span
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute right-3 scale-75 text-[var(--star-accent)] opacity-0 group-focus-within:scale-100 group-focus-within:opacity-100 forced-colors:hidden",
+            "pointer-events-none absolute right-3 z-20 scale-75 text-[var(--star-accent)] opacity-0 group-focus-within:scale-100 group-focus-within:opacity-100 forced-colors:hidden",
             !isReduced && "transition-[opacity,transform] duration-200",
           )}
         >

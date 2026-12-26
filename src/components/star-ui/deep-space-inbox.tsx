@@ -11,13 +11,13 @@ import {
   MailOpen,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { AirlockDrawer } from "./airlock-drawer";
+import { AirlockDrawer, type AirlockDrawerReveal } from "./airlock-drawer";
 import { CoronaPopover } from "./corona-popover";
 import { DeepScrollArea } from "./deep-scroll-area";
 import { DeepVoidEmpty } from "./deep-void-empty";
 import { StarBadge, StarCountBadge } from "./star-badge";
 import { StarButton } from "./star-button";
-import { useStarMotion } from "./star-provider";
+import { useStarMotion, useStarSurface, type StarSurfaceStyle } from "./star-provider";
 
 export type DeepSpaceNotificationSeverity = "info" | "success" | "warning" | "danger";
 export type DeepSpaceInboxFilter = "all" | "unread" | "alerts";
@@ -54,8 +54,13 @@ export interface DeepSpaceInboxProps {
   side?: "top" | "bottom" | "left" | "right";
   align?: "start" | "center" | "end";
   drawerSize?: "sm" | "md" | "lg";
+  /** Starry emergence mode when `mode="drawer"` ("rift" | "photon" | "eclipse" | "hologram"). */
+  drawerReveal?: AirlockDrawerReveal;
+  /** Floating star-cabin drawer geometry when `mode="drawer"` (default true). */
+  drawerFloating?: boolean;
   emptyTitle?: string;
   telemetryStamp?: string | boolean;
+  surface?: StarSurfaceStyle;
   className?: string;
 }
 
@@ -119,10 +124,15 @@ export function DeepSpaceInbox({
   side = "bottom",
   align = "end",
   drawerSize = "md",
+  drawerReveal = "rift",
+  drawerFloating = true,
   emptyTitle,
   telemetryStamp = true,
+  surface,
   className,
 }: DeepSpaceInboxProps) {
+  const { surface: globalSurface } = useStarSurface();
+  const effectiveSurface = surface ?? globalSurface;
   const resolvedTelemetryStamp =
     telemetryStamp === true
       ? "DSN · SNR 99.4%"
@@ -132,6 +142,7 @@ export function DeepSpaceInbox({
   const { isReduced } = useStarMotion();
   const baseId = useId();
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const drawerTriggerWrapRef = useRef<HTMLSpanElement | null>(null);
 
   const [internalNotifications, setInternalNotifications] = useState<DeepSpaceNotification[]>(
     defaultNotifications,
@@ -304,7 +315,13 @@ export function DeepSpaceInbox({
       : resolvedTrigger;
 
   const panelContent = (
-    <div className="flex min-w-0 flex-col gap-3">
+    <div
+      data-surface={surface}
+      className={cn(
+        "star-surface-panel flex min-w-0 flex-col gap-3 rounded-[var(--star-radius)] p-3.5",
+        "forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]",
+      )}
+    >
       {/* Header (popover shows title + mark all read; drawer already has title) */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         {mode === "popover" ? (
@@ -447,8 +464,8 @@ export function DeepSpaceInbox({
                       "group relative rounded-[calc(var(--star-radius)-2px)] border p-3",
                       !isReduced && "transition-[border-color,background-color] duration-150",
                       isUnread
-                        ? "border-[color-mix(in_oklab,var(--star-accent)_32%,var(--star-border))] bg-[color-mix(in_oklab,var(--star-accent)_7%,var(--star-surface))]"
-                        : "border-[var(--star-hairline)] bg-[var(--star-surface)] opacity-85 hover:opacity-100",
+                        ? "border-[color-mix(in_oklab,var(--star-accent)_32%,var(--star-border))] bg-[color-mix(in_oklab,var(--star-accent)_7%,var(--star-card-inset-bg))]"
+                        : "border-[var(--star-card-inset-border)] bg-[var(--star-card-inset-bg)] opacity-85 hover:opacity-100",
                     )}
                   >
                     <div className="flex items-start gap-2.5">
@@ -602,20 +619,27 @@ export function DeepSpaceInbox({
             side={side}
             align={align}
             ariaLabel={title}
-            contentClassName="w-[min(390px,calc(100vw-1.5rem))] p-3.5"
+            contentClassName={cn(
+              "w-[min(390px,calc(100vw-1.5rem))] border-0 p-0 shadow-none",
+              effectiveSurface === "void"
+                ? "bg-[color-mix(in_oklab,var(--star-bg)_84%,transparent)] shadow-[0_20px_54px_-18px_rgba(0,0,0,0.82)] backdrop-blur-md"
+                : "bg-transparent backdrop-blur-none",
+            )}
           >
             {panelContent}
           </CoronaPopover>
         </StarCountBadge>
       ) : (
         <>
-          <StarCountBadge
-            count={counts.unread}
-            max={maxCount}
-            tone={counts.unreadAlerts > 0 ? "rose" : "accent"}
-          >
-            {drawerTrigger}
-          </StarCountBadge>
+          <span ref={drawerTriggerWrapRef} className="inline-flex">
+            <StarCountBadge
+              count={counts.unread}
+              max={maxCount}
+              tone={counts.unreadAlerts > 0 ? "rose" : "accent"}
+            >
+              {drawerTrigger}
+            </StarCountBadge>
+          </span>
           <AirlockDrawer
             open={isOpen}
             onOpenChange={setOpen}
@@ -623,6 +647,10 @@ export function DeepSpaceInbox({
             description={counts.unread > 0 ? `当前有 ${counts.unread} 条未读深空消息` : "所有通知均已阅览"}
             side="right"
             size={drawerSize}
+            reveal={drawerReveal}
+            floating={drawerFloating}
+            triggerRef={drawerTriggerWrapRef}
+            surface={surface}
           >
             {panelContent}
           </AirlockDrawer>

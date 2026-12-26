@@ -1,7 +1,7 @@
 import React from "react";
 import { cn } from "@/lib/cn";
 import { StarCopyButton } from "./star-button-group";
-import { useStarMotion } from "./star-provider";
+import { useStarMotion, type StarSurfaceStyle } from "./star-provider";
 
 export interface EphemerisSpecItem {
   key?: string;
@@ -20,6 +20,7 @@ export interface EphemerisSpecsProps {
   columns?: 1 | 2 | 3;
   layout?: "horizontal" | "vertical";
   bordered?: boolean;
+  surface?: StarSurfaceStyle;
   className?: string;
 }
 
@@ -49,6 +50,7 @@ export function EphemerisSpecs({
   columns = 2,
   layout = "vertical",
   bordered = true,
+  surface,
   className,
 }: EphemerisSpecsProps) {
   const { isReduced } = useStarMotion();
@@ -56,10 +58,11 @@ export function EphemerisSpecs({
 
   return (
     <div
+      data-surface={surface}
       className={cn(
         "relative w-full",
         bordered &&
-          "overflow-hidden rounded-[var(--star-radius)] border border-[var(--star-hairline)] bg-[color-mix(in_oklab,var(--star-plate)_92%,var(--star-bg))] forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]",
+          "star-surface-panel overflow-hidden rounded-[var(--star-radius)] forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]",
         className,
       )}
     >
@@ -90,38 +93,37 @@ export function EphemerisSpecs({
         </div>
       ) : null}
 
-      <dl
-        className={cn(
-          "m-0 grid p-0",
-          COLUMN_CLASSES[columns],
-          bordered
-            ? "gap-px bg-[var(--star-hairline)] forced-colors:bg-[CanvasText]"
-            : "gap-x-6 gap-y-4",
-        )}
-      >
-        {items.map((item, idx) => {
-          const itemKey =
-            item.key ?? (typeof item.label === "string" ? `${item.label}-${idx}` : `spec-${idx}`);
-          const span = item.span ? Math.min(item.span, columns) as 1 | 2 | 3 : 1;
-          const copyText = item.copyable ? resolveCopyText(item) : "";
-          const canCopy = Boolean(item.copyable && copyText.length > 0);
-          const labelAria =
-            typeof item.label === "string" ? `复制${item.label}` : "复制数值";
+      <div className={bordered ? "overflow-hidden" : undefined}>
+        <dl
+          className={cn(
+            "m-0 grid p-0",
+            COLUMN_CLASSES[columns],
+            bordered ? "-mt-px -ml-px" : "gap-x-6 gap-y-4",
+          )}
+        >
+          {items.map((item, idx) => {
+            const itemKey =
+              item.key ?? (typeof item.label === "string" ? `${item.label}-${idx}` : `spec-${idx}`);
+            const span = item.span ? (Math.min(item.span, columns) as 1 | 2 | 3) : 1;
+            const copyText = item.copyable ? resolveCopyText(item) : "";
+            const canCopy = Boolean(item.copyable && copyText.length > 0);
+            const labelAria =
+              typeof item.label === "string" ? `复制${item.label}` : "复制数值";
 
-          return (
-            <div
-              key={itemKey}
-              className={cn(
-                "group/spec relative min-w-0 hover:bg-[color-mix(in_oklab,var(--star-accent)_5%,var(--star-plate)_92%)]",
-                !isReduced && "transition-[opacity,background-color] duration-150",
-                SPAN_CLASSES[span],
-                bordered &&
-                  "bg-[color-mix(in_oklab,var(--star-plate)_92%,var(--star-bg))] px-[var(--star-cell-px,14px)] py-[var(--star-cell-py,10px)] forced-colors:bg-[Canvas]",
-                isHorizontal
-                  ? "flex items-center justify-between gap-3"
-                  : "flex flex-col gap-1",
-              )}
-            >
+            return (
+              <div
+                key={itemKey}
+                className={cn(
+                  "group/spec relative min-w-0 hover:bg-[color-mix(in_oklab,var(--star-accent)_6%,transparent)]",
+                  !isReduced && "transition-[opacity,background-color] duration-150",
+                  SPAN_CLASSES[span],
+                  bordered &&
+                    "border-t border-l border-[var(--star-hairline)] bg-transparent px-[var(--star-cell-px,14px)] py-[var(--star-cell-py,10px)] forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]",
+                  isHorizontal
+                    ? "flex items-center justify-between gap-3"
+                    : "flex flex-col gap-1",
+                )}
+              >
               <span
                 aria-hidden="true"
                 className={cn(
@@ -169,10 +171,11 @@ export function EphemerisSpecs({
                   />
                 ) : null}
               </dd>
-            </div>
-          );
-        })}
-      </dl>
+              </div>
+            );
+          })}
+        </dl>
+      </div>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState
 import { AlertCircle } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useStarField } from "./star-form-field";
+import { useStarDensity } from "./star-provider";
 
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -42,6 +43,7 @@ export function StarTextarea({
 }: StarTextareaProps) {
   const autoId = useId();
   const field = useStarField();
+  const { density } = useStarDensity();
   const innerRef = useRef<HTMLTextAreaElement | null>(null);
   const [uncontrolledLength, setUncontrolledLength] = useState<number>(() =>
     typeof defaultValue === "string"
@@ -111,7 +113,7 @@ export function StarTextarea({
       innerRef.current.style.height = "";
       setOverflowing(false);
     }
-  }, [autoResize, value, syncHeight]);
+  }, [autoResize, value, density, syncHeight]);
 
   const setTextareaRef = (node: HTMLTextAreaElement | null) => {
     innerRef.current = node;
@@ -157,7 +159,7 @@ export function StarTextarea({
           aria-describedby={mergedDescribedBy || undefined}
           onChange={handleChange}
           className={cn(
-            "w-full rounded-[var(--star-radius-control)] border bg-[var(--star-surface)] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--star-text)] backdrop-blur-md",
+            "w-full rounded-[var(--star-radius-control)] border bg-[var(--star-surface)] px-[calc(0.875rem*var(--star-density-scale))] py-[calc(0.625rem*var(--star-density-scale))] text-sm leading-relaxed text-[var(--star-text)] backdrop-blur-md",
             "placeholder:text-[color-mix(in_oklab,var(--star-text-muted)_75%,transparent)]",
             "transition-[border-color,box-shadow,background-color] duration-200 ease-[var(--star-ease)]",
             "focus:outline-none focus:bg-[var(--star-surface-elevated)] disabled:cursor-not-allowed disabled:opacity-55",

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { useStarMotion } from "./star-provider";
+import { useStarMotion, type StarSurfaceStyle } from "./star-provider";
 
 export type BeaconAlertTone = "info" | "success" | "warning" | "danger";
 export type BeaconAlertVariant = "subtle" | "bordered" | "banner";
@@ -17,6 +17,7 @@ export interface BeaconAlertProps {
   dismissible?: boolean;
   onDismiss?: () => void;
   role?: "alert" | "status";
+  surface?: StarSurfaceStyle;
   className?: string;
 }
 
@@ -61,6 +62,7 @@ export function BeaconAlert({
   dismissible = false,
   onDismiss,
   role,
+  surface,
   className,
 }: BeaconAlertProps) {
   const { isReduced } = useStarMotion();
@@ -97,35 +99,54 @@ export function BeaconAlert({
     "--beacon-tone": meta.colorVar,
   } as React.CSSProperties;
 
+  const washBackground =
+    variant === "banner"
+      ? "linear-gradient(90deg, color-mix(in oklab, var(--beacon-tone) 15%, transparent) 0%, color-mix(in oklab, var(--beacon-tone) 5%, transparent) 48%, transparent 100%)"
+      : variant === "bordered"
+        ? "linear-gradient(90deg, color-mix(in oklab, var(--beacon-tone) 13%, transparent) 0%, color-mix(in oklab, var(--beacon-tone) 4%, transparent) 42%, transparent 100%)"
+        : "linear-gradient(90deg, color-mix(in oklab, var(--beacon-tone) 11%, transparent) 0%, color-mix(in oklab, var(--beacon-tone) 3%, transparent) 38%, transparent 100%)";
+
   return (
     <div
       role={resolvedRole}
       data-tone={tone}
       data-variant={variant}
+      data-surface={surface}
       style={style}
       className={cn(
-        "relative flex w-full items-start gap-3 overflow-hidden px-4 py-3 text-[var(--star-text)]",
-        "before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-[2px] before:bg-[var(--beacon-tone)]",
-        variant === "subtle" &&
-          "rounded-[var(--star-radius)] border border-[color-mix(in_oklab,var(--beacon-tone)_20%,var(--star-hairline))] bg-[color-mix(in_oklab,var(--beacon-tone)_8%,var(--star-surface))]",
-        variant === "bordered" &&
-          "rounded-[var(--star-radius)] border border-[color-mix(in_oklab,var(--beacon-tone)_40%,var(--star-border-strong))] bg-[color-mix(in_oklab,var(--beacon-tone)_6%,var(--star-surface-elevated))] backdrop-blur-md",
-        variant === "banner" &&
-          "rounded-none border-x-0 border-y border-[color-mix(in_oklab,var(--beacon-tone)_28%,var(--star-hairline-strong))] bg-[color-mix(in_oklab,var(--beacon-tone)_10%,var(--star-bg-elevated))]",
-        "forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:text-[CanvasText] forced-colors:before:bg-[CanvasText]",
+        "star-surface-panel relative flex w-full items-start gap-3 overflow-hidden px-4 py-3 text-[var(--star-text)]",
+        variant === "banner"
+          ? "rounded-none border-x-0! border-[color-mix(in_oklab,var(--beacon-tone)_28%,var(--star-panel-border))]!"
+          : variant === "bordered"
+            ? "rounded-[var(--star-radius)] border-[color-mix(in_oklab,var(--beacon-tone)_38%,var(--star-panel-border))]!"
+            : "rounded-[var(--star-radius)]",
+        "forced-colors:border-[CanvasText]! forced-colors:bg-[Canvas] forced-colors:text-[CanvasText]",
         className,
       )}
     >
+      {/* Left radio waveguide rail (dedicated span so .star-surface-panel::before stays intact) */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 left-0 z-[2] w-[2px] bg-[var(--beacon-tone)] forced-colors:bg-[CanvasText]"
+      />
+
+      {/* Directional tone wash preserving status tint across void/glass/plate */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 forced-colors:hidden"
+        style={{ background: washBackground }}
+      />
+
       {/* Single calm arrival sweep along the radio waveguide rail */}
       {sweeping && !isReduced ? (
         <span
           aria-hidden="true"
-          className="star-waveguide-sweep pointer-events-none absolute top-0 left-0 h-1/2 w-[2px] bg-gradient-to-b from-transparent via-[var(--star-spark)] to-transparent shadow-[0_0_8px_var(--beacon-tone)] forced-colors:hidden"
+          className="star-waveguide-sweep pointer-events-none absolute top-0 left-0 z-[3] h-1/2 w-[2px] bg-gradient-to-b from-transparent via-[var(--star-spark)] to-transparent shadow-[0_0_8px_var(--beacon-tone)] forced-colors:hidden"
         />
       ) : null}
 
       {/* Tone icon with concentric SVG radio-wave arcs */}
-      <div className="relative mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center text-[var(--beacon-tone)]">
+      <div className="relative z-[1] mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center text-[var(--beacon-tone)]">
         <svg
           width="32"
           height="32"
@@ -159,7 +180,7 @@ export function BeaconAlert({
       </div>
 
       {/* Main content */}
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <div className="relative z-[1] flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2 text-sm font-medium leading-snug text-[var(--star-text)]">
           <span
             aria-hidden="true"
@@ -190,7 +211,7 @@ export function BeaconAlert({
           onClick={handleDismiss}
           aria-label="关闭提示"
           className={cn(
-            "mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[var(--star-radius-control)]",
+            "relative z-[1] mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[var(--star-radius-control)]",
             "text-[var(--star-text-muted)] transition-colors duration-150 ease-[var(--star-ease)]",
             "hover:bg-[var(--star-surface-elevated)] hover:text-[var(--star-text)]",
             "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--star-accent)]",

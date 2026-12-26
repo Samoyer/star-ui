@@ -735,14 +735,14 @@ export function SpectrumDiffViewer({
               aria-label={`新增 ${stats.added} 行，删除 ${stats.deleted} 行`}
             >
               {stats.added === 0 && stats.deleted === 0 ? (
-                <span className="rounded-md border border-[var(--star-hairline)] bg-[var(--star-surface-elevated)] px-1.5 py-0.5 text-[var(--star-text-muted)]">
+                <span className="rounded-[var(--star-radius-sm)] border border-[var(--star-hairline)] bg-[var(--star-surface-elevated)] px-1.5 py-0.5 text-[var(--star-text-muted)]">
                   无变更
                 </span>
               ) : (
                 <>
                   <span
                     className={cn(
-                      "rounded-md border px-1.5 py-0.5 forced-colors:border-[CanvasText] forced-colors:text-[CanvasText]",
+                      "rounded-[var(--star-radius-sm)] border px-1.5 py-0.5 forced-colors:border-[CanvasText] forced-colors:text-[CanvasText]",
                       isDoppler
                         ? "border-[color-mix(in_oklab,var(--star-doppler-blue)_38%,transparent)] bg-[var(--star-doppler-blue-bg)] text-[var(--star-doppler-blue)]"
                         : "border-[color-mix(in_oklab,var(--star-success)_35%,transparent)] bg-[var(--star-diff-add-bg)] text-[var(--star-success)]",
@@ -752,7 +752,7 @@ export function SpectrumDiffViewer({
                   </span>
                   <span
                     className={cn(
-                      "rounded-md border px-1.5 py-0.5 forced-colors:border-[CanvasText] forced-colors:text-[CanvasText]",
+                      "rounded-[var(--star-radius-sm)] border px-1.5 py-0.5 forced-colors:border-[CanvasText] forced-colors:text-[CanvasText]",
                       isDoppler
                         ? "border-[color-mix(in_oklab,var(--star-doppler-red)_38%,transparent)] bg-[var(--star-doppler-red-bg)] text-[var(--star-doppler-red)]"
                         : "border-[color-mix(in_oklab,var(--star-danger)_35%,transparent)] bg-[var(--star-diff-del-bg)] text-[var(--star-danger)]",

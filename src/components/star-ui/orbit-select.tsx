@@ -37,10 +37,10 @@ export interface OrbitSelectProps {
 }
 
 const TRIGGER_SIZE_CLASSES: Record<"xs" | "sm" | "md" | "lg", string> = {
-  xs: "h-7 px-2 text-[11.5px]",
-  sm: "h-9 px-3 text-[13px]",
-  md: "h-11 px-3.5 text-sm",
-  lg: "h-12 px-4 text-[15px]",
+  xs: "h-[calc(1.75rem*var(--star-density-scale))] pl-[calc(0.5rem*var(--star-density-scale))] text-[11.5px]",
+  sm: "h-[var(--star-control-h-sm)] pl-[calc(0.75rem*var(--star-density-scale))] text-[13px]",
+  md: "h-[var(--star-control-h-md)] pl-[calc(0.875rem*var(--star-density-scale))] text-sm",
+  lg: "h-[var(--star-control-h-lg)] pl-[calc(1rem*var(--star-density-scale))] text-[15px]",
 };
 
 interface GroupedOptions {
@@ -340,7 +340,10 @@ export function OrbitSelect({
           matchTriggerWidth={size !== "xs"}
           role="listbox"
           ariaLabel={resolvedAriaLabel}
-          contentClassName={cn("max-h-72 overflow-y-auto p-1.5", size === "xs" && "min-w-[136px]")}
+          contentClassName={cn(
+            "max-h-72 overflow-y-auto p-[calc(0.375rem*var(--star-density-scale))]",
+            size === "xs" && "min-w-[136px]",
+          )}
           trigger={
             <button
               ref={triggerRef}
@@ -425,7 +428,9 @@ export function OrbitSelect({
                     onClick={() => selectOptionAt(flatIndex)}
                     className={cn(
                       "relative flex items-center justify-between gap-2.5 rounded-[calc(var(--star-radius-control)-2px)] select-none",
-                      size === "xs" ? "px-2 py-1.5 text-[12.5px]" : "px-2.5 py-2 text-sm",
+                      size === "xs"
+                        ? "px-[calc(0.5rem*var(--star-density-scale))] py-[calc(0.375rem*var(--star-density-scale))] text-[12.5px]"
+                        : "px-[calc(0.625rem*var(--star-density-scale))] py-[calc(0.5rem*var(--star-density-scale))] text-sm",
                       "transition-colors duration-150",
                       option.disabled
                         ? "cursor-not-allowed opacity-45"
@@ -565,10 +570,10 @@ export interface OrbitNativeSelectProps
 }
 
 const NATIVE_SIZE_CLASSES: Record<"xs" | "sm" | "md" | "lg", string> = {
-  xs: "h-7 text-[11.5px] leading-7",
-  sm: "h-9 text-[13px] leading-9",
-  md: "h-11 text-sm leading-[2.75rem]",
-  lg: "h-12 text-[15px] leading-[3rem]",
+  xs: "h-[calc(1.75rem*var(--star-density-scale))] text-[11.5px] leading-[calc(1.75rem*var(--star-density-scale))]",
+  sm: "h-[var(--star-control-h-sm)] text-[13px] leading-[var(--star-control-h-sm)]",
+  md: "h-[var(--star-control-h-md)] text-sm leading-[var(--star-control-h-md)]",
+  lg: "h-[var(--star-control-h-lg)] text-[15px] leading-[var(--star-control-h-lg)]",
 };
 
 export function OrbitNativeSelect({

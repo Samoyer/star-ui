@@ -685,7 +685,7 @@ describe("P7 SystemResourceMonitor", () => {
       expect(inner.className).toContain("!bg-transparent");
     }
 
-    const innerBar = outer.querySelector('[data-surface="void"].rounded-xl');
+    const innerBar = outer.querySelector('[data-surface="void"]');
     expect(innerBar).toBeInTheDocument();
     expect(innerBar!.className).toContain("!border-0");
     expect(innerBar!.className).toContain("!bg-transparent");

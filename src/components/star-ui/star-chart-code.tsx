@@ -178,8 +178,12 @@ export interface StarChartCodeProps {
   showLineNumbers?: boolean;
   highlightLines?: number[];
   copyable?: boolean;
+  wrap?: boolean;
   maxHeight?: number | string;
   surface?: StarSurfaceStyle;
+  headerLeft?: React.ReactNode;
+  headerRight?: React.ReactNode;
+  bodyOverride?: React.ReactNode;
   className?: string;
 }
 
@@ -191,8 +195,12 @@ export function StarChartCode({
   showLineNumbers = true,
   highlightLines,
   copyable = true,
+  wrap = false,
   maxHeight = 380,
   surface,
+  headerLeft,
+  headerRight,
+  bodyOverride,
   className,
 }: StarChartCodeProps) {
   const isTerminal = variant === "terminal";
@@ -220,8 +228,9 @@ export function StarChartCode({
       )}
     >
       {/* Header bar */}
-      <div className="flex items-center justify-between gap-3 border-b border-[var(--star-hairline)] bg-[var(--star-surface)] px-3.5 py-2 forced-colors:border-[CanvasText]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--star-hairline)] bg-[var(--star-surface)] px-3.5 py-2 forced-colors:border-[CanvasText]">
         <div className="flex min-w-0 items-center gap-2.5">
+          {headerLeft}
           {isTerminal ? (
             <div className="flex items-center gap-1.5" aria-hidden="true">
               <span className="h-2.5 w-2.5 rounded-full bg-[color-mix(in_oklab,var(--star-danger)_72%,transparent)]" />
@@ -242,72 +251,96 @@ export function StarChartCode({
                   {fileName}
                 </span>
               ) : null}
-              <span className="font-star-mono shrink-0 rounded-[6px] border border-[var(--star-hairline)] bg-[color-mix(in_oklab,var(--star-text)_4%,transparent)] px-1.5 py-0.5 text-[10.5px] uppercase tracking-wider text-[var(--star-text-faint)]">
+              <span className="font-star-mono shrink-0 rounded-[var(--star-radius-xs)] border border-[var(--star-hairline)] bg-[color-mix(in_oklab,var(--star-text)_4%,transparent)] px-1.5 py-0.5 text-[10.5px] uppercase tracking-wider text-[var(--star-text-faint)]">
                 {language}
               </span>
             </div>
           )}
         </div>
 
-        {copyable ? (
-          <StarCopyButton
-            value={trimmedCode}
-            size="sm"
-            variant="celestial"
-            label="复制"
-            copiedLabel="已复制"
-            className="h-7 px-2 text-[12px]"
-          />
+        {headerRight || copyable ? (
+          <div className="flex shrink-0 items-center gap-2">
+            {headerRight}
+            {copyable ? (
+              <StarCopyButton
+                value={trimmedCode}
+                size="sm"
+                variant="celestial"
+                label="复制"
+                copiedLabel="已复制"
+                className="h-7 px-2 text-[12px]"
+              />
+            ) : null}
+          </div>
         ) : null}
       </div>
 
       {/* Code viewport */}
-      <pre
-        style={{ maxHeight: maxHeightValue }}
-        className="star-scroll-area font-star-mono m-0 overflow-auto bg-[color-mix(in_oklab,var(--star-bg)_68%,transparent)] py-3 text-[13px] leading-[1.65] forced-colors:bg-[Canvas]"
-      >
-        <code className="block min-w-max">
-          {lines.map((lineTokens, idx) => {
-            const lineNumber = idx + 1;
-            const isHighlighted = highlightedSet.has(lineNumber);
+      {bodyOverride != null ? (
+        <div
+          style={{ maxHeight: maxHeightValue }}
+          className="star-scroll-area font-star-mono overflow-auto bg-[color-mix(in_oklab,var(--star-bg)_68%,transparent)] px-4 py-3 text-[13px] leading-[1.65] forced-colors:bg-[Canvas]"
+        >
+          {bodyOverride}
+        </div>
+      ) : (
+        <pre
+          style={{ maxHeight: maxHeightValue }}
+          className={cn(
+            "star-scroll-area font-star-mono m-0 bg-[color-mix(in_oklab,var(--star-bg)_68%,transparent)] py-3 text-[13px] leading-[1.65] forced-colors:bg-[Canvas]",
+            wrap
+              ? "overflow-x-hidden overflow-y-auto whitespace-pre-wrap break-words"
+              : "overflow-auto",
+          )}
+        >
+          <code className={cn("block", wrap ? "w-full min-w-0" : "min-w-max")}>
+            {lines.map((lineTokens, idx) => {
+              const lineNumber = idx + 1;
+              const isHighlighted = highlightedSet.has(lineNumber);
 
-            return (
-              <div
-                key={lineNumber}
-                data-highlighted={isHighlighted ? "true" : undefined}
-                className={cn(
-                  "flex px-4",
-                  isHighlighted &&
-                    "bg-[color-mix(in_oklab,var(--star-accent)_12%,transparent)] shadow-[inset_2px_0_0_var(--star-accent)] forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]",
-                )}
-              >
-                {effectiveLineNumbers ? (
+              return (
+                <div
+                  key={lineNumber}
+                  data-highlighted={isHighlighted ? "true" : undefined}
+                  className={cn(
+                    "flex px-4",
+                    isHighlighted &&
+                      "bg-[color-mix(in_oklab,var(--star-accent)_12%,transparent)] shadow-[inset_2px_0_0_var(--star-accent)] forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]",
+                  )}
+                >
+                  {effectiveLineNumbers ? (
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "mr-4 inline-block w-7 shrink-0 text-right select-none",
+                        isHighlighted
+                          ? "text-[var(--star-accent)]"
+                          : "text-[var(--star-text-faint)]",
+                      )}
+                    >
+                      {lineNumber}
+                    </span>
+                  ) : null}
+
                   <span
-                    aria-hidden="true"
                     className={cn(
-                      "mr-4 inline-block w-7 shrink-0 text-right select-none",
-                      isHighlighted
-                        ? "text-[var(--star-accent)]"
-                        : "text-[var(--star-text-faint)]",
+                      "flex-1",
+                      wrap ? "min-w-0 whitespace-pre-wrap break-words" : "whitespace-pre",
                     )}
                   >
-                    {lineNumber}
+                    {lineTokens.length === 0 ? "\u00A0" : null}
+                    {lineTokens.map((tok, tokIdx) => (
+                      <span key={tokIdx} className={TOKEN_CLASSES[tok.type]}>
+                        {tok.value}
+                      </span>
+                    ))}
                   </span>
-                ) : null}
-
-                <span className="flex-1 whitespace-pre">
-                  {lineTokens.length === 0 ? "\u00A0" : null}
-                  {lineTokens.map((tok, tokIdx) => (
-                    <span key={tokIdx} className={TOKEN_CLASSES[tok.type]}>
-                      {tok.value}
-                    </span>
-                  ))}
-                </span>
-              </div>
-            );
-          })}
-        </code>
-      </pre>
+                </div>
+              );
+            })}
+          </code>
+        </pre>
+      )}
     </div>
   );
 }
@@ -332,7 +365,7 @@ export function StarKbd({
   ...rest
 }: StarKbdProps) {
   const keycapClass = cn(
-    "font-star-mono inline-flex items-center justify-center rounded-[6px] border border-[var(--star-border-strong)] bg-[color-mix(in_oklab,var(--star-surface-elevated)_92%,var(--star-text)_8%)] font-medium leading-none text-[var(--star-text)] shadow-[inset_0_-1px_0_var(--star-border-strong)] select-none forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:text-[CanvasText]",
+    "font-star-mono inline-flex items-center justify-center rounded-[var(--star-radius-sm)] border border-[var(--star-border-strong)] bg-[color-mix(in_oklab,var(--star-surface-elevated)_92%,var(--star-text)_8%)] font-medium leading-none text-[var(--star-text)] shadow-[inset_0_-1px_0_var(--star-border-strong)] select-none forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:text-[CanvasText]",
     KBD_SIZE_CLASSES[size],
   );
 

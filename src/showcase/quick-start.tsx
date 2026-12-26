@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { Check, Copy } from "lucide-react";
+import { StarChartCode } from "@/components/star-ui/star-chart-code";
 import { SectionHeading } from "./section-heading";
 
 const INSTALL_CMD = "pnpm add motion lucide-react clsx tailwind-merge";
@@ -10,7 +9,12 @@ import { StarCursor } from "@/components/star-ui/star-cursor";
 
 export function App() {
   return (
-    <StarProvider defaultTheme="deep-space" defaultMotionLevel="standard">
+    <StarProvider
+      defaultTheme="deep-space"
+      defaultMotionLevel="standard"
+      defaultSurface="glass"
+      defaultDensity="standard"
+    >
       <StarCursor />
       {/* 你的应用界面 */}
     </StarProvider>
@@ -18,18 +22,6 @@ export function App() {
 }`;
 
 export function QuickStartSection() {
-  const [copiedCmd, setCopiedCmd] = useState(false);
-
-  const copyCommand = async () => {
-    try {
-      await navigator.clipboard.writeText(INSTALL_CMD);
-      setCopiedCmd(true);
-      window.setTimeout(() => setCopiedCmd(false), 1800);
-    } catch {
-      // ignore clipboard errors
-    }
-  };
-
   return (
     <section
       id="quickstart"
@@ -43,7 +35,7 @@ export function QuickStartSection() {
       />
 
       <div className="mt-14 grid grid-cols-1 gap-10 md:grid-cols-3">
-        <div className="space-y-3 border-t border-[var(--star-hairline)] pt-5">
+        <div className="min-w-0 space-y-3 border-t border-[var(--star-hairline)] pt-5">
           <p className="font-star-mono text-[11px] uppercase tracking-[0.16em] text-[var(--star-text-faint)]">
             STEP 01
           </p>
@@ -53,23 +45,14 @@ export function QuickStartSection() {
           <p className="text-[14px] leading-relaxed text-[var(--star-text-muted)]">
             整套组件仅依赖动效库、图标与样式合并工具。
           </p>
-          <div className="flex items-start justify-between gap-2 rounded-[var(--star-radius-control)] border border-[var(--star-hairline)] bg-[color-mix(in_oklab,var(--star-bg)_70%,black)] px-3 py-2.5">
-            <code className="font-star-mono min-w-0 break-words whitespace-normal leading-relaxed text-[12px] text-[var(--star-text)]">
-              {INSTALL_CMD}
-            </code>
-            <button
-              type="button"
-              aria-label="复制安装命令"
-              onClick={copyCommand}
-              className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-[var(--star-radius-control)] border border-[var(--star-hairline-strong)] text-[var(--star-text-muted)] transition-colors hover:text-[var(--star-text)]"
-            >
-              {copiedCmd ? (
-                <Check className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
-              ) : (
-                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
-            </button>
-          </div>
+          <StarChartCode
+            variant="terminal"
+            language="sh"
+            fileName="install"
+            code={INSTALL_CMD}
+            maxHeight="none"
+            wrap
+          />
         </div>
 
         <div className="space-y-3 border-t border-[var(--star-hairline)] pt-5">
@@ -105,10 +88,13 @@ export function QuickStartSection() {
         </div>
       </div>
 
-      <div className="mt-10 overflow-hidden rounded-[var(--star-radius)] border border-[var(--star-hairline)] bg-[color-mix(in_oklab,var(--star-bg)_70%,black)]">
-        <pre className="font-star-mono overflow-x-auto p-5 text-[13px] leading-relaxed text-[#c9cedb]">
-          <code>{PROVIDER_SNIPPET}</code>
-        </pre>
+      <div className="mt-10">
+        <StarChartCode
+          variant="code"
+          language="tsx"
+          fileName="src/App.tsx"
+          code={PROVIDER_SNIPPET}
+        />
       </div>
 
       <footer className="mt-24 flex flex-col gap-6 border-t border-[var(--star-hairline)] pt-8 sm:flex-row sm:items-end sm:justify-between">

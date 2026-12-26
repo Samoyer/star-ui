@@ -119,7 +119,7 @@ function highlightMatch(text: string, query: string): React.ReactNode {
   return (
     <>
       {text.slice(0, idx)}
-      <mark className="rounded-sm bg-[color-mix(in_oklab,var(--star-accent)_28%,transparent)] px-0.5 text-[var(--star-text)]">
+      <mark className="rounded-[var(--star-radius-xs)] bg-[color-mix(in_oklab,var(--star-accent)_28%,transparent)] px-0.5 text-[var(--star-text)]">
         {text.slice(idx, idx + q.length)}
       </mark>
       {highlightMatch(text.slice(idx + q.length), q)}

@@ -437,7 +437,7 @@ export function CoreLoadMatrix({
       data-surface={surface}
       data-star-surface-effective={effectiveSurface}
       className={cn(
-        "star-surface-panel relative w-full min-w-0 overflow-hidden rounded-2xl p-4 sm:p-5",
+        "star-surface-panel relative w-full min-w-0 overflow-hidden rounded-[var(--star-radius-xl)] p-4 sm:p-5",
         className,
       )}
     >
@@ -505,14 +505,14 @@ export function CoreLoadMatrix({
             : undefined
         }
         className={cn(
-          "relative grid w-full min-w-0 gap-1 overflow-hidden rounded-xl px-1 py-2 sm:gap-1.5",
+          "relative grid w-full min-w-0 gap-1 overflow-hidden rounded-[var(--star-radius)] px-1 py-2 sm:gap-1.5",
           !safeColumns && "grid-cols-4 sm:grid-cols-8",
         )}
       >
         {/* Decorative Milky Way wash & micro-starfield (NOT 0 0 16 16 SVG) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl forced-colors:hidden"
+          className="pointer-events-none absolute inset-0 overflow-hidden rounded-[var(--star-radius)] forced-colors:hidden"
         >
           <div
             className="absolute inset-0"
@@ -595,7 +595,7 @@ export function CoreLoadMatrix({
               }}
               onKeyDown={(event) => handleCellKeyDown(event, index)}
               className={cn(
-                "group/core relative z-10 flex min-w-0 cursor-pointer flex-col items-center gap-1 rounded-lg bg-transparent px-0.5 py-1.5 outline-none sm:px-1 sm:py-2",
+                "group/core relative z-10 flex min-w-0 cursor-pointer flex-col items-center gap-1 rounded-[var(--star-radius-control)] bg-transparent px-0.5 py-1.5 outline-none sm:px-1 sm:py-2",
                 !isReduced && "transition-[background-color,transform] duration-150 ease-[var(--star-ease)]",
                 !isReduced && isActive && "-translate-y-px",
                 isActive && "bg-[radial-gradient(ellipse_at_center,color-mix(in_oklab,var(--star-accent)_14%,transparent)_0%,transparent_76%)]",

@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { StarCopyButton } from "./star-button-group";
-import { useStarMotion } from "./star-provider";
+import { useStarMotion, type StarSurfaceStyle } from "./star-provider";
 
 export type ProbeStatus = "pending" | "running" | "success" | "error";
 
@@ -42,6 +42,7 @@ export interface ProbeExecutionLogProps {
   calls: ProbeToolCall[];
   tasks?: ProbeTaskItem[];
   sources?: ProbeSourceItem[];
+  surface?: StarSurfaceStyle;
   className?: string;
 }
 
@@ -174,12 +175,12 @@ function ToolCallRow({
         if (next !== open) setOpen(next);
       }}
       className={cn(
-        "star-accordion-details overflow-hidden rounded-[var(--star-radius-control)] border bg-[var(--star-surface)]",
+        "star-accordion-details overflow-hidden rounded-[var(--star-radius-control)] border bg-[var(--star-card-inset-bg)]",
         call.status === "error"
           ? "border-[color-mix(in_oklab,var(--star-danger)_42%,var(--star-border))]"
           : call.status === "running"
             ? "border-[color-mix(in_oklab,var(--star-accent)_40%,var(--star-border))]"
-            : "border-[var(--star-border)]",
+            : "border-[var(--star-card-inset-border)]",
         "forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]",
       )}
     >
@@ -219,7 +220,7 @@ function ToolCallRow({
         </span>
       </summary>
 
-      <div className="flex flex-col gap-2.5 border-t border-[var(--star-hairline)] bg-[var(--star-bg-elevated)] p-3">
+      <div className="flex flex-col gap-2.5 border-t border-[var(--star-hairline)] bg-[color-mix(in_oklab,var(--star-bg-elevated)_72%,transparent)] p-3">
         {formattedInput !== undefined ? (
           <div className="flex flex-col gap-1">
             <div className="flex items-center justify-between gap-2">
@@ -281,6 +282,7 @@ export function ProbeExecutionLog({
   calls,
   tasks,
   sources,
+  surface,
   className,
 }: ProbeExecutionLogProps) {
   const { isReduced } = useStarMotion();
@@ -288,8 +290,9 @@ export function ProbeExecutionLog({
 
   return (
     <div
+      data-surface={surface}
       className={cn(
-        "flex w-full flex-col gap-3 rounded-[var(--star-radius)] border border-[var(--star-border)] bg-[var(--star-surface)] p-3.5 backdrop-blur-md",
+        "star-surface-panel flex w-full flex-col gap-3 rounded-[var(--star-radius)] p-3.5",
         "forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]",
         className,
       )}
@@ -306,7 +309,7 @@ export function ProbeExecutionLog({
             {tasks.map((task) => (
               <li
                 key={task.id}
-                className="flex items-center justify-between gap-2 rounded-[var(--star-radius-control)] border border-[var(--star-hairline)] bg-[var(--star-bg-elevated)] px-2.5 py-1.5 text-xs"
+                className="flex items-center justify-between gap-2 rounded-[var(--star-radius-control)] border border-[var(--star-card-inset-border)] bg-[var(--star-card-inset-bg)] px-2.5 py-1.5 text-xs"
               >
                 <span className="flex min-w-0 items-center gap-2">
                   <StatusIcon status={task.status} isReduced={isReduced} />
@@ -353,8 +356,8 @@ export function ProbeExecutionLog({
             {sources.map((source) => {
               const safeUrl = source.url && isSafeHref(source.url) ? source.url : undefined;
               const chipClass = cn(
-                "inline-flex max-w-full items-center gap-1.5 rounded-[var(--star-radius-control)] border border-[var(--star-hairline-strong)]",
-                "bg-[var(--star-bg-elevated)] px-2.5 py-1 text-xs text-[var(--star-text)]",
+                "inline-flex max-w-full items-center gap-1.5 rounded-[var(--star-radius-control)] border border-[var(--star-card-inset-border)]",
+                "bg-[var(--star-card-inset-bg)] px-2.5 py-1 text-xs text-[var(--star-text)]",
                 safeUrl &&
                   "transition-colors duration-150 hover:border-[var(--star-accent)] hover:text-[var(--star-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--star-accent)]",
                 "forced-colors:border-[CanvasText] forced-colors:text-[CanvasText]",

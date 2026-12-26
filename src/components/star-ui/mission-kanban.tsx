@@ -853,9 +853,9 @@ export function MissionKanban({
                     className={cn(
                       "font-star-mono inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px] font-medium tabular-nums",
                       isOverLimit
-                        ? "border-rose-400/50 bg-rose-400/15 text-rose-200"
+                        ? "border-[color-mix(in_oklab,var(--star-danger)_50%,transparent)] bg-[color-mix(in_oklab,var(--star-danger)_15%,transparent)] text-[color-mix(in_oklab,var(--star-danger)_78%,var(--star-text))]"
                         : isAtLimit
-                          ? "border-amber-300/45 bg-amber-300/15 text-amber-200"
+                          ? "border-[color-mix(in_oklab,var(--star-warning)_45%,transparent)] bg-[color-mix(in_oklab,var(--star-warning)_15%,transparent)] text-[color-mix(in_oklab,var(--star-warning)_78%,var(--star-text))]"
                           : "border-[var(--star-border)] bg-[var(--star-surface)] text-[var(--star-text-muted)]",
                       "forced-colors:border-[CanvasText] forced-colors:text-[CanvasText]",
                     )}
@@ -1026,7 +1026,7 @@ export function MissionKanban({
                               }
                             }}
                             className={cn(
-                              "mt-0.5 flex h-6 w-6 shrink-0 cursor-grab items-center justify-center rounded-md border border-transparent text-[var(--star-text-faint)] active:cursor-grabbing",
+                              "mt-0.5 flex h-6 w-6 shrink-0 cursor-grab items-center justify-center rounded-[var(--star-radius-sm)] border border-transparent text-[var(--star-text-faint)] active:cursor-grabbing",
                               "hover:border-[var(--star-border-strong)] hover:bg-[color-mix(in_oklab,var(--star-text)_6%,transparent)] hover:text-[var(--star-text)]",
                               (isDragging || isGrabbed) && "text-[var(--star-accent)]",
                               "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--star-accent)]",
@@ -1230,7 +1230,7 @@ export function MissionKanban({
                               setAddingColumnId(null);
                               setDraftTitle("");
                             }}
-                            className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-[var(--star-border)] px-2 text-[11px] text-[var(--star-text-muted)] hover:text-[var(--star-text)] focus-visible:outline-2 focus-visible:outline-[var(--star-accent)]"
+                            className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-[var(--star-radius-sm)] border border-[var(--star-border)] px-2 text-[11px] text-[var(--star-text-muted)] hover:text-[var(--star-text)] focus-visible:outline-2 focus-visible:outline-[var(--star-accent)]"
                           >
                             <X className="h-3 w-3" aria-hidden="true" />
                             <span>取消</span>
@@ -1239,7 +1239,7 @@ export function MissionKanban({
                             type="submit"
                             disabled={!draftTitle.trim()}
                             className={cn(
-                              "inline-flex h-7 cursor-pointer items-center rounded-md px-2.5 text-[11px] font-medium",
+                              "inline-flex h-7 cursor-pointer items-center rounded-[var(--star-radius-sm)] px-2.5 text-[11px] font-medium",
                               "bg-[var(--star-accent)] text-[var(--star-accent-fg)]",
                               "disabled:cursor-not-allowed disabled:opacity-45",
                               "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--star-accent)]",

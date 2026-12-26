@@ -1,7 +1,7 @@
 import React, { useCallback, useId, useMemo, useState } from "react";
 import { Compass, Navigation } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { useStarMotion } from "./star-provider";
+import { useStarMotion, type StarSurfaceStyle } from "./star-provider";
 
 type StarCSSVars = React.CSSProperties & Record<`--${string}`, string | number | undefined>;
 
@@ -32,6 +32,7 @@ export interface GeodesicMapProps {
   onSelectNode?: (node: GeodesicNode) => void;
   animated?: boolean;
   label?: string;
+  surface?: StarSurfaceStyle;
   className?: string;
 }
 
@@ -180,6 +181,7 @@ export function GeodesicMap({
   onSelectNode,
   animated = true,
   label = "星际测地线航路图",
+  surface,
   className,
 }: GeodesicMapProps) {
   const { isReduced, isVivid } = useStarMotion();
@@ -242,8 +244,9 @@ export function GeodesicMap({
     <div
       role="region"
       aria-label={label}
+      data-surface={surface}
       className={cn(
-        "flex w-full flex-col overflow-hidden rounded-[var(--star-radius)] border border-[var(--star-border-strong)] bg-[var(--star-plate)]",
+        "star-surface-panel flex w-full flex-col overflow-hidden rounded-[var(--star-radius)]",
         "forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:text-[CanvasText]",
         className,
       )}
@@ -463,7 +466,7 @@ export function GeodesicMap({
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "pointer-events-none absolute top-full left-1/2 mt-0.5 -translate-x-1/2 whitespace-nowrap rounded px-1.5 py-0.5 font-star-mono text-[10px] tracking-wide transition-colors",
+                    "pointer-events-none absolute top-full left-1/2 mt-0.5 -translate-x-1/2 whitespace-nowrap rounded-[var(--star-radius-xs)] px-1.5 py-0.5 font-star-mono text-[10px] tracking-wide transition-colors",
                     isSelected || isHovered
                       ? "bg-[color-mix(in_oklab,var(--star-surface-elevated)_92%,transparent)] text-[var(--star-text)]"
                       : "text-[var(--star-text-muted)]",
@@ -486,7 +489,7 @@ export function GeodesicMap({
               <Navigation className="h-3.5 w-3.5 text-[var(--star-accent)]" aria-hidden="true" />
               <span className="font-semibold text-[var(--star-text)]">{activeEntry.node.name}</span>
               {activeEntry.node.sector ? (
-                <span className="rounded border border-[var(--star-hairline-strong)] bg-[var(--star-bg-elevated)] px-1.5 py-0.5 font-star-mono text-[10.5px] text-[var(--star-text-muted)] forced-colors:border-[CanvasText]">
+                <span className="rounded-[var(--star-radius-xs)] border border-[var(--star-hairline-strong)] bg-[var(--star-bg-elevated)] px-1.5 py-0.5 font-star-mono text-[10.5px] text-[var(--star-text-muted)] forced-colors:border-[CanvasText]">
                   {activeEntry.node.sector}
                 </span>
               ) : null}

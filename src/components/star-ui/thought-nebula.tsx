@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AlertCircle, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { useStarMotion } from "./star-provider";
+import { useStarMotion, type StarSurfaceStyle } from "./star-provider";
 
 export type ThoughtNebulaStatus = "thinking" | "done" | "error";
 
@@ -23,6 +23,7 @@ export interface ThoughtNebulaProps {
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
   children?: React.ReactNode;
+  surface?: StarSurfaceStyle;
   className?: string;
 }
 
@@ -230,6 +231,7 @@ export function ThoughtNebula({
   defaultOpen,
   onOpenChange,
   children,
+  surface,
   className,
 }: ThoughtNebulaProps) {
   const { isReduced } = useStarMotion();
@@ -301,14 +303,15 @@ export function ThoughtNebula({
       <details
         open={isOpen}
         onToggle={handleToggle}
+        data-surface={surface}
         className={cn(
-          "star-accordion-details group overflow-hidden rounded-[var(--star-radius)] border bg-[var(--star-surface)] backdrop-blur-md",
+          "star-surface-panel star-accordion-details group overflow-hidden rounded-[var(--star-radius)]",
           status === "error"
-            ? "border-[color-mix(in_oklab,var(--star-danger)_46%,var(--star-border))]"
+            ? "border-[color-mix(in_oklab,var(--star-danger)_46%,var(--star-panel-border))]!"
             : status === "thinking"
-              ? "border-[color-mix(in_oklab,var(--star-accent)_42%,var(--star-border))]"
-              : "border-[var(--star-border)]",
-          "forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]",
+              ? "border-[color-mix(in_oklab,var(--star-accent)_42%,var(--star-panel-border))]!"
+              : undefined,
+          "forced-colors:border-[CanvasText]! forced-colors:bg-[Canvas]",
         )}
       >
         <summary

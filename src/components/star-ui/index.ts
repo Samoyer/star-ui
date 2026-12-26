@@ -1,4 +1,4 @@
-// Star UI Barrel Export — all 124 component modules + orbital floating & breakpoint utilities
+// Star UI Barrel Export — all 129 component modules + orbital floating & breakpoint utilities
 export * from "@/lib/orbital-floating";
 export * from "@/lib/star-breakpoints";
 
@@ -104,10 +104,15 @@ export * from "./star-cursor";
 export * from "./star-divider";
 export * from "./star-form-field";
 export * from "./star-grid";
+export * from "./star-histogram";
 export * from "./star-input";
 export * from "./star-layout-primitives";
 export * from "./star-locale-provider";
 export * from "./star-menu";
+export * from "./star-node-canvas";
+export * from "./star-node-cosmos";
+export * from "./star-node-card";
+export * from "./star-node-presets";
 export * from "./star-provider";
 export * from "./star-textarea";
 export * from "./star-toolbar";

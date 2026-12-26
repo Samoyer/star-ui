@@ -1,6 +1,6 @@
 import React from "react";
 import { cn } from "@/lib/cn";
-import { useStarMotion } from "./star-provider";
+import { useStarMotion, type StarSurfaceStyle } from "./star-provider";
 
 export type CelestialFrameRatio = "16/9" | "4/3" | "1/1" | "21/9" | "3/2" | number;
 
@@ -8,6 +8,7 @@ export interface CelestialFrameProps extends React.HTMLAttributes<HTMLDivElement
   ratio?: CelestialFrameRatio;
   reticle?: boolean;
   cornerLabel?: React.ReactNode;
+  surface?: StarSurfaceStyle;
   children?: React.ReactNode;
 }
 
@@ -26,6 +27,7 @@ export function CelestialFrame({
   ratio = "16/9",
   reticle = false,
   cornerLabel,
+  surface,
   className,
   style,
   children,
@@ -35,8 +37,9 @@ export function CelestialFrame({
 
   return (
     <div
+      data-surface={surface}
       className={cn(
-        "group/frame relative w-full overflow-hidden rounded-[var(--star-radius)] border border-[var(--star-border)] bg-[var(--star-surface)]",
+        "star-surface-panel group/frame relative w-full overflow-hidden rounded-[var(--star-radius)]",
         "forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]",
         className,
       )}

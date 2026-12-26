@@ -30,6 +30,7 @@ export function RegistrationMarks() {
 }
 
 export interface PlateProps {
+  id?: string;
   fig: string;
   title: string;
   name: string;
@@ -41,6 +42,7 @@ export interface PlateProps {
 }
 
 export function Plate({
+  id,
   fig,
   title,
   name,
@@ -51,7 +53,7 @@ export function Plate({
   children,
 }: PlateProps) {
   return (
-    <figure className={cn("flex min-w-0 flex-col gap-3", className)}>
+    <figure id={id} className={cn("flex min-w-0 flex-col gap-3", className)}>
       <div
         className={cn(
           bare

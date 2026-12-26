@@ -198,7 +198,7 @@ export function StarCommand({
           type="button"
           aria-label="关闭命令面板"
           onClick={() => onOpenChange(false)}
-          className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-[var(--star-border)] text-[var(--star-text-muted)] transition-colors hover:text-[var(--star-text)]"
+          className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[var(--star-radius-control)] border border-[var(--star-border)] text-[var(--star-text-muted)] transition-colors hover:text-[var(--star-text)]"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
@@ -233,7 +233,7 @@ export function StarCommand({
                     onPointerEnter={() => setActiveIndex(flatIndex)}
                     onClick={() => execute(item)}
                     className={cn(
-                      "relative flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors",
+                      "relative flex w-full cursor-pointer items-center justify-between gap-3 rounded-[var(--star-radius-control)] px-3 py-2.5 text-left text-sm transition-colors",
                       isSelected ? "text-[var(--star-text)]" : "text-[var(--star-text-muted)]",
                     )}
                   >
@@ -242,7 +242,7 @@ export function StarCommand({
                         layoutId={pillId}
                         transition={{ type: "spring", stiffness: 520, damping: 40, bounce: 0 }}
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 rounded-lg border border-[color-mix(in_oklab,var(--star-accent)_48%,transparent)] bg-[color-mix(in_oklab,var(--star-accent)_16%,var(--star-surface-elevated))]"
+                        className="pointer-events-none absolute inset-0 rounded-[var(--star-radius-control)] border border-[color-mix(in_oklab,var(--star-accent)_48%,transparent)] bg-[color-mix(in_oklab,var(--star-accent)_16%,var(--star-surface-elevated))]"
                       />
                     ) : null}
 

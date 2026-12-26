@@ -26,21 +26,21 @@ export interface StarButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEl
 }
 
 const SIZE_CLASSES: Record<StarButtonSize, string> = {
-  sm: "h-8 px-3 text-[13px] gap-1.5",
-  md: "h-10 px-4.5 text-sm gap-2",
-  lg: "h-11 px-5.5 text-[15px] gap-2",
+  sm: "h-[var(--star-control-h-sm)] px-[calc(0.75rem*var(--star-density-scale))] text-[13px] gap-1.5",
+  md: "h-[var(--star-control-h-md)] px-[calc(1.125rem*var(--star-density-scale))] text-sm gap-2",
+  lg: "h-[var(--star-control-h-lg)] px-[calc(1.375rem*var(--star-density-scale))] text-[15px] gap-2",
 };
 
 const ICON_ONLY_SIZE_CLASSES: Record<StarButtonSize, string> = {
-  sm: "h-8 w-8 px-0 text-[13px]",
-  md: "h-10 w-10 px-0 text-sm",
-  lg: "h-11 w-11 px-0 text-[15px]",
+  sm: "h-[var(--star-control-h-sm)] w-[var(--star-control-h-sm)] px-0 text-[13px]",
+  md: "h-[var(--star-control-h-md)] w-[var(--star-control-h-md)] px-0 text-sm",
+  lg: "h-[var(--star-control-h-lg)] w-[var(--star-control-h-lg)] px-0 text-[15px]",
 };
 
 const INNER_PADDING_CLASSES: Record<StarButtonSize, string> = {
-  sm: "h-[calc(2rem-2px)] px-3",
-  md: "h-[calc(2.5rem-2px)] px-4.5",
-  lg: "h-[calc(2.75rem-2px)] px-5.5",
+  sm: "h-[calc(var(--star-control-h-sm)-2px)] px-[calc(0.75rem*var(--star-density-scale))]",
+  md: "h-[calc(var(--star-control-h-md)-2px)] px-[calc(1.125rem*var(--star-density-scale))]",
+  lg: "h-[calc(var(--star-control-h-lg)-2px)] px-[calc(1.375rem*var(--star-density-scale))]",
 };
 
 export function StarButton({
@@ -131,9 +131,9 @@ export function StarButton({
               iconOnly
                 ? ICON_ONLY_SIZE_CLASSES[size]
                 : cn(
-                    size === "sm" && "text-[13px] gap-1.5",
-                    size === "md" && "text-sm gap-2",
-                    size === "lg" && "text-[15px] gap-2",
+                    size === "sm" && "h-[var(--star-control-h-sm)] text-[13px] gap-1.5",
+                    size === "md" && "h-[var(--star-control-h-md)] text-sm gap-2",
+                    size === "lg" && "h-[var(--star-control-h-lg)] text-[15px] gap-2",
                   ),
             )
           : iconOnly

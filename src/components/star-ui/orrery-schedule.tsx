@@ -376,7 +376,7 @@ export function OrrerySchedule({
                   onSelectTask?.(task);
                 }}
                 className={cn(
-                  "flex cursor-pointer items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-[13px] transition-[border-color,background-color] duration-150",
+                  "flex cursor-pointer items-center justify-between gap-2 rounded-[var(--star-radius-control)] border px-3 py-2 text-left text-[13px] transition-[border-color,background-color] duration-150",
                   isAct
                     ? "border-[var(--star-accent)] bg-[color-mix(in_oklab,var(--star-accent)_14%,var(--star-surface-elevated))] text-[var(--star-text)]"
                     : "border-[var(--star-border)] bg-[var(--star-surface)] text-[var(--star-text-muted)] hover:text-[var(--star-text)]",

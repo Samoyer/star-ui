@@ -528,7 +528,7 @@ export function MemorySpectrumBar({
       data-star-surface-effective={effectiveSurface}
       data-memory-pressure={computed.resolvedPressure}
       className={cn(
-        "star-surface-panel relative w-full min-w-0 overflow-hidden rounded-2xl p-4 sm:p-5",
+        "star-surface-panel relative w-full min-w-0 overflow-hidden rounded-[var(--star-radius-xl)] p-4 sm:p-5",
         className,
       )}
     >
@@ -1006,7 +1006,7 @@ export function ComputeTelemetryBar({
         data-surface={surface}
         data-star-surface-effective={effectiveSurface}
         className={cn(
-          "star-surface-panel relative w-full min-w-0 overflow-hidden rounded-xl px-3 py-2",
+          "star-surface-panel relative w-full min-w-0 overflow-hidden rounded-[var(--star-radius)] px-3 py-2",
           className,
         )}
       >
@@ -1022,7 +1022,7 @@ export function ComputeTelemetryBar({
             <button
               type="button"
               className={cn(
-                "flex w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-lg text-left outline-none",
+                "flex w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-[var(--star-radius-control)] text-left outline-none",
                 "focus-visible:ring-1 focus-visible:ring-[var(--star-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--star-bg)]",
                 "forced-colors:text-[CanvasText]",
               )}
@@ -1126,7 +1126,7 @@ export function ComputeTelemetryBar({
       data-surface={surface}
       data-star-surface-effective={effectiveSurface}
       className={cn(
-        "star-surface-panel relative flex w-full min-w-0 items-center overflow-hidden rounded-xl px-3 py-2",
+        "star-surface-panel relative flex w-full min-w-0 items-center overflow-hidden rounded-[var(--star-radius)] px-3 py-2",
         className,
       )}
     >
@@ -1173,7 +1173,7 @@ export function SystemResourceMonitor({
       className={cn(
         embedded
           ? "relative w-full min-w-0 p-0"
-          : "star-surface-panel relative w-full min-w-0 overflow-hidden rounded-2xl p-4 sm:p-5",
+          : "star-surface-panel relative w-full min-w-0 overflow-hidden rounded-[var(--star-radius-xl)] p-4 sm:p-5",
         className,
       )}
     >

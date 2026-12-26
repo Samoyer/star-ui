@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { cn } from "@/lib/cn";
-import { useStarMotion } from "./star-provider";
+import { useStarMotion, type StarSurfaceStyle } from "./star-provider";
 
 export interface ParallaxAccordionItem {
   id: string;
@@ -19,6 +19,7 @@ export interface ParallaxAccordionProps {
   onValueChange?: (value: string | string[]) => void;
   collapsible?: boolean;
   variant?: "separated" | "bordered" | "flush";
+  surface?: StarSurfaceStyle;
   className?: string;
 }
 
@@ -29,6 +30,7 @@ export interface StarCollapsibleProps {
   trigger: React.ReactNode;
   children: React.ReactNode;
   disabled?: boolean;
+  surface?: StarSurfaceStyle;
   className?: string;
 }
 
@@ -80,6 +82,7 @@ export function ParallaxAccordion({
   onValueChange,
   collapsible = true,
   variant = "separated",
+  surface,
   className,
 }: ParallaxAccordionProps) {
   const { isReduced } = useStarMotion();
@@ -124,11 +127,12 @@ export function ParallaxAccordion({
     <div
       data-variant={variant}
       data-type={type}
+      data-surface={surface}
       className={cn(
         "flex w-full flex-col",
         variant === "separated" && "gap-2.5",
         variant === "bordered" &&
-          "divide-y divide-[var(--star-hairline)] overflow-hidden rounded-[var(--star-radius)] border border-[var(--star-hairline-strong)] bg-[var(--star-surface)] forced-colors:border-[CanvasText]",
+          "star-surface-panel divide-y divide-[var(--star-hairline)] overflow-hidden rounded-[var(--star-radius)] forced-colors:border-[CanvasText]",
         variant === "flush" &&
           "divide-y divide-[var(--star-hairline)] border-y border-[var(--star-hairline)] forced-colors:border-[CanvasText]",
         className,
@@ -141,6 +145,7 @@ export function ParallaxAccordion({
             key={item.id}
             open={isOpen}
             data-disabled={item.disabled ? "true" : undefined}
+            data-surface={variant === "separated" ? surface : undefined}
             onToggle={(event) => {
               const domOpen = event.currentTarget.open;
               if (item.disabled) {
@@ -156,7 +161,7 @@ export function ParallaxAccordion({
             className={cn(
               "star-accordion-details group/details w-full",
               variant === "separated" &&
-                "overflow-hidden rounded-[var(--star-radius)] border border-[var(--star-hairline-strong)] bg-[var(--star-surface)] transition-colors duration-200 open:border-[color-mix(in_oklab,var(--star-accent)_32%,var(--star-border-strong))] forced-colors:border-[CanvasText]",
+                "star-surface-panel overflow-hidden rounded-[var(--star-radius)] open:border-[color-mix(in_oklab,var(--star-accent)_32%,var(--star-border-strong))]! forced-colors:border-[CanvasText]!",
               variant === "bordered" &&
                 "bg-transparent transition-colors duration-200 open:bg-[color-mix(in_oklab,var(--star-surface-elevated)_42%,transparent)]",
               variant === "flush" && "bg-transparent",
@@ -222,6 +227,7 @@ export function StarCollapsible({
   trigger,
   children,
   disabled = false,
+  surface,
   className,
 }: StarCollapsibleProps) {
   const { isReduced } = useStarMotion();
@@ -241,6 +247,7 @@ export function StarCollapsible({
     <details
       open={isOpen}
       data-disabled={disabled ? "true" : undefined}
+      data-surface={surface}
       onToggle={(event) => {
         const domOpen = event.currentTarget.open;
         if (disabled) {
@@ -254,7 +261,7 @@ export function StarCollapsible({
         }
       }}
       className={cn(
-        "star-accordion-details w-full overflow-hidden rounded-[var(--star-radius)] border border-[var(--star-hairline-strong)] bg-[var(--star-surface)] forced-colors:border-[CanvasText]",
+        "star-surface-panel star-accordion-details w-full overflow-hidden rounded-[var(--star-radius)] forced-colors:border-[CanvasText]",
         disabled && "opacity-55",
         className,
       )}

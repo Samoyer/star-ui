@@ -52,6 +52,7 @@ import { P3_REGISTRY_ENTRIES } from "./registry-p3";
 import { P6_REGISTRY_ENTRIES } from "./registry-p6";
 import { P7_REGISTRY_ENTRIES } from "./registry-p7";
 import { P9_REGISTRY_ENTRIES } from "./registry-p9";
+import { P11_NODE_REGISTRY } from "./registry-p11-nodes";
 
 export type ComponentCategory =
   | "ambient"
@@ -2054,6 +2055,7 @@ export function SolarProfile() {
   ...P6_REGISTRY_ENTRIES,
   ...P7_REGISTRY_ENTRIES,
   ...P9_REGISTRY_ENTRIES,
+  ...P11_NODE_REGISTRY,
 ];
 
 export const CATEGORY_LABELS: Record<"all" | ComponentCategory, string> = {

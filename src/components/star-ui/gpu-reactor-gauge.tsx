@@ -300,7 +300,7 @@ export function GpuReactorGauge({
       data-star-surface-effective={effectiveSurface}
       data-thermal-state={metrics.isCritical ? "critical" : metrics.isHot ? "hot" : "nominal"}
       className={cn(
-        "star-surface-panel relative w-full min-w-0 overflow-hidden rounded-2xl",
+        "star-surface-panel relative w-full min-w-0 overflow-hidden rounded-[var(--star-radius-xl)]",
         compact ? "p-3.5 sm:p-4" : "p-4 sm:p-5",
         className,
       )}

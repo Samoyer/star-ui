@@ -24,6 +24,7 @@ import {
   type SpectrumDiffPalette,
   type SpectrumDiffViewMode,
 } from "@/components/star-ui/spectrum-diff-viewer";
+import type { AirlockDrawerReveal } from "@/components/star-ui/airlock-drawer";
 import {
   DeepSpaceInbox,
   type DeepSpaceInboxMode,
@@ -52,6 +53,11 @@ import {
   type StarChartSeries,
   type StarChartTransitMarker,
 } from "@/components/star-ui/star-charts";
+import {
+  StarHistogram,
+  type StarHistogramColorMode,
+  type StarHistogramMetric,
+} from "@/components/star-ui/star-histogram";
 
 const raw = (loader: () => Promise<{ default: string }>) => () =>
   loader().then((m) => m.default);
@@ -535,7 +541,15 @@ function SpectrumDiffViewerDemo({
   );
 }
 
-function DeepSpaceInboxDemo({ mode }: { mode: DeepSpaceInboxMode }) {
+function DeepSpaceInboxDemo({
+  mode,
+  drawerReveal,
+  drawerFloating,
+}: {
+  mode: DeepSpaceInboxMode;
+  drawerReveal: AirlockDrawerReveal;
+  drawerFloating: boolean;
+}) {
   const { notify } = useStarToast();
   const [items, setItems] = useState<DeepSpaceNotification[]>(INITIAL_INBOX_NOTIFICATIONS);
 
@@ -545,6 +559,8 @@ function DeepSpaceInboxDemo({ mode }: { mode: DeepSpaceInboxMode }) {
         notifications={items}
         onNotificationsChange={setItems}
         mode={mode}
+        drawerReveal={drawerReveal}
+        drawerFloating={drawerFloating}
         onAction={(item) =>
           notify({
             title: `已响应 · ${item.actionLabel ?? "查看详情"}`,
@@ -661,6 +677,97 @@ function MissionKanbanDemo({
             },
           ])
         }
+      />
+    </div>
+  );
+}
+
+const HISTOGRAM_DATASETS: Record<
+  "magnitude" | "bimodal" | "latency",
+  { title: string; subtitle: string; unit: string; xAxisLabel: string; values: number[] }
+> = {
+  magnitude: {
+    title: "Gaia 星团视星等分布",
+    subtitle: "120 颗样本自动分箱 · 叠加 Silverman 高斯核密度曲线与均值/中位参考线",
+    unit: "mag",
+    xAxisLabel: "视星等 (G-band mag)",
+    values: [
+      10.4, 10.8, 11.1, 11.3, 11.4, 11.6, 11.7, 11.8, 11.9, 12.0, 12.1, 12.1, 12.2, 12.3, 12.4,
+      12.4, 12.5, 12.5, 12.6, 12.6, 12.7, 12.7, 12.8, 12.8, 12.9, 12.9, 13.0, 13.0, 13.1, 13.1,
+      13.1, 13.2, 13.2, 13.2, 13.3, 13.3, 13.3, 13.4, 13.4, 13.4, 13.5, 13.5, 13.5, 13.6, 13.6,
+      13.6, 13.6, 13.7, 13.7, 13.7, 13.8, 13.8, 13.8, 13.9, 13.9, 13.9, 14.0, 14.0, 14.0, 14.1,
+      14.1, 14.1, 14.2, 14.2, 14.2, 14.3, 14.3, 14.4, 14.4, 14.4, 14.5, 14.5, 14.6, 14.6, 14.7,
+      14.7, 14.8, 14.8, 14.9, 14.9, 15.0, 15.0, 15.1, 15.1, 15.2, 15.2, 15.3, 15.4, 15.4, 15.5,
+      15.5, 15.6, 15.7, 15.8, 15.8, 15.9, 16.0, 16.1, 16.2, 16.2, 16.3, 16.4, 16.5, 16.6, 16.7,
+      16.8, 16.9, 17.0, 17.1, 17.2, 17.3, 17.4, 17.5, 17.6, 17.7, 13.4, 13.5, 13.7, 14.0, 14.3,
+    ],
+  },
+  bimodal: {
+    title: "双峰星族光谱温标分布",
+    subtitle: "毫秒脉冲星与经典主序星双峰混合分布 · KDE 清晰勾勒双峰结构",
+    unit: "kK",
+    xAxisLabel: "有效温度 (kK)",
+    values: [
+      3.1, 3.3, 3.5, 3.6, 3.7, 3.8, 3.9, 4.0, 4.0, 4.1, 4.1, 4.2, 4.2, 4.3, 4.3, 4.4, 4.4, 4.4,
+      4.5, 4.5, 4.6, 4.6, 4.7, 4.7, 4.8, 4.8, 4.9, 5.0, 5.0, 5.1, 5.2, 5.3, 5.4, 5.6, 5.8, 6.0,
+      6.3, 6.6, 7.0, 7.4, 7.8, 8.1, 8.3, 8.5, 8.7, 8.8, 8.9, 9.0, 9.0, 9.1, 9.1, 9.2, 9.2, 9.3,
+      9.3, 9.4, 9.4, 9.5, 9.5, 9.6, 9.6, 9.6, 9.7, 9.7, 9.8, 9.8, 9.9, 9.9, 10.0, 10.0, 10.1,
+      10.2, 10.3, 10.4, 10.5, 10.7, 10.9, 11.1, 11.4, 11.8, 4.3, 4.5, 4.6, 9.2, 9.4, 9.5,
+    ],
+  },
+  latency: {
+    title: "DSN 遥测网关响应延迟分布",
+    subtitle: "右偏长尾延迟样本 · 直观对比均值 μ、中位数 Med 与 P95 尾延迟线",
+    unit: "ms",
+    xAxisLabel: "端到端往返延迟 (ms)",
+    values: [
+      18, 21, 22, 24, 25, 26, 26, 27, 28, 28, 29, 29, 30, 30, 31, 31, 31, 32, 32, 33, 33, 34, 34,
+      35, 35, 36, 36, 37, 38, 38, 39, 40, 41, 41, 42, 43, 44, 45, 46, 47, 48, 50, 51, 53, 55, 57,
+      59, 62, 65, 68, 71, 75, 79, 84, 89, 94, 102, 109, 118, 128, 139, 152, 29, 31, 33, 36, 40,
+    ],
+  },
+};
+
+function StarHistogramDemo({
+  dataset,
+  metric,
+  colorMode,
+  binCount,
+  showDensityCurve,
+  showCumulative,
+  showMean,
+  brushable,
+}: {
+  dataset: "magnitude" | "bimodal" | "latency";
+  metric: StarHistogramMetric;
+  colorMode: StarHistogramColorMode;
+  binCount: number;
+  showDensityCurve: boolean;
+  showCumulative: boolean;
+  showMean: boolean;
+  brushable: boolean;
+}) {
+  const ds = HISTOGRAM_DATASETS[dataset];
+  return (
+    <div className="w-full min-w-0">
+      <StarHistogram
+        title={ds.title}
+        subtitle={ds.subtitle}
+        values={ds.values}
+        unit={ds.unit}
+        xAxisLabel={ds.xAxisLabel}
+        metric={metric}
+        colorMode={colorMode}
+        binCount={binCount}
+        showDensityCurve={showDensityCurve}
+        showCumulative={showCumulative}
+        showMean={showMean}
+        showMedian={showMean}
+        percentiles={dataset === "latency" ? [95] : undefined}
+        brushable={brushable}
+        showStats
+        showDataTableToggle
+        height={245}
       />
     </div>
   );
@@ -938,10 +1045,34 @@ export function StationInbox() {
           { label: "浮层气泡 (popover)", value: "popover" },
           { label: "侧边抽屉 (drawer)", value: "drawer" },
         ],
-        defaultValue: "popover",
+        defaultValue: "drawer",
+      },
+      {
+        key: "drawerReveal",
+        label: "抽屉弹出动效",
+        type: "select",
+        options: [
+          { label: "星门裂缝 (rift)", value: "rift" },
+          { label: "光点跃迁 (photon)", value: "photon" },
+          { label: "引力星蚀 (eclipse)", value: "eclipse" },
+          { label: "望远镜凝结 (hologram)", value: "hologram" },
+        ],
+        defaultValue: "rift",
+      },
+      {
+        key: "drawerFloating",
+        label: "悬浮星穹舱",
+        type: "boolean",
+        defaultValue: true,
       },
     ],
-    renderPreview: (p) => <DeepSpaceInboxDemo mode={p.mode as DeepSpaceInboxMode} />,
+    renderPreview: (p) => (
+      <DeepSpaceInboxDemo
+        mode={p.mode as DeepSpaceInboxMode}
+        drawerReveal={p.drawerReveal as AirlockDrawerReveal}
+        drawerFloating={Boolean(p.drawerFloating)}
+      />
+    ),
   },
   {
     id: "fleet-assigner",
@@ -1090,6 +1221,91 @@ export function TelemetryCharts() {
         showDataTableToggle={Boolean(p.showDataTableToggle)}
         showDegreeBezel={Boolean(p.showDegreeBezel)}
         showCoronaTicks={Boolean(p.showCoronaTicks)}
+      />
+    ),
+  },
+  {
+    id: "star-histogram",
+    name: "StarHistogram",
+    zhName: "星等分布直方图",
+    category: "data",
+    description:
+      "面向连续数值分布的星空直方图，内置 Freedman–Diaconis / Scott / Sturges 自动分箱、Silverman 高斯核密度曲线 (KDE)、累计分布 (CDF)、均值/中位/P95 参考线、拖拽区间刷选与语义数据表。",
+    fileName: "star-histogram.tsx",
+    loadSource: raw(() => import("@/components/star-ui/star-histogram.tsx?raw")),
+    usageCode: `import { StarHistogram } from "@/components/star-ui/star-histogram";
+
+export function MagnitudeDistribution({ samples }: { samples: number[] }) {
+  return (
+    <StarHistogram
+      title="Gaia 星团视星等分布"
+      values={samples}
+      unit="mag"
+      colorMode="spectral"
+      showDensityCurve
+      showMean
+      showMedian
+      brushable
+    />
+  );
+}`,
+    controls: [
+      {
+        key: "dataset",
+        label: "样本分布",
+        type: "select",
+        options: [
+          { label: "Gaia 星等分布 (mag)", value: "magnitude" },
+          { label: "双峰光谱温标 (kK)", value: "bimodal" },
+          { label: "遥测长尾延迟 (ms)", value: "latency" },
+        ],
+        defaultValue: "magnitude",
+      },
+      {
+        key: "metric",
+        label: "纵轴指标",
+        type: "select",
+        options: [
+          { label: "频数 (count)", value: "count" },
+          { label: "占比 (percentage)", value: "percentage" },
+          { label: "概率密度 (density)", value: "density" },
+        ],
+        defaultValue: "count",
+      },
+      {
+        key: "colorMode",
+        label: "柱体配色",
+        type: "select",
+        options: [
+          { label: "星域主色 (accent)", value: "accent" },
+          { label: "黑体光谱 (spectral)", value: "spectral" },
+        ],
+        defaultValue: "spectral",
+      },
+      {
+        key: "binCount",
+        label: "分箱数量",
+        type: "range",
+        min: 6,
+        max: 24,
+        step: 1,
+        defaultValue: 12,
+      },
+      { key: "showDensityCurve", label: "高斯密度曲线 (KDE)", type: "boolean", defaultValue: true },
+      { key: "showCumulative", label: "累计分布曲线 (CDF)", type: "boolean", defaultValue: false },
+      { key: "showMean", label: "均值/中位参考线", type: "boolean", defaultValue: true },
+      { key: "brushable", label: "拖拽区间刷选", type: "boolean", defaultValue: true },
+    ],
+    renderPreview: (p) => (
+      <StarHistogramDemo
+        dataset={p.dataset as "magnitude" | "bimodal" | "latency"}
+        metric={p.metric as StarHistogramMetric}
+        colorMode={p.colorMode as StarHistogramColorMode}
+        binCount={Number(p.binCount)}
+        showDensityCurve={Boolean(p.showDensityCurve)}
+        showCumulative={Boolean(p.showCumulative)}
+        showMean={Boolean(p.showMean)}
+        brushable={Boolean(p.brushable)}
       />
     ),
   },

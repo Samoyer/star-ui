@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { ArrowUp, Mic, MicOff, Paperclip, Square, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { OrbitSelect } from "./orbit-select";
-import { useStarMotion } from "./star-provider";
+import { useStarDensity, useStarMotion, type StarSurfaceStyle } from "./star-provider";
 
 export interface MissionPromptModelOption {
   value: string;
@@ -37,6 +37,7 @@ export interface MissionPromptBoxProps {
   listening?: boolean;
   onVoiceToggle?: () => void;
   ariaLabel?: string;
+  surface?: StarSurfaceStyle;
   className?: string;
 }
 
@@ -71,6 +72,7 @@ export function MissionPromptBox({
   listening = false,
   onVoiceToggle,
   ariaLabel = "任务指令输入框",
+  surface,
   className,
 }: MissionPromptBoxProps) {
   const autoId = useId();
@@ -78,6 +80,7 @@ export function MissionPromptBox({
   const fileInputId = `${autoId}-files`;
   const counterId = maxLength !== undefined ? `${autoId}-counter` : undefined;
   const { isReduced } = useStarMotion();
+  const { density } = useStarDensity();
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -103,14 +106,17 @@ export function MissionPromptBox({
     const el = textareaRef.current;
     if (!el) return;
     el.style.height = "auto";
-    const nextHeight = Math.min(Math.max(el.scrollHeight, 52), 220);
+    const parsedMin =
+      typeof window !== "undefined" ? parseFloat(window.getComputedStyle(el).minHeight) : NaN;
+    const minHeight = Number.isFinite(parsedMin) && parsedMin > 0 ? parsedMin : 52;
+    const nextHeight = Math.min(Math.max(el.scrollHeight, minHeight), 220);
     el.style.height = `${nextHeight}px`;
     el.style.overflowY = el.scrollHeight > 220 ? "auto" : "hidden";
   }, []);
 
   useEffect(() => {
     syncTextareaHeight();
-  }, [syncTextareaHeight, textValue]);
+  }, [density, syncTextareaHeight, textValue]);
 
   const updateText = useCallback(
     (next: string) => {
@@ -185,13 +191,13 @@ export function MissionPromptBox({
   return (
     <form
       onSubmit={handleFormSubmit}
+      data-surface={surface}
       className={cn(
-        "relative flex w-full flex-col gap-2 rounded-[var(--star-radius)] border border-[var(--star-border)] bg-[var(--star-surface)] p-3 backdrop-blur-md",
-        "transition-[border-color,box-shadow,background-color] duration-200 ease-[var(--star-ease)]",
-        "focus-within:border-[var(--star-accent)] focus-within:bg-[var(--star-surface-elevated)]",
-        "focus-within:shadow-[0_0_0_3px_color-mix(in_oklab,var(--star-accent)_18%,transparent),0_12px_36px_-18px_color-mix(in_oklab,var(--star-accent)_45%,transparent)]",
+        "star-surface-panel relative flex w-full flex-col gap-[calc(0.5rem*var(--star-density-scale))] rounded-[var(--star-radius)] p-[calc(0.75rem*var(--star-density-scale))]",
+        "focus-within:border-[var(--star-accent)]!",
+        "focus-within:shadow-[0_0_0_3px_color-mix(in_oklab,var(--star-accent)_18%,transparent),0_12px_36px_-18px_color-mix(in_oklab,var(--star-accent)_45%,transparent)]!",
         disabled && "opacity-65",
-        "forced-colors:border-[ButtonText] forced-colors:bg-[Canvas] forced-colors:shadow-none",
+        "forced-colors:border-[ButtonText]! forced-colors:bg-[Canvas] forced-colors:shadow-none!",
         className,
       )}
     >
@@ -202,7 +208,7 @@ export function MissionPromptBox({
       {files.length > 0 ? (
         <ul
           aria-label="已添加的附件"
-          className="flex flex-wrap items-center gap-1.5 pb-1"
+          className="flex flex-wrap items-center gap-1.5 pb-[calc(0.25rem*var(--star-density-scale))]"
         >
           {files.map((file, index) => (
             <li
@@ -255,13 +261,13 @@ export function MissionPromptBox({
         onChange={(e) => updateText(e.target.value)}
         onKeyDown={handleKeyDown}
         className={cn(
-          "star-scroll-area min-h-[52px] w-full resize-none overflow-y-hidden bg-transparent px-1 py-1.5 text-sm leading-relaxed text-[var(--star-text)]",
+          "star-scroll-area min-h-[calc(52px*var(--star-density-scale))] w-full resize-none overflow-y-hidden bg-transparent px-[calc(0.25rem*var(--star-density-scale))] py-[calc(0.375rem*var(--star-density-scale))] text-sm leading-relaxed text-[var(--star-text)]",
           "placeholder:text-[color-mix(in_oklab,var(--star-text-muted)_78%,transparent)]",
           "focus:outline-none disabled:cursor-not-allowed",
         )}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--star-hairline)] pt-2">
+      <div className="flex flex-wrap items-center justify-between gap-[calc(0.5rem*var(--star-density-scale))] border-t border-[var(--star-hairline)] pt-[calc(0.5rem*var(--star-density-scale))]">
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           {allowAttachments ? (
             <>

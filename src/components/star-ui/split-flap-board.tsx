@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "../../lib/cn";
-import { useStarMotion } from "./star-provider";
+import { useStarMotion, type StarSurfaceStyle } from "./star-provider";
 
 export interface SplitFlapBoardProps {
   value: string | string[];
@@ -8,6 +8,7 @@ export interface SplitFlapBoardProps {
   charset?: string;
   size?: "sm" | "md" | "lg";
   label?: string;
+  surface?: StarSurfaceStyle;
   className?: string;
 }
 
@@ -205,13 +206,13 @@ function FlapCell({ char, charset, size, isReduced, isVivid, staggerMs }: FlapCe
   return (
     <div
       className={cn(
-        "relative select-none overflow-hidden border border-[var(--star-border-strong)] bg-[var(--star-plate)] shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_4px_10px_-6px_rgba(0,0,0,0.85)]",
-        "font-star-mono text-[var(--star-text)]",
+        "relative select-none overflow-hidden border border-[var(--star-border-strong)] bg-[color-mix(in_oklab,var(--star-bg-elevated)_94%,black_6%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_4px_10px_-6px_rgba(0,0,0,0.85)]",
+        "font-star-mono text-[var(--star-text)] forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]",
         styles.cell,
       )}
     >
       {/* Static upper half: target character */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-1/2 overflow-hidden bg-[color-mix(in_oklab,var(--star-plate)_92%,white_8%)]">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-1/2 overflow-hidden bg-[color-mix(in_oklab,var(--star-bg-elevated)_90%,var(--star-text)_6%)] forced-colors:bg-[Canvas]">
         <span
           className={cn(
             "absolute inset-x-0 top-0 flex h-[200%] items-center justify-center font-semibold leading-none tracking-tight",
@@ -223,7 +224,7 @@ function FlapCell({ char, charset, size, isReduced, isVivid, staggerMs }: FlapCe
       </div>
 
       {/* Static lower half: previous character while flipping, then target */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 overflow-hidden bg-[var(--star-plate)]">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 overflow-hidden bg-[color-mix(in_oklab,var(--star-bg-elevated)_94%,black_6%)] forced-colors:bg-[Canvas]">
         <span
           className={cn(
             "absolute inset-x-0 bottom-0 flex h-[200%] items-center justify-center font-semibold leading-none tracking-tight",
@@ -244,7 +245,7 @@ function FlapCell({ char, charset, size, isReduced, isVivid, staggerMs }: FlapCe
               "--star-flap-duration": `${halfDuration}ms`,
             } as React.CSSProperties
           }
-          className="star-flap-flip-top pointer-events-none absolute inset-x-0 top-0 z-20 h-1/2 overflow-hidden border-b border-[color-mix(in_oklab,var(--star-bg)_72%,transparent)] bg-[color-mix(in_oklab,var(--star-plate)_90%,var(--star-text)_10%)]"
+          className="star-flap-flip-top pointer-events-none absolute inset-x-0 top-0 z-20 h-1/2 overflow-hidden border-b border-[color-mix(in_oklab,var(--star-bg)_72%,transparent)] bg-[color-mix(in_oklab,var(--star-bg-elevated)_88%,var(--star-text)_8%)]"
         >
           <span
             className={cn(
@@ -269,7 +270,7 @@ function FlapCell({ char, charset, size, isReduced, isVivid, staggerMs }: FlapCe
               animationFillMode: "both",
             } as React.CSSProperties
           }
-          className="star-flap-flip-bottom pointer-events-none absolute inset-x-0 bottom-0 z-20 h-1/2 overflow-hidden border-t border-[var(--star-hairline)] bg-[var(--star-plate)]"
+          className="star-flap-flip-bottom pointer-events-none absolute inset-x-0 bottom-0 z-20 h-1/2 overflow-hidden border-t border-[var(--star-hairline)] bg-[color-mix(in_oklab,var(--star-bg-elevated)_94%,black_6%)]"
         >
           <span
             className={cn(
@@ -306,6 +307,7 @@ export function SplitFlapBoard({
   charset = DEFAULT_CHARSET,
   size = "md",
   label,
+  surface,
   className,
 }: SplitFlapBoardProps) {
   const { isReduced, isVivid } = useStarMotion();
@@ -328,8 +330,9 @@ export function SplitFlapBoard({
     <div
       role="img"
       aria-label={ariaLabel}
+      data-surface={surface}
       className={cn(
-        "inline-flex flex-col rounded-[var(--star-radius)] border border-[var(--star-border)] bg-[var(--star-bg-elevated)] p-3 shadow-[0_16px_40px_-24px_rgba(0,0,0,0.9)]",
+        "star-surface-panel inline-flex flex-col rounded-[var(--star-radius)] p-3",
         "forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]",
         className,
       )}

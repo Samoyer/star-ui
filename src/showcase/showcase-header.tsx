@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Menu, Search, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { PhaseSegmented } from "@/components/star-ui/phase-segmented";
+import { StarButton } from "@/components/star-ui/star-button";
 import {
   STAR_DENSITIES,
   STAR_SURFACES,
@@ -9,6 +11,7 @@ import {
   useStarMotion,
   useStarSurface,
   useStarTheme,
+  type StarDensity,
   type StarMotionLevel,
   type StarSurfaceStyle,
 } from "@/components/star-ui/star-provider";
@@ -24,6 +27,25 @@ const MOTION_OPTIONS: Array<{ id: StarMotionLevel; label: string }> = [
   { id: "vivid", label: "澎湃" },
   { id: "reduced", label: "静态" },
 ];
+
+const MOTION_SEGMENT_ITEMS = MOTION_OPTIONS.map((opt) => ({
+  value: opt.id,
+  label: opt.label,
+}));
+
+const SURFACE_SEGMENT_ITEMS = STAR_SURFACES.map((item) => ({
+  value: item.id,
+  label: SURFACE_SHORT_LABELS[item.id],
+  title: `${item.zhName} (${item.name})`,
+  ariaLabel: `${item.zhName} 材质`,
+}));
+
+const DENSITY_SEGMENT_ITEMS = STAR_DENSITIES.map((item) => ({
+  value: item.id,
+  label: item.shortLabel,
+  title: `${item.zhName} (${item.name})`,
+  ariaLabel: `${item.zhName} 密度`,
+}));
 
 const NAV_LINKS = [
   { index: "01", href: "#scenes", label: "标本" },
@@ -97,16 +119,19 @@ export function ShowcaseHeader({ onOpenCommand }: ShowcaseHeaderProps) {
         {/* Desktop theme + motion + surface + command controls */}
         <div className="hidden items-center gap-2 md:flex">
           {onOpenCommand ? (
-            <button
-              type="button"
+            <StarButton
+              variant="celestial"
+              size="sm"
               onClick={onOpenCommand}
               aria-label="打开命令面板"
-              className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-[var(--star-radius-control)] border border-[var(--star-hairline-strong)] px-2.5 text-[12px] text-[var(--star-text-muted)] transition-colors duration-150 hover:text-[var(--star-text)]"
+              leftIcon={<Search className="h-3.5 w-3.5" aria-hidden="true" />}
+              rightIcon={
+                <kbd className="font-star-mono text-[11px] text-[var(--star-text-faint)]">⌘K</kbd>
+              }
+              className="border-[var(--star-hairline-strong)] px-2.5 text-[12px]"
             >
-              <Search className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>搜索</span>
-              <kbd className="font-star-mono text-[11px] text-[var(--star-text-faint)]">⌘K</kbd>
-            </button>
+              搜索
+            </StarButton>
           ) : null}
 
           {/* Four solid theme swatch dots */}
@@ -144,121 +169,72 @@ export function ShowcaseHeader({ onOpenCommand }: ShowcaseHeaderProps) {
           </div>
 
           {/* Three-level motion toggle (doubles as WCAG 2.2.2 motion pause) */}
-          <div
-            role="radiogroup"
-            aria-label="动效强度"
-            className="inline-flex items-center gap-0.5 rounded-[var(--star-radius-control)] border border-[var(--star-hairline)] p-0.5"
-          >
-            {MOTION_OPTIONS.map((opt) => {
-              const active = motionLevel === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => setMotionLevel(opt.id)}
-                  className={cn(
-                    "cursor-pointer rounded-[4px] px-2 py-0.5 text-[12px] whitespace-nowrap transition-[background-color,color] duration-150",
-                    active
-                      ? "bg-[color-mix(in_oklab,var(--star-text)_10%,transparent)] text-[var(--star-text)]"
-                      : "text-[var(--star-text-muted)] hover:text-[var(--star-text)]",
-                  )}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
+          <PhaseSegmented
+            size="xs"
+            ariaLabel="动效强度"
+            value={motionLevel}
+            onValueChange={(next) => setMotionLevel(next as StarMotionLevel)}
+            items={MOTION_SEGMENT_ITEMS}
+          />
 
           {/* Three-mode surface material toggle */}
-          <div
-            role="radiogroup"
-            aria-label="表面材质"
-            className="inline-flex items-center gap-0.5 rounded-[var(--star-radius-control)] border border-[var(--star-hairline)] p-0.5"
-          >
-            {STAR_SURFACES.map((item) => {
-              const active = surface === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  title={`${item.zhName} (${item.name})`}
-                  aria-label={`${item.zhName} 材质`}
-                  onClick={() => setSurface(item.id)}
-                  className={cn(
-                    "cursor-pointer rounded-[4px] px-2 py-0.5 text-[12px] whitespace-nowrap transition-[background-color,color] duration-150",
-                    active
-                      ? "bg-[color-mix(in_oklab,var(--star-text)_10%,transparent)] text-[var(--star-text)]"
-                      : "text-[var(--star-text-muted)] hover:text-[var(--star-text)]",
-                  )}
-                >
-                  {SURFACE_SHORT_LABELS[item.id]}
-                </button>
-              );
-            })}
-          </div>
+          <PhaseSegmented
+            size="xs"
+            ariaLabel="表面材质"
+            value={surface}
+            onValueChange={(next) => setSurface(next as StarSurfaceStyle)}
+            items={SURFACE_SEGMENT_ITEMS}
+          />
 
           {/* Three-level UI density toggle (xl+ only to keep md/lg uncrowded) */}
-          <div
-            role="radiogroup"
-            aria-label="界面密度"
-            className="hidden items-center gap-0.5 rounded-[var(--star-radius-control)] border border-[var(--star-hairline)] p-0.5 xl:inline-flex"
-          >
-            {STAR_DENSITIES.map((item) => {
-              const active = density === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  title={`${item.zhName} (${item.name})`}
-                  aria-label={`${item.zhName} 密度`}
-                  onClick={() => setDensity(item.id)}
-                  className={cn(
-                    "cursor-pointer rounded-[4px] px-2 py-0.5 text-[12px] whitespace-nowrap transition-[background-color,color] duration-150",
-                    active
-                      ? "bg-[color-mix(in_oklab,var(--star-text)_10%,transparent)] text-[var(--star-text)]"
-                      : "text-[var(--star-text-muted)] hover:text-[var(--star-text)]",
-                  )}
-                >
-                  {item.shortLabel}
-                </button>
-              );
-            })}
-          </div>
+          <PhaseSegmented
+            size="xs"
+            ariaLabel="界面密度"
+            value={density}
+            onValueChange={(next) => setDensity(next as StarDensity)}
+            className="hidden xl:inline-flex"
+            items={DENSITY_SEGMENT_ITEMS}
+          />
         </div>
 
         {/* Mobile actions */}
         <div className="flex items-center gap-2 md:hidden">
           {onOpenCommand ? (
-            <button
-              type="button"
+            <StarButton
+              variant="celestial"
+              size="sm"
+              iconOnly
               aria-label="打开命令面板"
               onClick={onOpenCommand}
-              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--star-radius-control)] border border-[var(--star-hairline-strong)] text-[var(--star-text)]"
+              className="border-[var(--star-hairline-strong)] text-[var(--star-text)]"
             >
               <Search className="h-4 w-4" aria-hidden="true" />
-            </button>
+            </StarButton>
           ) : null}
-          <button
-            type="button"
+          <StarButton
+            variant="celestial"
+            size="sm"
+            iconOnly
             aria-label={menuOpen ? "收起菜单" : "展开菜单"}
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((v) => !v)}
-            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--star-radius-control)] border border-[var(--star-hairline-strong)] text-[var(--star-text)]"
+            className="border-[var(--star-hairline-strong)] text-[var(--star-text)]"
           >
-            {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-          </button>
+            {menuOpen ? (
+              <X className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Menu className="h-4 w-4" aria-hidden="true" />
+            )}
+          </StarButton>
         </div>
       </div>
 
-      {/* Mobile drawer */}
+      {/* Mobile drawer (inline non-modal glass panel) */}
       {menuOpen ? (
-        <div className="border-t border-[var(--star-hairline)] bg-[var(--star-bg-elevated)] px-4 py-4 md:hidden">
+        <div
+          data-surface="glass"
+          className="star-surface-panel border-x-0! border-b-0! border-t border-[var(--star-hairline)] px-4 py-4 md:hidden"
+        >
           <nav className="flex flex-col gap-3 pb-4" aria-label="移动端导航">
             {NAV_LINKS.map((link) => (
               <a
@@ -314,86 +290,45 @@ export function ShowcaseHeader({ onOpenCommand }: ShowcaseHeaderProps) {
               <p className="font-star-mono text-[11px] uppercase tracking-[0.16em] text-[var(--star-text-faint)]">
                 动效强度
               </p>
-              <div role="radiogroup" aria-label="动效强度" className="grid grid-cols-3 gap-2">
-                {MOTION_OPTIONS.map((opt) => {
-                  const active = motionLevel === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      onClick={() => setMotionLevel(opt.id)}
-                      className={cn(
-                        "inline-flex cursor-pointer items-center justify-center rounded-[var(--star-radius-control)] border px-2 py-2 text-[13px]",
-                        active
-                          ? "border-[var(--star-hairline-strong)] bg-[color-mix(in_oklab,var(--star-text)_8%,transparent)] text-[var(--star-text)]"
-                          : "border-[var(--star-hairline)] text-[var(--star-text-muted)]",
-                      )}
-                    >
-                      <span>{opt.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
+              <PhaseSegmented
+                size="sm"
+                fullWidth
+                ariaLabel="动效强度"
+                value={motionLevel}
+                onValueChange={(next) => setMotionLevel(next as StarMotionLevel)}
+                className="grid grid-cols-3"
+                items={MOTION_SEGMENT_ITEMS}
+              />
             </div>
 
             <div className="space-y-2">
               <p className="font-star-mono text-[11px] uppercase tracking-[0.16em] text-[var(--star-text-faint)]">
                 表面材质
               </p>
-              <div role="radiogroup" aria-label="表面材质" className="grid grid-cols-3 gap-2">
-                {STAR_SURFACES.map((item) => {
-                  const active = surface === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      aria-label={`${item.zhName} 材质`}
-                      onClick={() => setSurface(item.id)}
-                      className={cn(
-                        "inline-flex cursor-pointer items-center justify-center rounded-[var(--star-radius-control)] border px-2 py-2 text-[13px] whitespace-nowrap",
-                        active
-                          ? "border-[var(--star-hairline-strong)] bg-[color-mix(in_oklab,var(--star-text)_8%,transparent)] text-[var(--star-text)]"
-                          : "border-[var(--star-hairline)] text-[var(--star-text-muted)]",
-                      )}
-                    >
-                      <span>{SURFACE_SHORT_LABELS[item.id]}</span>
-                    </button>
-                  );
-                })}
-              </div>
+              <PhaseSegmented
+                size="sm"
+                fullWidth
+                ariaLabel="表面材质"
+                value={surface}
+                onValueChange={(next) => setSurface(next as StarSurfaceStyle)}
+                className="grid grid-cols-3"
+                items={SURFACE_SEGMENT_ITEMS}
+              />
             </div>
 
             <div className="space-y-2">
               <p className="font-star-mono text-[11px] uppercase tracking-[0.16em] text-[var(--star-text-faint)]">
                 界面密度
               </p>
-              <div role="radiogroup" aria-label="界面密度" className="grid grid-cols-3 gap-2">
-                {STAR_DENSITIES.map((item) => {
-                  const active = density === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      aria-label={`${item.zhName} 密度`}
-                      onClick={() => setDensity(item.id)}
-                      className={cn(
-                        "inline-flex cursor-pointer items-center justify-center rounded-[var(--star-radius-control)] border px-2 py-2 text-[13px] whitespace-nowrap",
-                        active
-                          ? "border-[var(--star-hairline-strong)] bg-[color-mix(in_oklab,var(--star-text)_8%,transparent)] text-[var(--star-text)]"
-                          : "border-[var(--star-hairline)] text-[var(--star-text-muted)]",
-                      )}
-                    >
-                      <span>{item.shortLabel}</span>
-                    </button>
-                  );
-                })}
-              </div>
+              <PhaseSegmented
+                size="sm"
+                fullWidth
+                ariaLabel="界面密度"
+                value={density}
+                onValueChange={(next) => setDensity(next as StarDensity)}
+                className="grid grid-cols-3"
+                items={DENSITY_SEGMENT_ITEMS}
+              />
             </div>
           </div>
         </div>

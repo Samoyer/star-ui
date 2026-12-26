@@ -492,16 +492,16 @@ describe("P4 FleetAssigner", () => {
     { id: "gaia", label: "盖亚天体测量仪", meta: "L2" },
   ];
 
-  it("renders Hohmann transfer bridge SVGs and strictly one role='status' region", () => {
+  it("renders clean shuttle column without dashed bridge lines and strictly one role='status' region", () => {
     const { container } = renderWithStar(
       <FleetAssigner items={fleetItems} defaultTargetKeys={["jwst"]} />,
     );
-    expect(container.querySelector('[data-hohmann-bridge="desktop"]')).not.toBeNull();
-    expect(container.querySelector('[data-hohmann-bridge="mobile"]')).not.toBeNull();
+    expect(container.querySelector("[stroke-dasharray]")).toBeNull();
+    expect(container.querySelector('[data-photon-flight="true"]')).toBeNull();
     expect(container.querySelectorAll('[role="status"]')).toHaveLength(1);
   });
 
-  it("shuttles item cleanly and activates receiving glow without errors", async () => {
+  it("launches fast photon flight, unfolds arriving items, and activates receiving glow without errors", async () => {
     const user = userEvent.setup();
     const { container } = renderWithStar(
       <FleetAssigner items={fleetItems} defaultTargetKeys={[]} showMoveAll />,
@@ -509,6 +509,8 @@ describe("P4 FleetAssigner", () => {
     );
     const moveAllRight = screen.getByRole("button", { name: /全部移入/ });
     await user.click(moveAllRight);
+    expect(container.querySelector('[data-photon-flight="true"]')).not.toBeNull();
+    expect(container.querySelectorAll('[data-arriving="true"]')).toHaveLength(3);
     expect(container.querySelector('[data-receiving="true"]')).not.toBeNull();
   });
 });
@@ -924,6 +926,85 @@ describe("P4 AirlockDrawer", () => {
     );
     expect(container.querySelector(".star-airlock-seal-top")).toBeNull();
     expect(container.querySelector(".star-airlock-seal-bottom")).toBeNull();
+  });
+
+  it("supports all 4 starry reveal modes (rift/photon/eclipse/hologram) and floating cabin geometry", () => {
+    vi.useFakeTimers();
+    const cases = [
+      { reveal: "rift" as const, attr: '[data-drawer-rift="true"]' },
+      { reveal: "photon" as const, attr: '[data-drawer-photon="true"]' },
+      { reveal: "eclipse" as const, attr: '[data-drawer-eclipse="true"]' },
+      { reveal: "hologram" as const, attr: '[data-drawer-hologram="true"]' },
+    ];
+
+    for (const c of cases) {
+      const { container, rerender, unmount } = renderWithStar(
+        <AirlockDrawer open={false} onOpenChange={() => {}} reveal={c.reveal} title="星域抽屉">
+          <p>内容</p>
+        </AirlockDrawer>,
+        "standard",
+      );
+      const dialog = container.querySelector("dialog.star-airlock-drawer");
+      expect(dialog?.getAttribute("data-reveal")).toBe(c.reveal);
+      expect(dialog?.getAttribute("data-floating")).toBe("true");
+      expect(container.querySelector(".star-airlock-cabin")).not.toBeNull();
+      expect(container.querySelector(c.attr)).toBeNull();
+
+      rerender(
+        <StarProvider defaultMotionLevel="standard">
+          <AirlockDrawer
+            open={true}
+            onOpenChange={() => {}}
+            reveal={c.reveal}
+            floating={false}
+            title="星域抽屉"
+          >
+            <p>内容</p>
+          </AirlockDrawer>
+        </StarProvider>,
+      );
+
+      expect(dialog?.getAttribute("data-floating")).toBe("false");
+      expect(container.querySelector(c.attr)).not.toBeNull();
+
+      act(() => {
+        vi.advanceTimersByTime(600);
+      });
+      expect(container.querySelector(c.attr)).toBeNull();
+      unmount();
+    }
+  });
+
+  it("suppresses all 4 reveal overlays under reduced motion and forwards drawerReveal from DeepSpaceInbox", () => {
+    const { container, rerender } = renderWithStar(
+      <DeepSpaceInbox
+        notifications={[{ id: "n1", title: "深空测试消息" }]}
+        mode="drawer"
+        drawerReveal="photon"
+        drawerFloating={true}
+        open={false}
+      />,
+      "reduced",
+    );
+    const dialog = container.querySelector("dialog.star-airlock-drawer");
+    expect(dialog?.getAttribute("data-reveal")).toBe("photon");
+    expect(dialog?.getAttribute("data-floating")).toBe("true");
+
+    rerender(
+      <StarProvider defaultMotionLevel="reduced">
+        <DeepSpaceInbox
+          notifications={[{ id: "n1", title: "深空测试消息" }]}
+          mode="drawer"
+          drawerReveal="photon"
+          drawerFloating={true}
+          open={true}
+        />
+      </StarProvider>,
+    );
+    expect(container.querySelector('[data-drawer-photon="true"]')).toBeNull();
+    expect(container.querySelector('[data-drawer-rift="true"]')).toBeNull();
+    expect(container.querySelector('[data-drawer-eclipse="true"]')).toBeNull();
+    expect(container.querySelector('[data-drawer-hologram="true"]')).toBeNull();
   });
 });
 
